@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-11-27 16:46 UTC",
+ "fetched_at": "2026-11-28 15:38 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
@@ -171,25 +171,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3188,
+   "count": 3178,
    "baseline": false,
-   "added": 100,
-   "removed": 87,
+   "added": 82,
+   "removed": 92,
    "added_sample": [
-    "okta|apac|core|13.236.115.176/32",
-    "okta|apac|core|15.168.87.101/32",
-    "okta|apac|core|52.196.194.234/32",
-    "okta|apac|core|54.206.59.186/32",
-    "okta|apac|core|57.182.149.125/32"
+    "okta|apac|core|13.211.55.197/32",
+    "okta|apac|core|18.177.6.135/32",
+    "okta|apac|core|52.65.43.56/32",
+    "okta|apac|core|54.150.143.240/32",
+    "okta|apac|pam|13.208.236.182/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.192.36.151/32",
-    "okta|apac|core|15.168.246.122/32",
-    "okta|apac|core|3.114.160.58/32",
-    "okta|apac|core|54.206.152.198/32",
-    "okta|apac|core|54.253.249.252/32"
+    "okta|apac|core|3.114.15.61/32",
+    "okta|apac|core|3.24.202.85/32",
+    "okta|apac|core|3.25.12.226/32",
+    "okta|apac|core|54.238.58.215/32",
+    "okta|apac|pam|13.192.79.44/32"
    ],
-   "pct_change": 5.89,
+   "pct_change": 5.46,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
@@ -213,15 +213,11 @@
    "status": "ok",
    "count": 1189,
    "baseline": false,
-   "added": 3,
+   "added": 0,
    "removed": 0,
-   "added_sample": [
-    "oci|ap-tokyo-1|OCI|129.203.128.0/17",
-    "oci|eu-frankfurt-1|OCI|92.6.0.0/16",
-    "oci|us-shawnee-1|OSN|107.186.224.0/19"
-   ],
+   "added_sample": [],
    "removed_sample": [],
-   "pct_change": 0.25,
+   "pct_change": 0.0,
    "min_v4_prefix": 16,
    "min_v6_prefix": null,
    "alert": false,
