@@ -198,8 +198,13 @@ Basic auth credentials are not logged.
   button and a check that pauses the hero animation for visitors who ask
   their system for reduced motion. The animation and the tour video are
   files served from the same site; the tour downloads only when you press
-  play. GitHub's own privacy statement applies to your visit and to any
-  issue or report you file.
+  play. The Radar page (`radar.html`) contains no analytics or tracking
+  scripts either: in the visitor's browser it fetches one daily aggregate JSON
+  file (`catalog/radar.json`) from `raw.githubusercontent.com` (`infra-snapshots`
+  branch), containing only vendor allow-list churn counts, feed health,
+  freshness, and pairwise overlap percentages (never raw threat indicators).
+  GitHub's own privacy statement applies to your visit and to any issue or
+  report you file.
 - **Docker Hub** serves the published image. Pulling it is subject to
   Docker's privacy policy.
 - **Feed providers** receive the requests described above under their own
