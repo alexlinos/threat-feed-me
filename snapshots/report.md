@@ -1,4 +1,4 @@
-# Infra list watch — 2026-11-29 15:39 UTC
+# Infra list watch — 2026-11-29 23:25 UTC
 
 | source | entries | +added | -removed | %change | status |
 |---|---|---|---|---|---|
@@ -14,20 +14,20 @@
 | github_meta | 8523 | 0 | 0 | 0.0 | ok |
 | zoom_ips | 136 | 0 | 0 | 0.0 | ok |
 | atlassian_ips | 975 | 0 | 0 | 0.0 | ok |
-| okta_ips | 3175 | 5 | 9 | 0.44 | ok |
+| okta_ips | 3171 | 25 | 29 | 1.7 | ok |
 | fastly_ips | 24 | 0 | 0 | 0.0 | ok |
 | oci_ips | 1189 | 0 | 0 | 0.0 | ok |
 | digitalocean_ips | 1244 | 0 | 0 | 0.0 | ok |
 | stripe_ips | 177 | 0 | 0 | 0.0 | ok |
 
 ## okta_ips
-- added: `okta|apac|core|13.159.194.138/32`
-- added: `okta|apac|workflows|13.159.194.138/32`
-- added: `okta|emea|pam|18.184.162.0/32`
-- added: `okta|us|core|34.218.6.97/32`
-- added: `okta|us|workflows|34.218.6.97/32`
-- removed: `okta|apac|core|13.192.114.100/32`
-- removed: `okta|apac|workflows|13.192.114.100/32`
-- removed: `okta|in|pam|3.6.17.93/32`
-- removed: `okta|us|core|184.193.189.97/32`
-- removed: `okta|us|core|52.25.237.39/32`
+- added: `okta|apac|core|3.105.118.180/32`
+- added: `okta|apac|core|54.79.161.100/32`
+- added: `okta|apac|pam|15.168.196.118/32`
+- added: `okta|apac|workflows|3.105.118.180/32`
+- added: `okta|apac|workflows|54.79.161.100/32`
+- removed: `okta|apac|core|15.135.124.241/32`
+- removed: `okta|apac|core|3.24.183.98/32`
+- removed: `okta|apac|pam|15.168.194.92/32`
+- removed: `okta|apac|workflows|15.135.124.241/32`
+- removed: `okta|apac|workflows|3.24.183.98/32`
