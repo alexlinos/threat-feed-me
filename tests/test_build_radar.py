@@ -209,3 +209,9 @@ def test_radar_html_privacy_and_self_contained():
     assert "googletagmanager" not in html
     assert "cdn.jsdelivr" not in html
     assert "unpkg.com" not in html
+
+
+def test_no_em_dashes_in_radar_and_landing_pages():
+    for rel in ("docs/radar.html", "docs/index.html", "scripts/build_radar.py"):
+        text = (_ROOT / rel).read_text(encoding="utf-8")
+        assert "\u2014" not in text, f"Found em dash in {rel}"

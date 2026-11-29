@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Threat Feed Me Radar — Live Cloud IP Churn &amp; Public Threat Feed Observatory</title>
+<title>Threat Feed Me Radar: Live Cloud IP Churn &amp; Public Threat Feed Observatory</title>
 <meta name="description" content="Daily telemetry from Threat Feed Me: 30-day cloud and SaaS IP range churn across 17 vendors, Ownership Guard protected frontends, and live health, freshness, and pairwise overlap across public keyless threat feeds.">
 <link rel="canonical" href="https://alexlinos.github.io/threat-feed-me/radar.html">
 <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Threat Feed Me Radar — Live Cloud IP &amp; Threat Feed Observatory">
+<meta property="og:title" content="Threat Feed Me Radar: Live Cloud IP &amp; Threat Feed Observatory">
 <meta property="og:description" content="Daily cloud/SaaS IP churn across 17 vendors plus live health, freshness, and overlap metrics for public keyless threat feeds.">
 <meta property="og:url" content="https://alexlinos.github.io/threat-feed-me/radar.html">
 <meta property="og:image" content="https://alexlinos.github.io/threat-feed-me/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Threat Feed Me Radar — Live Cloud IP &amp; Threat Feed Observatory">
+<meta name="twitter:title" content="Threat Feed Me Radar: Live Cloud IP &amp; Threat Feed Observatory">
 <meta name="twitter:description" content="Daily cloud/SaaS IP churn across 17 vendors plus live health, freshness, and overlap metrics for public keyless threat feeds.">
 <meta name="twitter:image" content="https://alexlinos.github.io/threat-feed-me/assets/social-preview.png">
 <style>
@@ -203,10 +203,10 @@
     <p class="lede">Daily observatory of cloud &amp; SaaS IP range churn across 17 official vendor sources and live health, freshness, and pairwise overlap across public keyless threat feeds.</p>
     <div id="load-banner" class="banner" style="display:none"></div>
     <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">Cloud Vendors &amp; Lists</div><div class="kpi-val" id="kpi-vendors">—</div><div class="kpi-sub" id="kpi-vendors-sub">Loading…</div></div>
-      <div class="kpi"><div class="kpi-label">Monitored Cloud Prefixes</div><div class="kpi-val" id="kpi-prefixes">—</div><div class="kpi-sub" id="kpi-prefixes-sub">Loading…</div></div>
-      <div class="kpi"><div class="kpi-label">Public Feeds Probed</div><div class="kpi-val" id="kpi-feeds">—</div><div class="kpi-sub" id="kpi-feeds-sub">Loading…</div></div>
-      <div class="kpi"><div class="kpi-label">Ownership Guard</div><div class="kpi-val" id="kpi-guard">—</div><div class="kpi-sub" id="kpi-guard-sub">Loading…</div></div>
+      <div class="kpi"><div class="kpi-label">Cloud Vendors &amp; Lists</div><div class="kpi-val" id="kpi-vendors">-</div><div class="kpi-sub" id="kpi-vendors-sub">Loading…</div></div>
+      <div class="kpi"><div class="kpi-label">Monitored Cloud Prefixes</div><div class="kpi-val" id="kpi-prefixes">-</div><div class="kpi-sub" id="kpi-prefixes-sub">Loading…</div></div>
+      <div class="kpi"><div class="kpi-label">Public Feeds Probed</div><div class="kpi-val" id="kpi-feeds">-</div><div class="kpi-sub" id="kpi-feeds-sub">Loading…</div></div>
+      <div class="kpi"><div class="kpi-label">Ownership Guard</div><div class="kpi-val" id="kpi-guard">-</div><div class="kpi-sub" id="kpi-guard-sub">Loading…</div></div>
     </div>
   </div>
 </header>
@@ -268,7 +268,7 @@
       </div>
 
       <div class="guard-strip" id="guard-strip">
-        <div><strong>Ownership Guard</strong> — curated shared-frontend prefixes protected from accidental firewall blocks:</div>
+        <div><strong>Ownership Guard</strong>: curated shared-frontend prefixes protected from accidental firewall blocks:</div>
         <div class="guard-chips" id="guard-chips"></div>
       </div>
     </div>
@@ -279,7 +279,7 @@
       <div class="sec-head">
         <div>
           <h2>Public Threat Feed Truth Index</h2>
-          <p class="sub">Aggregate daily telemetry from the shipped keyless public feeds — measuring live reachability, freshness, and how much of each feed is already covered by other feeds. Zero raw indicators are published.</p>
+          <p class="sub">Aggregate daily telemetry from the shipped keyless public feeds: measuring live reachability, freshness, and how much of each feed is already covered by other feeds. Zero raw indicators are published.</p>
         </div>
       </div>
 
@@ -336,7 +336,7 @@
   <section id="methodology">
     <div class="wrap">
       <h2>Methodology &amp; Privacy</h2>
-      <p class="sub">This page is static HTML served from GitHub Pages with zero third-party scripts, fonts, or analytics. It fetches one daily JSON snapshot (<code>catalog/radar.json</code>) from <code>raw.githubusercontent.com</code> generated by the project's GitHub Actions workflow. Threat-feed overlap is computed in memory during the CI run and discarded — no raw IPs or domains are redistributed.</p>
+      <p class="sub">This page is static HTML served from GitHub Pages with zero third-party scripts, fonts, or analytics. It fetches one daily JSON snapshot (<code>catalog/radar.json</code>) from <code>raw.githubusercontent.com</code> generated by the project's GitHub Actions workflow. Threat-feed overlap is computed in memory during the CI run and discarded: no raw IPs or domains are redistributed.</p>
     </div>
   </section>
 </main>
@@ -394,12 +394,12 @@
   }
 
   function fmtNum(n){
-    if (n === null || n === undefined || isNaN(n)) return "—";
+    if (n === null || n === undefined || isNaN(n)) return "-";
     return Number(n).toLocaleString("en-US");
   }
 
   function fmtFreshness(hours){
-    if (hours === null || hours === undefined || isNaN(hours)) return "—";
+    if (hours === null || hours === undefined || isNaN(hours)) return "-";
     if (hours < 1) return Math.round(hours * 60) + "m ago";
     if (hours < 48) return Math.round(hours) + "h ago";
     return Math.round(hours / 24) + "d ago";
@@ -667,7 +667,7 @@
         a.addEventListener("click", function(e){ e.stopPropagation(); });
         tdDocs.appendChild(a);
       } else {
-        tdDocs.appendChild(el("span", "neu", "—"));
+        tdDocs.appendChild(el("span", "neu", "-"));
       }
       tr.appendChild(tdDocs);
 
@@ -683,8 +683,8 @@
         dtd.colSpan = 7;
 
         var meta = el("div", "mono", "Fetched: " + (v.fetched_at || "unknown") +
-          " · Min IPv4: " + (v.min_v4_prefix !== null && v.min_v4_prefix !== undefined ? "/" + v.min_v4_prefix : "—") +
-          " · Min IPv6: " + (v.min_v6_prefix !== null && v.min_v6_prefix !== undefined ? "/" + v.min_v6_prefix : "—"));
+          " · Min IPv4: " + (v.min_v4_prefix !== null && v.min_v4_prefix !== undefined ? "/" + v.min_v4_prefix : "-") +
+          " · Min IPv6: " + (v.min_v6_prefix !== null && v.min_v6_prefix !== undefined ? "/" + v.min_v6_prefix : "-"));
         meta.style.marginBottom = "10px";
         dtd.appendChild(meta);
 
@@ -780,7 +780,7 @@
       if (f.include_ipv6) tdName.appendChild(el("div", "neu", "IPv6 opt-in"));
       tr.appendChild(tdName);
 
-      tr.appendChild(el("td", "mono neu", f.feed_type || "—"));
+      tr.appendChild(el("td", "mono neu", f.feed_type || "-"));
 
       var tdDef = el("td");
       tdDef.appendChild(el("span", f.default_enabled ? "badge b-on" : "badge b-muted", f.default_enabled ? "Default" : "Opt-in"));
@@ -811,13 +811,13 @@
         var top = f.top_overlaps[0];
         tdOv.textContent = top.pct_of_self + "% in " + top.feed;
       } else {
-        tdOv.textContent = "—";
+        tdOv.textContent = "-";
         tdOv.className = "mono neu";
       }
       tr.appendChild(tdOv);
 
       tr.appendChild(el("td", "mono neu", fmtFreshness(f.freshness_hours)));
-      tr.appendChild(el("td", "mono neu", f.fetch_ms ? f.fetch_ms + "ms" : "—"));
+      tr.appendChild(el("td", "mono neu", f.fetch_ms ? f.fetch_ms + "ms" : "-"));
 
       var tdDots = el("td");
       var dots = el("div", "dots");
@@ -829,7 +829,7 @@
           dots.appendChild(d);
         });
       } else {
-        dots.appendChild(el("span", "neu", "—"));
+        dots.appendChild(el("span", "neu", "-"));
       }
       tdDots.appendChild(dots);
       tr.appendChild(tdDots);
@@ -883,7 +883,7 @@
       names.forEach(function(cName, cIdx){
         var val = rowVals[cIdx] !== undefined ? rowVals[cIdx] : 0;
         var isSelf = rIdx === cIdx;
-        var td = el("td", isSelf ? "cell self" : "cell", isSelf ? "—" : Math.round(val) + "%");
+        var td = el("td", isSelf ? "cell self" : "cell", isSelf ? "-" : Math.round(val) + "%");
         if (!isSelf) td.style.background = cellBg(val, false);
         td.addEventListener("mouseenter", function(){
           if (isSelf) readout.textContent = rName + " (self)";

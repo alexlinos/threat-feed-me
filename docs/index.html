@@ -200,6 +200,7 @@
         <div class="cta-row">
           <a class="btn primary" href="#deploy">Deploy in one command</a>
           <a class="btn ghost" href="#walkthrough">See the dashboard</a>
+          <a class="btn ghost" href="radar.html">Live Radar →</a>
         </div>
       </div>
       <div class="hero-stage">
@@ -394,7 +395,7 @@
       <p class="after-code" style="margin-top:18px">
         Each URL returns plain text, one entry per line, generated live with the whitelist applied.
         The same tiers exist for <b>malicious domains</b> at <code>/feeds/domains/high.txt</code>,
-        <code>medium</code>, and <code>all</code> — for the DNS-filter side of the firewall (or
+        <code>medium</code>, and <code>all</code>, for the DNS-filter side of the firewall (or
         Pi-hole / AdGuard Home). IP URLs never contain a domain and vice versa.
         <code>.csv</code> and <code>.json</code> variants are available for SIEM use.
       </p>
@@ -427,6 +428,9 @@
         <div class="card"><h3>Proof it's working</h3>
           <p>Every URL on the dashboard says when it was last polled and by what ("by FortiGate"), and every
             feed shows its health, uniqueness and overlap, so a dead feed or a typo'd URL can't hide.</p></div>
+        <div class="card"><h3>Live Radar<span class="tag">Daily</span></h3>
+          <p>Public observatory tracking daily cloud and SaaS IP range churn across 17 vendors plus live health,
+            freshness, and overlap across keyless threat feeds. <a href="radar.html">Open Threat Feed Me Radar →</a></p></div>
       </div>
     </div>
   </section>
@@ -435,10 +439,10 @@
   <section id="firewalls">
     <div class="wrap">
       <h2>Wire it into your firewall</h2>
-      <p class="sub">Paste a feed URL into your firewall's external threat-feed / block-list setting — or, for UniFi gateways that can't poll URLs, let the built-in push integration maintain the lists on the gateway for you. The dashboard shows the exact URLs and per-vendor steps.</p>
+      <p class="sub">Paste a feed URL into your firewall's external threat-feed / block-list setting, or, for UniFi gateways that can't poll URLs, let the built-in push integration maintain the lists on the gateway for you. The dashboard shows the exact URLs and per-vendor steps.</p>
 
       <div class="fw-grid">
-        <div class="fw"><span class="name">UniFi (UDM / UDM Pro / SE)</span><span class="path">Can't poll URLs — built-in push integration maintains IP + Domain network lists on the gateway</span></div>
+        <div class="fw"><span class="name">UniFi (UDM / UDM Pro / SE)</span><span class="path">Can't poll URLs: built-in push integration maintains IP + Domain network lists on the gateway</span></div>
         <div class="fw"><span class="name">FortiGate</span><span class="path">Security Fabric → External Connectors → IP Address / Domain Name Threat Feed</span></div>
         <div class="fw"><span class="name">Sophos Firewall (SFOS 21.0+)</span><span class="path">Active threat response → Third-party threat feeds → Add</span></div>
         <div class="fw"><span class="name">SonicWall (SonicOS 7)</span><span class="path">Object → Match Objects → Dynamic External Object</span></div>

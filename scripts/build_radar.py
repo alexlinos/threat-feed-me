@@ -373,7 +373,7 @@ def compute_feed_overlap(
     """Compute per-feed uniqueness and pairwise overlap matrix.
 
     Pure function over in-memory indicator sets. Emits aggregate counts and
-    percentages only — never raw indicator strings.
+    percentages only, never raw indicator strings.
     """
     per_feed: dict[str, dict[str, Any]] = {}
     non_empty = {name: s for name, s in sets_by_feed.items() if s}
