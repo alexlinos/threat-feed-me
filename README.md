@@ -43,6 +43,8 @@ each linked to the vendor's own documentation and switched on one at a time,
 served strictly as the vendor publishes them. A firewall URL builder under every
 list: pick FortiGate, Palo Alto, Sophos, pfSense and more, and copy the exact
 URL. And `?family=4|6` on every list for firewalls that take one IP version.
+Live daily cloud IP churn and public feed health/overlap telemetry are also
+published on [Threat Feed Me Radar](https://alexlinos.github.io/threat-feed-me/radar.html).
 Coming from 2.4 or earlier? See [Upgrading](#upgrading) first: High gets
 smaller on purpose.
 

@@ -98,6 +98,15 @@ jobs:
         run: |
           python scripts/build_catalog.py --snapshots .snaps/snapshots --out .snaps/catalog
 
+      - name: Build Radar observatory data
+        run: |
+          PYTHONPATH=src python scripts/build_radar.py \
+            --snapshots .snaps/snapshots \
+            --catalog .snaps/catalog \
+            --repo .snaps \
+            --feed-catalog feed_catalog.yaml \
+            --out .snaps/catalog/radar.json
+
       - name: Commit changed snapshots
         # Only commit when at least one vendor snapshot or catalog file changed
         # (report.md/report.json timestamps alone must not push daily no-op commits).
