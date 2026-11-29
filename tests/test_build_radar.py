@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -46,17 +47,8 @@ def test_build_cloud_section_with_git_history(tmp_path: Path):
     }
     (snaps / "report.json").write_text(json.dumps(day1_report), encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "add", "snapshots/report.json"], check=True)
-    subprocess.run(
-        ["git", "-C", str(repo), "commit", "-q", "-m", "day1",
-         "--date", "2026-11-27T06:17:00Z"],
-        check=True,
-        env={"GIT_AUTHOR_DATE": "2026-11-27T06:17:00Z",
-             "GIT_COMMITTER_DATE": "2026-11-27T06:17:00Z",
-             "PATH": ""},
-    ) if False else subprocess.run(
-        ["git", "-C", str(repo), "commit", "-q", "-m", "day1"],
-        check=True,
-    )
+    env_d1 = {**os.environ, "GIT_AUTHOR_DATE": "2026-11-27T06:17:00Z", "GIT_COMMITTER_DATE": "2026-11-27T06:17:00Z"}
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "day1"], check=True, env=env_d1)
 
     day2_report = {
         "fetched_at": "2026-11-28 06:17 UTC",
@@ -103,8 +95,75 @@ def test_build_cloud_section_with_git_history(tmp_path: Path):
     assert cf["vendor"] == "Cloudflare"
     assert cf["status"] == "alert"
     assert cf["docs"] == "https://example.com/cf"
+    assert cf["last_change_date"] is not None
+    assert cf["last_change_added"] == 2
+    assert cf["last_change_removed"] == 1
+    assert cf["last_change_added_sample"] == ["cf|v4|203.0.113.0/24"]
+    assert cf["last_change_removed_sample"] == ["cf|v4|192.0.2.0/24"]
     assert len(cloud["recent_events"]) >= 1
+    assert cloud["recent_events"][0]["added_sample"] == ["cf|v4|203.0.113.0/24"]
     assert len(cloud["history"]["dates"]) >= 1
+
+
+def test_build_cloud_section_filters_baselines_and_keeps_prior_change(tmp_path: Path):
+    repo = tmp_path / "snaps_repo"
+    snaps = repo / "snapshots"
+    cat = repo / "catalog"
+    snaps.mkdir(parents=True)
+    cat.mkdir(parents=True)
+
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True)
+
+    def commit_report(day_str: str, sources: dict):
+        (snaps / "report.json").write_text(
+            json.dumps({"fetched_at": f"{day_str} 06:17 UTC", "sources": sources}),
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(repo), "add", "snapshots/report.json"], check=True)
+        env = {**os.environ, "GIT_AUTHOR_DATE": f"{day_str}T06:17:00Z", "GIT_COMMITTER_DATE": f"{day_str}T06:17:00Z"}
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", day_str], check=True, env=env)
+
+    # Day 1: baseline seed + >=100% migration alert should be excluded from churn
+    commit_report("2026-11-20", {
+        "zoom_ips": {"status": "ok", "count": 100, "baseline": True, "added": 100, "removed": 0, "pct_change": 100.0, "alert": False},
+        "aws_ip_ranges": {"status": "ok", "count": 200, "baseline": False, "added": 200, "removed": 0, "pct_change": 150.0, "alert": True},
+    })
+    # Day 2: real change on aws_ip_ranges, then Day 3 (today) has 0/0
+    commit_report("2026-11-21", {
+        "zoom_ips": {"status": "ok", "count": 100, "baseline": False, "added": 0, "removed": 0, "pct_change": 0.0, "alert": False},
+        "aws_ip_ranges": {
+            "status": "ok", "count": 203, "baseline": False, "added": 4, "removed": 1,
+            "pct_change": 2.5, "alert": False,
+            "added_sample": ["v4|GLOBAL|AMAZON|198.51.100.0/24"],
+            "removed_sample": ["v4|GLOBAL|AMAZON|203.0.113.0/24"],
+        },
+    })
+    (snaps / "report.json").write_text(json.dumps({
+        "fetched_at": "2026-11-22 06:17 UTC",
+        "sources": {
+            "zoom_ips": {"status": "ok", "count": 100, "baseline": False, "added": 0, "removed": 0, "pct_change": 0.0, "alert": False},
+            "aws_ip_ranges": {"status": "ok", "count": 203, "baseline": False, "added": 0, "removed": 0, "pct_change": 0.0, "alert": False},
+        },
+    }), encoding="utf-8")
+    (cat / "catalog.json").write_text('{"vendors":{},"lists":[]}', encoding="utf-8")
+    (cat / "ownership_guard.json").write_text('{"vendors":{}}', encoding="utf-8")
+
+    cloud = build_radar.build_cloud_section(snaps, cat, repo_dir=repo, history_days=30)
+    # Only the 2026-11-21 real change should appear in recent_events
+    assert len(cloud["recent_events"]) == 1
+    assert cloud["recent_events"][0]["vendor"] == "AWS"
+    assert cloud["recent_events"][0]["added"] == 4
+
+    by_src = {v["source"]: v for v in cloud["vendors"]}
+    assert by_src["zoom_ips"]["last_change_date"] is None
+    assert by_src["aws_ip_ranges"]["added"] == 0
+    assert by_src["aws_ip_ranges"]["last_change_date"] == "2026-11-21"
+    assert by_src["aws_ip_ranges"]["last_change_added"] == 4
+    assert by_src["aws_ip_ranges"]["last_change_removed"] == 1
+    assert by_src["aws_ip_ranges"]["last_change_added_sample"] == ["v4|GLOBAL|AMAZON|198.51.100.0/24"]
+    assert by_src["aws_ip_ranges"]["last_change_removed_sample"] == ["v4|GLOBAL|AMAZON|203.0.113.0/24"]
 
 
 def test_compute_feed_overlap_asymmetric_and_matrix():

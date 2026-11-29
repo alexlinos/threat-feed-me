@@ -69,12 +69,13 @@
   .kpi-sub b{color:var(--green-bright);font-weight:650}
 
   /* ---- sections ---- */
-  section{padding:48px 0;border-top:1px solid var(--border)}
+  section{padding:48px 0;border-top:1px solid var(--border);scroll-margin-top:72px}
   .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
   h2{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;margin:0}
   .sub{color:var(--muted);margin:6px 0 0;font-size:.96rem;max-width:760px}
   .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
-  .panel-title{font-size:.95rem;font-weight:700;margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .panel-title{font-size:.95rem;font-weight:700;margin:0 0 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .panel-sub{color:var(--dim);font-size:.8rem;margin:0 0 12px;line-height:1.4}
   .grid-2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-bottom:18px}
 
   /* ---- controls ---- */
@@ -89,19 +90,32 @@
   .pill.active{background:var(--green-deep);color:var(--green-bright);border-color:#2b6b52}
 
   /* ---- charts & events ---- */
-  .chart-wrap{position:relative;width:100%;min-height:190px}
-  .chart-svg{width:100%;height:190px;display:block}
-  .tooltip{position:absolute;pointer-events:none;background:#0b1016;border:1px solid var(--border-2);
-    border-radius:10px;padding:8px 11px;font-size:.8rem;color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.45);
-    display:none;z-index:15;max-width:260px}
-  .events-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;padding-right:4px}
-  .ev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;
-    background:var(--panel-2);border:1px solid var(--border);border-radius:10px;font-size:.85rem}
+  .churn-readout{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:.82rem}
+  .churn-readout-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .churn-readout-movers{color:var(--muted);font-size:.78rem}
+  .chart-wrap{position:relative;width:100%;min-height:200px}
+  .chart-svg{width:100%;height:200px;display:block}
+  .events-list{display:flex;flex-direction:column;gap:8px;max-height:265px;overflow-y:auto;padding-right:4px}
+  .ev-card{background:var(--panel-2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .ev-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;font-size:.85rem;cursor:pointer}
+  .ev-row:hover{background:rgba(255,255,255,.02)}
   .ev-left{display:flex;flex-direction:column;min-width:0}
   .ev-vendor{font-weight:650;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ev-date{font-family:var(--mono);font-size:.75rem;color:var(--dim)}
-  .ev-delta{font-family:var(--mono);font-size:.8rem;white-space:nowrap}
+  .ev-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+  .ev-delta{font-family:var(--mono);font-size:.78rem;white-space:nowrap;text-align:right}
+  .ev-drawer{border-top:1px solid var(--border);background:#0b1016;padding:10px 12px;font-size:.78rem}
+  .ev-jump{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:.75rem;color:var(--green-bright);cursor:pointer;
+    background:none;border:0;padding:0}
+  .ev-jump:hover{text-decoration:underline}
   .pos{color:var(--green-bright)} .neg{color:var(--red)} .neu{color:var(--dim)}
+  .chevron{color:var(--dim);font-size:.78rem;display:inline-block;width:12px;text-align:center}
+  .sample-item{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 0}
+  .sample-ctx{font-family:var(--mono);font-size:.72rem;color:var(--dim)}
+  .recent-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .recent-pill{font-family:var(--mono);font-size:.74rem;background:var(--panel-2);border:1px solid var(--border);
+    border-radius:8px;padding:4px 8px;color:var(--text-2)}
 
   /* ---- tables ---- */
   .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
@@ -112,6 +126,7 @@
   th.sortable{cursor:pointer}
   th.sortable:hover{color:var(--text)}
   tr:last-child td{border-bottom:0}
+  tbody tr.data-row{scroll-margin-top:80px}
   tbody tr.data-row:hover{background:rgba(255,255,255,.02)}
   tbody tr.clickable{cursor:pointer}
   .mono{font-family:var(--mono);font-size:.83rem}
@@ -227,9 +242,12 @@
             <span>30-Day Cloud IP Churn</span>
             <span class="mono" style="font-size:.76rem;color:var(--dim)"><span class="pos">+added</span> · <span class="neg">-removed</span></span>
           </div>
+          <p class="panel-sub">Daily IP/CIDR prefixes added (green, up) and removed (red, down) across all 17 vendors. Log scale; excludes initial onboarding. Tap or hover any bar for details.</p>
+          <div class="churn-readout" id="churn-readout">
+            <span class="neu">Select a day below to inspect churn</span>
+          </div>
           <div class="chart-wrap" id="churn-chart-wrap">
-            <svg class="chart-svg" id="churn-chart" viewBox="0 0 640 190" role="img" aria-label="30-day cloud IP churn chart"></svg>
-            <div class="tooltip" id="churn-tooltip"></div>
+            <svg class="chart-svg" id="churn-chart" viewBox="0 0 640 200" role="img" aria-label="30-day cloud IP churn chart"></svg>
           </div>
         </div>
         <div class="panel">
@@ -237,6 +255,7 @@
             <span>Recent Vendor Movements</span>
             <span class="mono" style="font-size:.76rem;color:var(--dim)" id="events-count">0 events</span>
           </div>
+          <p class="panel-sub">Latest real vendor range updates. Click any movement to preview sample prefixes.</p>
           <div class="events-list" id="events-list"></div>
         </div>
       </div>
@@ -245,7 +264,7 @@
         <input class="search" id="cloud-search" type="search" placeholder="Filter vendors…" aria-label="Filter cloud vendors">
         <div class="pills" id="cloud-filters">
           <button type="button" class="pill active" data-filter="all">All</button>
-          <button type="button" class="pill" data-filter="changed">Changed</button>
+          <button type="button" class="pill" data-filter="changed">Changed (30d)</button>
           <button type="button" class="pill" data-filter="alerts">Alerts</button>
         </div>
       </div>
@@ -258,7 +277,7 @@
               <th>Status</th>
               <th class="sortable" data-sort="lists">Lists</th>
               <th class="sortable" data-sort="prefixes">Prefixes</th>
-              <th class="sortable" data-sort="delta">Last Delta</th>
+              <th class="sortable" data-sort="delta">Last Change</th>
               <th>30d Churn</th>
               <th>Docs</th>
             </tr>
@@ -368,6 +387,8 @@
     cloudSearch: "",
     cloudSort: { key: "prefixes", dir: -1 },
     expandedVendor: null,
+    expandedEventIdx: null,
+    selectedChurnIdx: null,
     feedTab: "ip",
     feedFilter: "all",
     feedSearch: "",
@@ -448,36 +469,128 @@
       "Shared frontends across " + fmtNum(cSum.ownership_guard_vendors) + " clouds";
   }
 
+  function fmtTick(n){
+    if (n >= 1000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + "k";
+    return String(n);
+  }
+
+  function formatSampleEntry(raw){
+    var parts = String(raw || "").split("|");
+    var val = parts[parts.length - 1] || raw;
+    var skip = { v4: 1, v6: 1, cidr: 1, ip: 1, url: 1, okta: 1, cf: 1, github: 1, zoom: 1, atlassian: 1, oci: 1, do: 1, stripe: 1, fastly: 1 };
+    var ctx = parts.slice(0, -1).filter(function(p){ return p && !skip[p.toLowerCase()]; });
+    return { value: val, context: ctx.join(" · ") };
+  }
+
+  function renderSampleList(container, title, entries, prefixSign, cls){
+    container.appendChild(el("h4", "", title));
+    if (entries && entries.length) {
+      entries.forEach(function(raw){
+        var parsed = formatSampleEntry(raw);
+        var item = el("div", "sample-item");
+        var code = el("code", cls || "", prefixSign + " " + parsed.value);
+        item.appendChild(code);
+        if (parsed.context) {
+          item.appendChild(el("span", "sample-ctx", parsed.context));
+        }
+        container.appendChild(item);
+      });
+    } else {
+      container.appendChild(el("div", "neu", "No samples recorded for this change."));
+    }
+  }
+
+  function updateChurnReadout(cloud, idx){
+    var readout = document.getElementById("churn-readout");
+    clear(readout);
+    var hist = cloud.history || {};
+    var dates = hist.dates || [];
+    if (!dates.length || idx === null || idx === undefined || idx < 0 || idx >= dates.length) {
+      readout.appendChild(el("span", "neu", "No churn history available yet."));
+      return;
+    }
+    var d = dates[idx];
+    var a = (hist.total_added || [])[idx] || 0;
+    var r = (hist.total_removed || [])[idx] || 0;
+    var dayMovers = (hist.top_movers || [])[idx] || [];
+
+    var main = el("div", "churn-readout-main");
+    main.appendChild(el("span", "mono", d));
+    main.appendChild(el("span", "mono pos", "+" + fmtNum(a) + " prefixes added"));
+    main.appendChild(el("span", "mono neg", "-" + fmtNum(r) + " prefixes removed"));
+    readout.appendChild(main);
+
+    var mvText = dayMovers.length
+      ? "Top: " + dayMovers.map(function(m){ return m.vendor + " (+" + m.added + "/-" + m.removed + ")"; }).join(", ")
+      : "No vendor changes on this date";
+    readout.appendChild(el("div", "churn-readout-movers", mvText));
+  }
+
   function renderChurnChart(cloud){
     var svg = document.getElementById("churn-chart");
-    var tip = document.getElementById("churn-tooltip");
     clear(svg);
 
     var hist = cloud.history || {};
     var dates = hist.dates || [];
     var added = hist.total_added || [];
     var removed = hist.total_removed || [];
-    var movers = hist.top_movers || [];
 
     if (!dates.length) {
-      var empty = svgEl("text", { x: 320, y: 95, "text-anchor": "middle", fill: "#7d8a9b", "font-size": 13 });
+      var empty = svgEl("text", { x: 320, y: 100, "text-anchor": "middle", fill: "#7d8a9b", "font-size": 13 });
       empty.textContent = "No history points available yet";
       svg.appendChild(empty);
+      updateChurnReadout(cloud, -1);
       return;
     }
 
-    var W = 640, H = 190, padL = 12, padR = 12, padT = 18, padB = 26;
-    var midY = 102;
+    if (state.selectedChurnIdx === null || state.selectedChurnIdx >= dates.length) {
+      var defIdx = dates.length - 1;
+      for (var j = dates.length - 1; j >= 0; j--) {
+        if ((added[j] || 0) + (removed[j] || 0) > 0) { defIdx = j; break; }
+      }
+      state.selectedChurnIdx = defIdx;
+    }
+    updateChurnReadout(cloud, state.selectedChurnIdx);
+
+    var W = 640, H = 200, padL = 44, padR = 12, padT = 16, padB = 26;
+    var midY = 100;
     var maxAdd = Math.max(1, Math.max.apply(null, added));
     var maxRem = Math.max(1, Math.max.apply(null, removed));
     var maxVal = Math.max(maxAdd, maxRem);
+    var logMax = Math.log10(1 + maxVal);
     var upH = midY - padT;
     var dnH = H - padB - midY;
+
+    function scaleH(val, maxH){
+      if (val <= 0) return 0;
+      return Math.max(4, (Math.log10(1 + val) / logMax) * maxH);
+    }
+
+    var ticks = [10, 100, 1000, 10000].filter(function(t){ return t <= maxVal * 1.2; });
+    if (!ticks.length) ticks = [Math.max(1, maxVal)];
+    ticks.forEach(function(t){
+      var hUp = scaleH(t, upH);
+      var yUp = midY - hUp;
+      svg.appendChild(svgEl("line", { x1: padL, y1: yUp.toFixed(1), x2: W - padR, y2: yUp.toFixed(1), stroke: "#18222e", "stroke-width": 1, "stroke-dasharray": "3,3" }));
+      var tUp = svgEl("text", { x: padL - 6, y: (yUp + 3).toFixed(1), "text-anchor": "end", fill: "#667487", "font-size": 9, "font-family": "monospace" });
+      tUp.textContent = "+" + fmtTick(t);
+      svg.appendChild(tUp);
+
+      var hDn = scaleH(t, dnH);
+      var yDn = midY + hDn;
+      svg.appendChild(svgEl("line", { x1: padL, y1: yDn.toFixed(1), x2: W - padR, y2: yDn.toFixed(1), stroke: "#18222e", "stroke-width": 1, "stroke-dasharray": "3,3" }));
+      var tDn = svgEl("text", { x: padL - 6, y: (yDn + 3).toFixed(1), "text-anchor": "end", fill: "#667487", "font-size": 9, "font-family": "monospace" });
+      tDn.textContent = "-" + fmtTick(t);
+      svg.appendChild(tDn);
+    });
 
     svg.appendChild(svgEl("line", {
       x1: padL, y1: midY, x2: W - padR, y2: midY,
       stroke: "#2a3646", "stroke-width": 1
     }));
+    var tZero = svgEl("text", { x: padL - 6, y: midY + 3, "text-anchor": "end", fill: "#7d8a9b", "font-size": 9, "font-family": "monospace" });
+    tZero.textContent = "0";
+    svg.appendChild(tZero);
 
     var n = dates.length;
     var slotW = (W - padL - padR) / n;
@@ -488,15 +601,23 @@
       var r = removed[idx] || 0;
       var x = padL + idx * slotW + (slotW - barW) / 2;
 
+      if (idx === state.selectedChurnIdx) {
+        svg.appendChild(svgEl("rect", {
+          x: (padL + idx * slotW).toFixed(1), y: padT - 4,
+          width: slotW.toFixed(1), height: (H - padB - padT + 4).toFixed(1),
+          rx: 4, fill: "rgba(52,211,153,0.08)", stroke: "rgba(52,211,153,0.28)", "stroke-width": 1
+        }));
+      }
+
       if (a > 0) {
-        var hA = Math.max(3, (a / maxVal) * upH);
+        var hA = scaleH(a, upH);
         svg.appendChild(svgEl("rect", {
           x: x.toFixed(1), y: (midY - hA).toFixed(1), width: barW.toFixed(1), height: hA.toFixed(1),
           rx: 2, fill: "#34d399"
         }));
       }
       if (r > 0) {
-        var hR = Math.max(3, (r / maxVal) * dnH);
+        var hR = scaleH(r, dnH);
         svg.appendChild(svgEl("rect", {
           x: x.toFixed(1), y: midY + 1, width: barW.toFixed(1), height: hR.toFixed(1),
           rx: 2, fill: "#f87171"
@@ -511,29 +632,28 @@
 
       var hit = svgEl("rect", {
         x: (padL + idx * slotW).toFixed(1), y: 0, width: slotW.toFixed(1), height: H - padB,
-        fill: "transparent"
+        fill: "transparent", style: "cursor:pointer"
       });
-      hit.addEventListener("mouseenter", function(){
-        clear(tip);
-        tip.appendChild(el("div", "mono", d));
-        tip.appendChild(el("div", "pos", "+" + fmtNum(a) + " added"));
-        tip.appendChild(el("div", "neg", "-" + fmtNum(r) + " removed"));
-        var dayMovers = movers[idx] || [];
-        dayMovers.forEach(function(m){
-          tip.appendChild(el("div", "neu", m.vendor + " (+" + m.added + "/-" + m.removed + ")"));
-        });
-        tip.style.display = "block";
-        var pctX = Math.min(72, Math.max(4, ((x / W) * 100)));
-        tip.style.left = pctX + "%";
-        tip.style.top = "8px";
+      hit.addEventListener("mouseenter", function(){ updateChurnReadout(cloud, idx); });
+      hit.addEventListener("click", function(){
+        state.selectedChurnIdx = idx;
+        renderChurnChart(cloud);
       });
-      hit.addEventListener("mouseleave", function(){ tip.style.display = "none"; });
       svg.appendChild(hit);
     });
+
+    svg.addEventListener("mouseleave", function(){ updateChurnReadout(cloud, state.selectedChurnIdx); });
 
     var lblFirst = svgEl("text", { x: padL, y: H - 6, fill: "#7d8a9b", "font-size": 10, "font-family": "monospace" });
     lblFirst.textContent = dates[0];
     svg.appendChild(lblFirst);
+
+    if (dates.length > 4) {
+      var midIdx = Math.floor(dates.length / 2);
+      var lblMid = svgEl("text", { x: (padL + midIdx * slotW).toFixed(1), y: H - 6, "text-anchor": "middle", fill: "#7d8a9b", "font-size": 10, "font-family": "monospace" });
+      lblMid.textContent = dates[midIdx];
+      svg.appendChild(lblMid);
+    }
 
     var lblLast = svgEl("text", { x: W - padR, y: H - 6, "text-anchor": "end", fill: "#7d8a9b", "font-size": 10, "font-family": "monospace" });
     lblLast.textContent = dates[dates.length - 1];
@@ -550,21 +670,60 @@
       list.appendChild(el("div", "neu", "No vendor movements recorded in the current window."));
       return;
     }
-    events.forEach(function(ev){
+    events.forEach(function(ev, idx){
+      var card = el("div", "ev-card");
       var row = el("div", "ev-row");
       var left = el("div", "ev-left");
       left.appendChild(el("span", "ev-vendor", ev.vendor));
-      left.appendChild(el("span", "ev-date", ev.date + " · " + ev.pct_change + "%"));
-      var right = el("div", "ev-delta");
-      var addSpan = el("span", "pos", "+" + fmtNum(ev.added));
-      var sep = el("span", "neu", " / ");
-      var remSpan = el("span", "neg", "-" + fmtNum(ev.removed));
-      right.appendChild(addSpan);
-      right.appendChild(sep);
-      right.appendChild(remSpan);
+      left.appendChild(el("span", "ev-date", ev.date + " · " + ev.pct_change + "% of ranges"));
+
+      var right = el("div", "ev-right");
+      var delta = el("div", "ev-delta");
+      delta.appendChild(el("span", "pos", "+" + fmtNum(ev.added) + " added"));
+      delta.appendChild(el("span", "neu", " / "));
+      delta.appendChild(el("span", "neg", "-" + fmtNum(ev.removed) + " removed"));
+      right.appendChild(delta);
+      right.appendChild(el("span", "chevron", state.expandedEventIdx === idx ? "▾" : "▸"));
+
       row.appendChild(left);
       row.appendChild(right);
-      list.appendChild(row);
+      row.addEventListener("click", function(){
+        state.expandedEventIdx = state.expandedEventIdx === idx ? null : idx;
+        renderRecentEvents(cloud);
+      });
+      card.appendChild(row);
+
+      if (state.expandedEventIdx === idx) {
+        var drawer = el("div", "ev-drawer");
+        var grid = el("div", "sample-grid");
+        var boxA = el("div", "sample-box");
+        renderSampleList(boxA, "Sample Added", ev.added_sample, "+", "pos");
+        var boxR = el("div", "sample-box");
+        renderSampleList(boxR, "Sample Removed", ev.removed_sample, "-", "neg");
+        grid.appendChild(boxA);
+        grid.appendChild(boxR);
+        drawer.appendChild(grid);
+
+        var jump = el("button", "ev-jump", "Jump to " + ev.vendor + " in table ↓");
+        jump.type = "button";
+        jump.addEventListener("click", function(e){
+          e.stopPropagation();
+          state.cloudFilter = "all";
+          state.cloudSearch = "";
+          document.getElementById("cloud-search").value = "";
+          document.querySelectorAll("#cloud-filters .pill").forEach(function(b){
+            b.classList.toggle("active", b.dataset.filter === "all");
+          });
+          state.expandedVendor = ev.source;
+          renderCloudTable();
+          var targetRow = document.getElementById("vendor-row-" + ev.source);
+          if (targetRow) targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        drawer.appendChild(jump);
+        card.appendChild(drawer);
+      }
+
+      list.appendChild(card);
     });
   }
 
@@ -593,10 +752,12 @@
     clear(tbody);
     var cloud = (state.data && state.data.cloud) || {};
     var vendors = (cloud.vendors || []).slice();
+    var latestDate = ((cloud.history || {}).dates || []).slice(-1)[0] || "";
     var q = state.cloudSearch.trim().toLowerCase();
 
     vendors = vendors.filter(function(v){
-      if (state.cloudFilter === "changed" && !(v.added || v.removed)) return false;
+      var hasChange = Boolean(v.last_change_date) || Boolean(v.added || v.removed);
+      if (state.cloudFilter === "changed" && !hasChange) return false;
       if (state.cloudFilter === "alerts" && !v.alert && v.status === "ok") return false;
       if (q && v.vendor.toLowerCase().indexOf(q) === -1 && v.source.toLowerCase().indexOf(q) === -1) return false;
       return true;
@@ -608,7 +769,13 @@
       var va, vb;
       if (sk === "vendor") { va = a.vendor.toLowerCase(); vb = b.vendor.toLowerCase(); return va < vb ? -sd : va > vb ? sd : 0; }
       if (sk === "lists") { va = a.lists_count || 0; vb = b.lists_count || 0; return (va - vb) * sd; }
-      if (sk === "delta") { va = (a.added || 0) + (a.removed || 0); vb = (b.added || 0) + (b.removed || 0); return (va - vb) * sd; }
+      if (sk === "delta") {
+        va = (a.last_change_added || 0) + (a.last_change_removed || 0);
+        vb = (b.last_change_added || 0) + (b.last_change_removed || 0);
+        if (va !== vb) return (va - vb) * sd;
+        var da = a.last_change_date || ""; var db = b.last_change_date || "";
+        return da < db ? -sd : da > db ? sd : 0;
+      }
       va = a.prefixes_total || 0; vb = b.prefixes_total || 0; return (va - vb) * sd;
     });
 
@@ -622,11 +789,23 @@
     }
 
     vendors.forEach(function(v){
+      var isExp = state.expandedVendor === v.source;
       var tr = el("tr", "data-row clickable");
+      tr.id = "vendor-row-" + v.source;
+
       var tdName = el("td");
-      tdName.appendChild(el("div", "", v.vendor));
-      tdName.firstChild.style.fontWeight = "650";
-      tdName.appendChild(el("div", "mono neu", v.source));
+      var titleLine = el("div", "");
+      titleLine.style.display = "flex";
+      titleLine.style.alignItems = "center";
+      titleLine.style.gap = "6px";
+      titleLine.appendChild(el("span", "chevron", isExp ? "▾" : "▸"));
+      var nameSpan = el("span", "", v.vendor);
+      nameSpan.style.fontWeight = "650";
+      titleLine.appendChild(nameSpan);
+      tdName.appendChild(titleLine);
+      var srcSub = el("div", "mono neu", v.source);
+      srcSub.style.paddingLeft = "18px";
+      tdName.appendChild(srcSub);
       tr.appendChild(tdName);
 
       var tdSt = el("td");
@@ -645,12 +824,21 @@
       tr.appendChild(tdPref);
 
       var tdDelta = el("td", "mono");
-      if (v.added || v.removed) {
-        tdDelta.appendChild(el("span", "pos", "+" + fmtNum(v.added)));
-        tdDelta.appendChild(el("span", "neu", " / "));
-        tdDelta.appendChild(el("span", "neg", "-" + fmtNum(v.removed)));
+      var chAdd = v.last_change_date ? (v.last_change_added || 0) : (v.added || 0);
+      var chRem = v.last_change_date ? (v.last_change_removed || 0) : (v.removed || 0);
+      var chDate = v.last_change_date || "";
+      if (chAdd || chRem) {
+        var lineTop = el("div", "");
+        lineTop.appendChild(el("span", "pos", "+" + fmtNum(chAdd)));
+        lineTop.appendChild(el("span", "neu", " / "));
+        lineTop.appendChild(el("span", "neg", "-" + fmtNum(chRem)));
+        tdDelta.appendChild(lineTop);
+        if (chDate) {
+          tdDelta.appendChild(el("div", "neu", chDate === latestDate ? "Today (" + chDate + ")" : chDate));
+        }
       } else {
-        tdDelta.appendChild(el("span", "neu", "0"));
+        tdDelta.appendChild(el("div", "neu", "No changes"));
+        tdDelta.appendChild(el("div", "neu", "last 30d"));
       }
       tr.appendChild(tdDelta);
 
@@ -677,35 +865,40 @@
       });
       tbody.appendChild(tr);
 
-      if (state.expandedVendor === v.source) {
+      if (isExp) {
         var dtr = el("tr", "drawer-row");
         var dtd = el("td");
         dtd.colSpan = 7;
 
-        var meta = el("div", "mono", "Fetched: " + (v.fetched_at || "unknown") +
+        var changeSummary = chDate
+          ? "Last changed on " + chDate + ": +" + fmtNum(chAdd) + " added, -" + fmtNum(chRem) + " removed (" + (v.last_change_pct || 0) + "%)"
+          : "No prefix changes recorded in the last 30 days";
+        var meta = el("div", "mono", changeSummary +
+          " · Fetched: " + (v.fetched_at || "unknown") +
           " · Min IPv4: " + (v.min_v4_prefix !== null && v.min_v4_prefix !== undefined ? "/" + v.min_v4_prefix : "-") +
           " · Min IPv6: " + (v.min_v6_prefix !== null && v.min_v6_prefix !== undefined ? "/" + v.min_v6_prefix : "-"));
         meta.style.marginBottom = "10px";
         dtd.appendChild(meta);
 
+        var addSamples = (v.last_change_added_sample && v.last_change_added_sample.length) ? v.last_change_added_sample : (v.added_sample || []);
+        var remSamples = (v.last_change_removed_sample && v.last_change_removed_sample.length) ? v.last_change_removed_sample : (v.removed_sample || []);
         var grid = el("div", "sample-grid");
         var boxA = el("div", "sample-box");
-        boxA.appendChild(el("h4", "", "Sample Added"));
-        if (v.added_sample && v.added_sample.length) {
-          v.added_sample.forEach(function(s){ boxA.appendChild(el("code", "", "+ " + s)); });
-        } else {
-          boxA.appendChild(el("div", "neu", "None in latest refresh."));
-        }
+        renderSampleList(boxA, "Sample Added" + (chDate ? " (" + chDate + ")" : ""), addSamples, "+", "pos");
         var boxR = el("div", "sample-box");
-        boxR.appendChild(el("h4", "", "Sample Removed"));
-        if (v.removed_sample && v.removed_sample.length) {
-          v.removed_sample.forEach(function(s){ boxR.appendChild(el("code", "", "- " + s)); });
-        } else {
-          boxR.appendChild(el("div", "neu", "None in latest refresh."));
-        }
+        renderSampleList(boxR, "Sample Removed" + (chDate ? " (" + chDate + ")" : ""), remSamples, "-", "neg");
         grid.appendChild(boxA);
         grid.appendChild(boxR);
         dtd.appendChild(grid);
+
+        if (v.recent_changes && v.recent_changes.length > 1) {
+          var strip = el("div", "recent-strip");
+          v.recent_changes.forEach(function(rc){
+            strip.appendChild(el("span", "recent-pill", rc.date + ": +" + fmtNum(rc.added) + " / -" + fmtNum(rc.removed)));
+          });
+          dtd.appendChild(strip);
+        }
+
         dtr.appendChild(dtd);
         tbody.appendChild(dtr);
       }

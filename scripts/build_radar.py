@@ -187,6 +187,15 @@ def load_git_report_history(
     return [(d, by_date[d]) for d in ordered_dates]
 
 
+def _is_real_churn(row: dict[str, Any]) -> bool:
+    """Return False for initial baseline seeds and >=100% format-migration alerts."""
+    if row.get("baseline"):
+        return False
+    if row.get("alert") and float(row.get("pct_change") or 0.0) >= 100.0:
+        return False
+    return True
+
+
 def build_cloud_section(
     snapshots_dir: Path,
     catalog_dir: Path,
@@ -216,6 +225,7 @@ def build_cloud_section(
     total_removed: list[int] = []
     top_movers: list[list[dict[str, Any]]] = []
     per_source_deltas: dict[str, list[int]] = {}
+    per_source_changes: dict[str, list[dict[str, Any]]] = {}
     recent_events: list[dict[str, Any]] = []
 
     for date_str, rep in history_rows:
@@ -226,6 +236,9 @@ def build_cloud_section(
         for src_name, row in srcs.items():
             if not isinstance(row, dict):
                 continue
+            if not _is_real_churn(row):
+                per_source_deltas.setdefault(src_name, []).append(0)
+                continue
             added = int(row.get("added") or 0)
             removed = int(row.get("removed") or 0)
             day_add += added
@@ -234,6 +247,9 @@ def build_cloud_section(
             per_source_deltas.setdefault(src_name, []).append(churn)
             if churn > 0:
                 vendor_name = SOURCE_TO_VENDOR.get(src_name, src_name)
+                add_s = list(row.get("added_sample") or [])[:5]
+                rem_s = list(row.get("removed_sample") or [])[:5]
+                pct_val = float(row.get("pct_change") or 0.0)
                 movers.append({
                     "vendor": vendor_name,
                     "source": src_name,
@@ -241,14 +257,24 @@ def build_cloud_section(
                     "removed": removed,
                     "churn": churn,
                 })
+                per_source_changes.setdefault(src_name, []).append({
+                    "date": date_str,
+                    "added": added,
+                    "removed": removed,
+                    "pct_change": pct_val,
+                    "added_sample": add_s,
+                    "removed_sample": rem_s,
+                })
                 recent_events.append({
                     "date": date_str,
                     "vendor": vendor_name,
                     "source": src_name,
                     "added": added,
                     "removed": removed,
-                    "pct_change": float(row.get("pct_change") or 0.0),
+                    "pct_change": pct_val,
                     "status": "alert" if row.get("alert") else str(row.get("status") or "ok"),
+                    "added_sample": add_s,
+                    "removed_sample": rem_s,
                 })
         # Pad any source missing from this historical day
         for src_name, deltas in per_source_deltas.items():
@@ -292,7 +318,7 @@ def build_cloud_section(
 
         added = int(rep_row.get("added") or 0)
         removed = int(rep_row.get("removed") or 0)
-        if added or removed:
+        if (added or removed) and _is_real_churn(rep_row):
             changed_today += 1
         is_alert = bool(rep_row.get("alert"))
         if is_alert:
@@ -301,9 +327,15 @@ def build_cloud_section(
         raw_status = str(rep_row.get("status") or "ok")
         status = "alert" if is_alert else ("error" if raw_status != "ok" else "ok")
 
-        deltas = per_source_deltas.get(src_name) or ([added + removed] if dates else [])
+        deltas = per_source_deltas.get(src_name) or (
+            [added + removed if _is_real_churn(rep_row) else 0] if dates else []
+        )
         if len(deltas) < len(dates):
             deltas = [0] * (len(dates) - len(deltas)) + deltas
+        deltas = deltas[-history_days:]
+
+        changes_newest = list(reversed(per_source_changes.get(src_name, [])))[:5]
+        last_ch = changes_newest[0] if changes_newest else None
 
         vendors.append({
             "source": src_name,
@@ -326,7 +358,15 @@ def build_cloud_section(
             "docs": vendor_docs.get(vendor_name, ""),
             "added_sample": list(rep_row.get("added_sample") or [])[:5],
             "removed_sample": list(rep_row.get("removed_sample") or [])[:5],
-            "daily_deltas": deltas[-history_days:],
+            "last_change_date": last_ch["date"] if last_ch else None,
+            "last_change_added": last_ch["added"] if last_ch else 0,
+            "last_change_removed": last_ch["removed"] if last_ch else 0,
+            "last_change_pct": last_ch["pct_change"] if last_ch else 0.0,
+            "last_change_added_sample": last_ch["added_sample"] if last_ch else [],
+            "last_change_removed_sample": last_ch["removed_sample"] if last_ch else [],
+            "recent_changes": changes_newest,
+            "total_30d_churn": sum(deltas),
+            "daily_deltas": deltas,
         })
 
     vendors.sort(key=lambda v: (-v["prefixes_total"], v["vendor"]))
