@@ -67,7 +67,6 @@ amp.azure.net
 api.passwordreset.microsoftonline.com
 apis.live.net
 appsforoffice.microsoft.com
-auth.gfx.ms
 autologon.microsoftazuread-sso.com
 c.bing.com
 c.bing.net

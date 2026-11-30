@@ -48,8 +48,7 @@
   "ip|Exchange|Allow|132.245.0.0/16",
   "ip|Exchange|Allow|150.171.32.0/22",
   "ip|Exchange|Allow|204.79.197.215/32",
-  "ip|Exchange|Allow|23.103.160.0/20",
-  "ip|Exchange|Allow|2603:1006::/40",
+  "ip|Exchange|Allow|2603:1006::/36",
   "ip|Exchange|Allow|2603:1016::/36",
   "ip|Exchange|Allow|2603:1026::/36",
   "ip|Exchange|Allow|2603:1036::/36",
@@ -81,8 +80,7 @@
   "ip|Exchange|Optimize|132.245.0.0/16",
   "ip|Exchange|Optimize|150.171.32.0/22",
   "ip|Exchange|Optimize|204.79.197.215/32",
-  "ip|Exchange|Optimize|23.103.160.0/20",
-  "ip|Exchange|Optimize|2603:1006::/40",
+  "ip|Exchange|Optimize|2603:1006::/36",
   "ip|Exchange|Optimize|2603:1016::/36",
   "ip|Exchange|Optimize|2603:1026::/36",
   "ip|Exchange|Optimize|2603:1036::/36",
@@ -214,7 +212,6 @@
   "url|Common|Default|amp.azure.net",
   "url|Common|Default|apis.live.net",
   "url|Common|Default|appsforoffice.microsoft.com",
-  "url|Common|Default|auth.gfx.ms",
   "url|Common|Default|c.bing.com",
   "url|Common|Default|c.bing.net",
   "url|Common|Default|c.live.com",
@@ -307,6 +304,6 @@
   "url|Skype|Default|adl.windows.com",
   "url|Skype|Default|aka.ms"
  ],
- "fetched_at": "2026-11-20T15:34:11Z",
+ "fetched_at": "2026-11-30T19:25:50Z",
  "source": "m365_endpoints"
 }

@@ -57,7 +57,6 @@ ajax.aspnetcdn.com
 amp.azure.net
 apis.live.net
 appsforoffice.microsoft.com
-auth.gfx.ms
 c.bing.com
 c.bing.net
 c.live.com
