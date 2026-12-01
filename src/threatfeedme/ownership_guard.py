@@ -33,7 +33,7 @@ from threatfeedme.feed_ingestor import (
     _require_public_url,
     guarded_get,
 )
-from threatfeedme.safety import KNOWN_GOOD, SHARED_EDGE
+from threatfeedme.safety import GITHUB_PAGES, KNOWN_GOOD, SHARED_EDGE
 
 logger = logging.getLogger(__name__)
 
@@ -65,10 +65,12 @@ _MIN_V6_PREFIX = 20
 MAX_V4_COVERAGE = (2 ** 32) // 50
 
 # Always-on baked floor so air-gapped installs and fresh boots before the first
-# remote refresh still protect core DNS resolvers and Cloudflare shared edge.
+# remote refresh still protect core DNS resolvers, Cloudflare shared edge, and
+# GitHub Pages frontends.
 BAKED_VENDORS: Dict[str, Tuple[str, ...]] = {
     "dns_resolvers": tuple(KNOWN_GOOD),
     "cloudflare": tuple(SHARED_EDGE),
+    "github_pages": tuple(GITHUB_PAGES),
 }
 
 
@@ -251,6 +253,9 @@ def refresh_ownership_guard(
         db.set_setting(GUARD_DOC_KEY, json.dumps({"schema_version": 1, "vendors": vendors}))
         db.set_setting(GUARD_FETCHED_KEY, _utcnow_iso())
         db.delete_setting(GUARD_ERROR_KEY)
+        from threatfeedme import feed_cache
+        feed_cache.invalidate()
+        feed_cache.mark_scores_changed(db)
     total = sum(len(v) for v in vendors.values())
     logger.info(
         "[ownership_guard] refreshed bundle: %d vendors, %d prefixes",
@@ -286,8 +291,11 @@ def status(db, config: Optional[Dict]) -> Dict:
 
 def _parse_range_bounds(value: str) -> Optional[Tuple[int, int, int]]:
     """Return `(version, lo, hi)` for an IP or CIDR string, else None."""
+    s = str(value).strip()
+    if not s or (not s[0].isdigit() and ":" not in s):
+        return None
     try:
-        net = ipaddress.ip_network(str(value).strip(), strict=False)
+        net = ipaddress.ip_network(s, strict=False)
     except ValueError:
         return None
     return net.version, int(net.network_address), int(net.broadcast_address)

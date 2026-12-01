@@ -111,6 +111,7 @@ def init(config_path: str = None):
     _config = load_config(path)
     _db_path = _resolve_db_path(_config)
     _db = Database(_db_path)
+    _db.set_ownership_guard_config(_config)
 
     # API keys saved from the dashboard live in a .env next to the database;
     # load them now so feeds with auth_env work after a restart. Variables

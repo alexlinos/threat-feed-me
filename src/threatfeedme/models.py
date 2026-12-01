@@ -62,6 +62,10 @@ class WhitelistMatcher(dict):
         # whitelist map through row_included enforces never-block too, without
         # any caller having to opt in. None for hand-built matchers (tests).
         self.never_block: Optional["NeverBlockMatcher"] = None
+        # Vendor shared-frontend ownership guard (issue #18), also attached by
+        # Database.get_whitelist_map so /feeds/*, /taxii2/*, and exports apply
+        # the same baked floor + cached bundle as UniFi/CrowdSec pushes.
+        self.ownership_guard: Optional[Any] = None
 
     def add_cidr_rules_from_keys(self) -> None:
         """(Re)build CIDR, host-IP, and wildcard-domain rules from the current keys.

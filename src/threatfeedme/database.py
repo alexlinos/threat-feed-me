@@ -142,6 +142,7 @@ SHRINK_ACCEPTED_KEY = "shrink_accepted:{}"
 class Database:
     def __init__(self, db_path: str = "./data/threatfeedme.db"):
         self.db_path = db_path
+        self._guard_config: Optional[dict] = None
         # The churn log (sightings) lives in its own file beside the main DB
         # (v2.5.0): it was 69% of prod's database, and every backup, VACUUM
         # and read of the main file paid for it. Attached as `churn` on every
@@ -1444,6 +1445,13 @@ class Database:
             )
             return {row['ip'] for row in cur.fetchall()}
 
+    def set_ownership_guard_config(self, config: Optional[dict]) -> None:
+        self._guard_config = config
+
+    def get_ownership_guard(self):
+        from threatfeedme.ownership_guard import OwnershipGuard
+        return OwnershipGuard.from_config(self._guard_config, db=self)
+
     def get_whitelist_map(self) -> WhitelistMatcher:
         """Map of ip -> set of whitelisted feed names (may include ALL_FEEDS)."""
         now = _utcnow_iso()
@@ -1456,10 +1464,11 @@ class Database:
             for row in cur.fetchall():
                 mapping.setdefault(row['ip'], set()).add(row['feed_name'])
         mapping.add_cidr_rules_from_keys()
-        # Thread the never-block veto onto the same map so every surface that
-        # already applies this matcher at emission enforces it too — the gate
-        # lives in row_included, so no caller can forget to check it.
+        # Thread the never-block veto and ownership guard onto the same map so
+        # every surface that already applies this matcher at emission enforces
+        # both — the gate lives in row_included, so no caller can forget them.
         mapping.never_block = self.get_never_block_matcher()
+        mapping.ownership_guard = self.get_ownership_guard()
         return mapping
 
     # ==================== NEVER-BLOCK (operator hard exclusion) ====================

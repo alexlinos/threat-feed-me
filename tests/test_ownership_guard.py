@@ -237,7 +237,7 @@ def test_factory_keeps_the_published_bundle_when_a_build_is_too_wide(tmp_path, c
 def test_status_says_when_only_the_built_in_ranges_are_in_force(db):
     s = og.status(db, {})
     assert s["enabled"] and s["remote_enabled"] and not s["bundle_loaded"]
-    assert s["vendors"] == ["cloudflare", "dns_resolvers"]
+    assert s["vendors"] == ["cloudflare", "dns_resolvers", "github_pages"]
     assert s["fetch_failed"] is False
 
     og.refresh_ownership_guard(db, {}, fetch=lambda u: "not json")
@@ -274,3 +274,80 @@ def test_preview_uses_the_operators_guard_settings(db, monkeypatch):
                         {"safety": {"ownership_guard": {"enabled": False}}})
     off = integ.unifi_withheld(kind="ip", tier="high", _=True)
     assert off["entries"] == 1 and off["ownership_refused_count"] == 0
+
+
+def test_github_pages_baked_into_safety_filter_and_ownership_guard():
+    from threatfeedme.safety import SafetyFilter
+
+    sf = SafetyFilter()
+    for addr in ("185.199.108.153", "185.199.111.153", "2606:50c0:8000::153"):
+        assert sf.excluded_reason(addr) is not None, f"SafetyFilter should exclude {addr}"
+
+    guard = og.OwnershipGuard.from_config({})
+    assert guard.match("185.199.108.153") == "github_pages"
+    assert guard.match("185.199.111.153") == "github_pages"
+    assert guard.match("2606:50c0:8000::153") == "github_pages"
+    assert guard.match("203.0.113.50") is None
+
+
+def test_served_feeds_and_taxii_enforce_ownership_guard(db):
+    from threatfeedme import feed_cache, taxii
+
+    # Baked-floor GitHub Pages + cached remote vendor range + normal IP + domain
+    db.add_indicator("185.199.108.153", "feed_a")
+    db.set_indicator_score("185.199.108.153", 0.75, "medium")
+
+    db.add_indicator("198.51.100.12", "feed_a")
+    db.set_indicator_score("198.51.100.12", 0.75, "medium")
+
+    db.add_indicator("203.0.113.50", "feed_a")
+    db.set_indicator_score("203.0.113.50", 0.75, "medium")
+
+    db.add_indicator("evil.example", "feed_b", kind="domain")
+    db.set_indicator_score("evil.example", 0.75, "medium")
+
+    bundle = {"schema_version": 1, "vendors": {"aws_cloudfront": ["198.51.100.0/26"]}}
+    og.refresh_ownership_guard(db, {}, fetch=lambda u: json.dumps(bundle))
+
+    served_ips = [r[0] for r in feed_cache.iter_rows(db, "medium", "ip")]
+    assert served_ips == ["203.0.113.50"]
+
+    served_domains = [r[0] for r in feed_cache.iter_rows(db, "medium", "domain")]
+    assert served_domains == ["evil.example"]
+
+    cid = next(c for c, (k, t) in taxii.COLLECTIONS.items() if k == "ip" and t == "medium")
+    objs, _, _, _ = taxii.page(db, cid)
+    assert [o["name"] for o in objs] == ["203.0.113.50"]
+
+
+def test_served_list_guard_respects_operator_overrides(db):
+    from threatfeedme import feed_cache
+
+    db.add_indicator("185.199.108.153", "feed_a")
+    db.set_indicator_score("185.199.108.153", 0.75, "medium")
+
+    assert [r[0] for r in feed_cache.iter_rows(db, "medium", "ip")] == []
+
+    db.set_ownership_guard_config({"safety": {"ownership_guard": {"allow_ranges": ["185.199.108.0/22"]}}})
+    assert [r[0] for r in feed_cache.iter_rows(db, "medium", "ip")] == ["185.199.108.153"]
+
+    db.set_ownership_guard_config({"safety": {"ownership_guard": {"enabled": False}}})
+    assert [r[0] for r in feed_cache.iter_rows(db, "medium", "ip")] == ["185.199.108.153"]
+
+
+def test_refresh_ownership_guard_invalidates_feed_cache(db):
+    from threatfeedme import feed_cache
+
+    db.add_indicator("198.51.100.12", "feed_a")
+    db.set_indicator_score("198.51.100.12", 0.75, "medium")
+
+    body_before, _, count_before = feed_cache.txt_with_count(db, "medium", "ip")
+    assert count_before == 1
+    assert b"198.51.100.12" in body_before
+
+    bundle = {"schema_version": 1, "vendors": {"aws_cloudfront": ["198.51.100.0/26"]}}
+    og.refresh_ownership_guard(db, {}, fetch=lambda u: json.dumps(bundle))
+
+    body_after, _, count_after = feed_cache.txt_with_count(db, "medium", "ip")
+    assert count_after == 0
+    assert b"198.51.100.12" not in body_after
