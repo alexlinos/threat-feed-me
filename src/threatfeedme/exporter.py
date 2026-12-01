@@ -43,6 +43,9 @@ def row_included(ip: str, sources, whitelist_map: dict, tier: ConfidenceTier = N
     nb = getattr(whitelist_map, "never_block", None)
     if nb and nb.matches(cidr or ip):
         return False
+    og = getattr(whitelist_map, "ownership_guard", None)
+    if og and og.match(cidr or ip) is not None:
+        return False
     eff = effective_sources(ip, sources, whitelist_map, cidr=cidr)
     if eff is None:
         return False

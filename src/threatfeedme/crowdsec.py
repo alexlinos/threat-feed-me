@@ -227,6 +227,7 @@ class CrowdSecPusher:
         (issue #18) are counted separately so the push summary names both."""
         tier = ConfidenceTier(self.tier)
         wl = db.get_whitelist_map()
+        wl.ownership_guard = None  # pusher runs its own guard below to count/report refusals
         nb = getattr(wl, "never_block", None)
         guard = self.ownership_guard
         if guard is None:

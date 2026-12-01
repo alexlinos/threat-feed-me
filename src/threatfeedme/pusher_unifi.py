@@ -491,6 +491,7 @@ class UniFiPusher:
             return Selection(values=[], withheld=[], cap=0, total=0)
         tier_enum = ConfidenceTier(tier_value)
         wl_map = db.get_whitelist_map()
+        wl_map.ownership_guard = None  # pusher runs its own guard below to count/report refusals
         cap = self.max_entries
         if list_count:
             cap = min(cap, list_count * self.max_per_group)

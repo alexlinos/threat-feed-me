@@ -44,6 +44,17 @@ SHARED_EDGE = [
     "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
 ]
 
+# GitHub Pages shared front-end ranges: all *.github.io and custom-domain
+# GitHub Pages sites resolve to the same small pool, so blocking one address
+# takes down every GitHub Pages site behind a DNS/IP filter.
+GITHUB_PAGES = [
+    "185.199.108.0/22",
+    "2606:50c0:8000::153/128",
+    "2606:50c0:8001::153/128",
+    "2606:50c0:8002::153/128",
+    "2606:50c0:8003::153/128",
+]
+
 # The domain analogue of KNOWN_GOOD: infrastructure whose DNS-layer blocking
 # takes down OS updates, TLS revocation checks, or the org's mail — no matter
 # what a feed says (compromised pages ON these platforms belong in a URL/
@@ -131,7 +142,7 @@ class SafetyFilter:
         # bounds because this runs once per stored indicator on every
         # refresh; ipaddress.overlaps() per entry was the slow part.
         self._known_good: Dict[int, List] = {4: [], 6: []}
-        for g in list(KNOWN_GOOD) + list(SHARED_EDGE) + list(known_good or []):
+        for g in list(KNOWN_GOOD) + list(SHARED_EDGE) + list(GITHUB_PAGES) + list(known_good or []):
             try:
                 net = ipaddress.ip_network(str(g).strip(), strict=False)
             except ValueError:
