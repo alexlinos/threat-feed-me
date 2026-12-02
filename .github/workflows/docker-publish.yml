@@ -100,6 +100,70 @@ jobs:
           pip install -e . -r requirements-dev.txt -c constraints.txt
           python -m pytest tests -q
 
+      - name: Build amd64 image for Grype scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: threat-feed-me:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image with Grype
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            ghcr.io/anchore/grype:latest docker:threat-feed-me:scan -o json > grype.json
+
+      - name: Summarize and gate Grype findings
+        run: |
+          python - <<'EOF'
+          import json
+          import os
+          import sys
+          from collections import Counter
+
+          with open("grype.json", encoding="utf-8") as f:
+              matches = json.load(f).get("matches", [])
+
+          sev_counts = Counter()
+          fixable_pkgs = Counter()
+          app_matches = []
+          app_blockers = []
+
+          for m in matches:
+              vuln = m.get("vulnerability", {})
+              art = m.get("artifact", {})
+              fix = vuln.get("fix", {})
+              sev = vuln.get("severity", "Unknown")
+              sev_counts[sev] += 1
+              is_fixed = fix.get("state") == "fixed"
+              is_app_dep = art.get("type") == "python" and art.get("name") != "python"
+              if is_fixed:
+                  fixable_pkgs[f"{art.get('name', '?')} ({art.get('version', '?')})"] += 1
+              if is_app_dep:
+                  app_matches.append((vuln.get("id", "?"), sev, art.get("name", "?"), art.get("version", "?"), fix.get("state", "none")))
+                  if is_fixed and sev in ("Critical", "High"):
+                      app_blockers.append((vuln.get("id", "?"), sev, art.get("name", "?"), fix.get("versions", [])))
+
+          lines = [
+              "### Grype Image Scan (`linux/amd64`)",
+              f"- **Total matches:** {len(matches)} ({', '.join(f'{k}: {v}' for k, v in sorted(sev_counts.items())) or 'none'})",
+              f"- **Python app-dependency matches:** {len(app_matches)}",
+              f"- **Fixable matches by package:** {', '.join(f'{k}: {v}' for k, v in fixable_pkgs.most_common(10)) or 'none'}",
+          ]
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("\n".join(lines) + "\n\n")
+          print("\n".join(lines))
+
+          if app_blockers:
+              print("::error::Fixable Critical/High vulnerabilities in Python app dependencies:", app_blockers)
+              sys.exit(1)
+          EOF
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
