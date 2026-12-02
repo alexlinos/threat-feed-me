@@ -19,7 +19,8 @@ every claim names the component it comes from.
 
 Everything lives in the data directory next to the SQLite database
 (`/app/data` in the container, the `threatfeedme-data` volume in the
-published compose file). Nothing is written anywhere else.
+published compose file, or the directory set via `TFM_DATA_DIR` / `TFM_DB_PATH`
+and `TFM_ENV_FILE`). Nothing is written anywhere else.
 
 | Data | What it contains | Where | Retention |
 |---|---|---|---|

@@ -53,13 +53,26 @@ def load_config(config_path: str = "config.yaml") -> dict:
 
 
 def _resolve_db_path(cfg: dict) -> str:
+    explicit = os.environ.get("TFM_DB_PATH", "").strip()
+    if explicit:
+        return explicit
+    data_dir = os.environ.get("TFM_DATA_DIR", "").strip()
+    if data_dir:
+        return os.path.join(data_dir, "threatfeedme.db")
     return cfg.get('database', {}).get('path', './data/threatfeedme.db')
 
 
 def env_file() -> str:
-    """Path of the runtime .env file: next to the database, so API keys saved
-    from the dashboard persist on the Docker data volume."""
+    """Path of the runtime .env file: next to the database by default, so API
+    keys saved from the dashboard persist on the Docker data volume, or
+    relocated via TFM_ENV_FILE."""
     _ensure()
+    explicit = os.environ.get("TFM_ENV_FILE", "").strip()
+    if explicit:
+        parent = os.path.dirname(explicit)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        return explicit
     return os.path.join(os.path.dirname(_db_path) or ".", ".env")
 
 
@@ -113,10 +126,11 @@ def init(config_path: str = None):
     _db = Database(_db_path)
     _db.set_ownership_guard_config(_config)
 
-    # API keys saved from the dashboard live in a .env next to the database;
-    # load them now so feeds with auth_env work after a restart. Variables
-    # already present in the real environment are never overridden.
-    load_env_file(os.path.join(os.path.dirname(_db_path) or ".", ".env"))
+    # API keys saved from the dashboard live in a .env next to the database
+    # (or at TFM_ENV_FILE); load them now so feeds with auth_env work after
+    # a restart. Variables already present in the real environment are never overridden.
+    env_override = os.environ.get("TFM_ENV_FILE", "").strip()
+    load_env_file(env_override or os.path.join(os.path.dirname(_db_path) or ".", ".env"))
 
     # Directory for uploaded custom lists (alongside the database).
     os.makedirs(os.path.join(os.path.dirname(_db_path) or ".", "uploads"), exist_ok=True)

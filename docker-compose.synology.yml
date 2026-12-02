@@ -1,0 +1,50 @@
+# Synology NAS (Container Manager -> Project -> Create)
+#
+# Before starting:
+#   1. Create /volume1/docker/threat-feed-me/data and .../output in File Station.
+#   2. Match `user:` below to your Synology Docker user (`id <user>` over SSH;
+#      1026:100 is the typical first admin user in `users`), or grant that UID
+#      Read/Write permissions on both folders so the DB and .env persist across
+#      image updates.
+services:
+  threat-feed-me:
+    image: alexlinos/threat-feed-me:latest
+    container_name: threat-feed-me
+    # Match your Synology shared-folder owner so bind mounts are writable.
+    user: "1026:100"
+    ports:
+      - "8080:8080"
+    volumes:
+      - /volume1/docker/threat-feed-me/data:/app/data
+      - /volume1/docker/threat-feed-me/output:/app/output
+      # Optional: mount your own config.yaml (create the file first so Docker
+      # does not create an empty directory).
+      # - /volume1/docker/threat-feed-me/config.yaml:/app/config.yaml:ro
+    environment:
+      - TZ=UTC
+      - DASHBOARD_PORT=8080
+      # Persistent paths inside the bind-mounted data folder. Everything lives
+      # here (threatfeedme.db, threatfeedme-churn.db, .env, uploads, backups)
+      # so recreating or upgrading the container never resets your settings.
+      - TFM_DATA_DIR=/app/data
+      # Optional explicit overrides if you want the DB or .env at another path:
+      # - TFM_DB_PATH=/app/data/threatfeedme.db
+      # - TFM_ENV_FILE=/app/data/.env
+      # Optional dashboard sign-in (leave blank to keep open on a trusted LAN):
+      - DASHBOARD_USER
+      - DASHBOARD_PASSWORD
+      - TFM_ALLOWED_HOSTS
+      # Optional feed API keys (or save them in the dashboard, which writes to TFM_ENV_FILE):
+      - OTX_API_KEY
+      - HONEYDB_API_ID
+      - HONEYDB_API_KEY
+      - URLHAUS_AUTH_KEY
+    restart: unless-stopped
+    mem_limit: 1g
+    stop_grace_period: 10m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,socket,requests,sys; ip=socket.gethostbyname(socket.gethostname()); p=os.environ.get('DASHBOARD_PORT') or '8080'; s='https' if os.environ.get('TFM_TLS_CERT') else 'http'; sys.exit(0 if requests.get(s+'://'+ip+':'+p+'/healthz', timeout=5, verify=False, proxies={'http':None,'https':None}).ok else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s

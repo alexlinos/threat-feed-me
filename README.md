@@ -826,6 +826,14 @@ The container is built to fit NAS-class hosts with 1-2 GB of RAM:
   it learns from); lower `retention.max_age_days` (dashboard System view) to 7
   if disk or memory is tight and you don't run the predictor.
 
+### Synology NAS (Container Manager)
+
+Use [`docker-compose.synology.yml`](docker-compose.synology.yml) in **Container Manager → Project → Create** (it omits `build: .` and binds `/volume1/docker/threat-feed-me/data` and `/volume1/docker/threat-feed-me/output` directly so DSM updates never recreate your database or wipe `.env`):
+
+1. Create `/volume1/docker/threat-feed-me/data` and `/volume1/docker/threat-feed-me/output` in File Station.
+2. Match `user: "1026:100"` in `docker-compose.synology.yml` to your Synology user (`id <user>` over SSH) or grant Read/Write access on both folders.
+3. Set `TFM_DATA_DIR=/app/data` (or `TFM_DB_PATH` / `TFM_ENV_FILE` if you store the SQLite database or `.env` elsewhere) and `TZ` / `DASHBOARD_PORT` directly in the compose environment instead of mounting a custom `config.yaml`.
+
 ## Upgrading
 
 Running the published image? Pull the new one:
