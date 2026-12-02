@@ -40,8 +40,20 @@ RUN mkdir -p /app/data /app/output && \
     chown -R appuser:appuser /app/data /app/output
 
 # The source tree is now read-only to appuser; don't let Python try (and
-# silently fail) to write __pycache__ into it.
-ENV PYTHONDONTWRITEBYTECODE=1
+# silently fail) to write __pycache__ into it. Also pre-populate key runtime
+# environment defaults so NAS GUIs (e.g. Synology Container Manager) expose them
+# cleanly and arbitrary --user UIDs have a writable HOME.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    HOME=/tmp \
+    TZ=UTC \
+    DASHBOARD_HOST=0.0.0.0 \
+    DASHBOARD_PORT=8080 \
+    TFM_DATA_DIR=/app/data \
+    CONFIG_PATH=/app/config.yaml
+
+# Declare persistent mount points so Synology/NAS Container Manager GUIs prompt
+# for host folder mappings instead of storing the DB/settings/.env ephemerally.
+VOLUME ["/app/data", "/app/output"]
 
 # Switch to non-root user
 USER appuser
@@ -62,5 +74,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
 
 # Default command: start dashboard immediately; run the pipeline in the
 # background so a failing/slow feed fetch never blocks startup.
-ENV DASHBOARD_HOST=0.0.0.0
 CMD ["/app/entrypoint.sh"]
