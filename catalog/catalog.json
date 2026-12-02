@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30T19:25:53Z",
+ "generated_at": "2026-12-02T02:53:00Z",
  "vendors": {
   "AWS": {
    "description": "Amazon Web Services address ranges per service, across all regions. AMAZON and EC2 are rentable space. These ranges also host other customers' workloads, so allowing them lets anything running there through.",
@@ -78,8 +78,8 @@
    "group": "All regions",
    "description": "Amazon Web Services AMAZON ranges, all regions.",
    "format": "list",
-   "entries": 9408,
-   "bytes": 161784,
+   "entries": 9409,
+   "bytes": 161798,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-amazon.txt"
   },
   {
@@ -188,8 +188,8 @@
    "group": "All regions",
    "description": "Amazon Web Services CODEBUILD ranges, all regions.",
    "format": "list",
-   "entries": 61,
-   "bytes": 1008,
+   "entries": 62,
+   "bytes": 1021,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-codebuild.txt"
   },
   {
@@ -221,8 +221,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EC2 ranges, all regions.",
    "format": "list",
-   "entries": 4499,
-   "bytes": 80280,
+   "entries": 4500,
+   "bytes": 80294,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-ec2.txt"
   },
   {
@@ -243,8 +243,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EFS ranges, all regions.",
    "format": "list",
-   "entries": 201,
-   "bytes": 3999,
+   "entries": 205,
+   "bytes": 4063,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-efs.txt"
   },
   {
@@ -551,8 +551,8 @@
    "group": "",
    "description": "DigitalOcean customer and droplet ranges, all regions.",
    "format": "list",
-   "entries": 1244,
-   "bytes": 20823,
+   "entries": 1245,
+   "bytes": 20838,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/digitalocean.txt"
   },
   {

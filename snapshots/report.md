@@ -1,9 +1,9 @@
-# Infra list watch — 2026-11-30 19:25 UTC
+# Infra list watch — 2026-12-02 02:53 UTC
 
 | source | entries | +added | -removed | %change | status |
 |---|---|---|---|---|---|
-| aws_ip_ranges | 17840 | 2 | 0 | 0.01 | ok |
-| m365_endpoints | 303 | 2 | 5 | 2.29 | ok |
+| aws_ip_ranges | 17847 | 7 | 0 | 0.04 | ok |
+| m365_endpoints | 303 | 0 | 0 | 0.0 | ok |
 | m365_gcc_high | 127 | 0 | 0 | 0.0 | ok |
 | m365_dod | 121 | 0 | 0 | 0.0 | ok |
 | m365_china | 135 | 0 | 0 | 0.0 | ok |
@@ -14,33 +14,30 @@
 | github_meta | 8523 | 0 | 0 | 0.0 | ok |
 | zoom_ips | 136 | 0 | 0 | 0.0 | ok |
 | atlassian_ips | 975 | 0 | 0 | 0.0 | ok |
-| okta_ips | 3173 | 75 | 73 | 4.67 | ok |
+| okta_ips | 3181 | 191 | 183 | 11.79 | ALERT: changed 11.8% of entries (threshold 10%) |
 | fastly_ips | 24 | 0 | 0 | 0.0 | ok |
 | oci_ips | 1189 | 0 | 0 | 0.0 | ok |
-| digitalocean_ips | 1244 | 0 | 0 | 0.0 | ok |
+| digitalocean_ips | 1245 | 1 | 0 | 0.08 | ok |
 | stripe_ips | 177 | 0 | 0 | 0.0 | ok |
 
 ## aws_ip_ranges
-- added: `v4|ap-southeast-3|AMAZON|1.178.86.0/24`
-- added: `v4|ap-southeast-3|EC2|1.178.86.0/24`
-
-## m365_endpoints
-- added: `ip|Exchange|Allow|2603:1006::/36`
-- added: `ip|Exchange|Optimize|2603:1006::/36`
-- removed: `ip|Exchange|Allow|23.103.160.0/20`
-- removed: `ip|Exchange|Allow|2603:1006::/40`
-- removed: `ip|Exchange|Optimize|23.103.160.0/20`
-- removed: `ip|Exchange|Optimize|2603:1006::/40`
-- removed: `url|Common|Default|auth.gfx.ms`
+- added: `v4|ap-northeast-1|EFS|13.197.174.0/23`
+- added: `v4|us-east-1|EFS|32.202.232.0/23`
+- added: `v4|us-east-1|EFS|32.202.234.0/23`
+- added: `v4|us-east-2|AMAZON|103.14.4.0/23`
+- added: `v4|us-east-2|CODEBUILD|3.43.80.0/25`
 
 ## okta_ips
-- added: `okta|apac|core|13.193.14.184/32`
-- added: `okta|apac|core|15.168.59.11/32`
-- added: `okta|apac|core|54.206.232.240/32`
-- added: `okta|apac|core|54.252.164.74/32`
-- added: `okta|apac|pam|3.24.241.41/32`
-- removed: `okta|apac|core|15.152.108.103/32`
-- removed: `okta|apac|core|3.105.74.91/32`
-- removed: `okta|apac|core|35.79.107.222/32`
-- removed: `okta|apac|core|54.153.144.159/32`
-- removed: `okta|apac|pam|54.253.142.46/32`
+- added: `okta|apac|core|13.158.172.177/32`
+- added: `okta|apac|core|13.231.61.119/32`
+- added: `okta|apac|core|52.196.248.182/32`
+- added: `okta|apac|core|54.250.165.118/32`
+- added: `okta|apac|core|54.79.78.21/32`
+- removed: `okta|apac|core|13.196.124.26/32`
+- removed: `okta|apac|core|18.176.176.246/32`
+- removed: `okta|apac|core|18.180.117.224/32`
+- removed: `okta|apac|core|35.76.254.54/32`
+- removed: `okta|apac|core|52.62.174.39/32`
+
+## digitalocean_ips
+- added: `do|DE|201.79.72.0/22`
