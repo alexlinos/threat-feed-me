@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-02T02:53:00Z",
+ "generated_at": "2026-12-02T13:14:26Z",
  "vendors": {
   "AWS": {
    "description": "Amazon Web Services address ranges per service, across all regions. AMAZON and EC2 are rentable space. These ranges also host other customers' workloads, so allowing them lets anything running there through.",
@@ -188,8 +188,8 @@
    "group": "All regions",
    "description": "Amazon Web Services CODEBUILD ranges, all regions.",
    "format": "list",
-   "entries": 62,
-   "bytes": 1021,
+   "entries": 68,
+   "bytes": 1110,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-codebuild.txt"
   },
   {

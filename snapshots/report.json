@@ -1,21 +1,21 @@
 {
- "fetched_at": "2026-12-02 02:53 UTC",
+ "fetched_at": "2026-12-02 13:14 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17847,
+   "count": 17853,
    "baseline": false,
-   "added": 7,
+   "added": 6,
    "removed": 0,
    "added_sample": [
-    "v4|ap-northeast-1|EFS|13.197.174.0/23",
-    "v4|us-east-1|EFS|32.202.232.0/23",
-    "v4|us-east-1|EFS|32.202.234.0/23",
-    "v4|us-east-2|AMAZON|103.14.4.0/23",
-    "v4|us-east-2|CODEBUILD|3.43.80.0/25"
+    "v4|ap-northeast-1|CODEBUILD|3.44.158.128/25",
+    "v4|ap-southeast-2|CODEBUILD|18.98.207.0/25",
+    "v4|ca-central-1|CODEBUILD|18.99.9.128/25",
+    "v4|us-east-1|CODEBUILD|3.41.224.0/25",
+    "v4|us-west-1|CODEBUILD|3.42.16.128/25"
    ],
    "removed_sample": [],
-   "pct_change": 0.04,
+   "pct_change": 0.03,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -177,30 +177,30 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3181,
+   "count": 3185,
    "baseline": false,
-   "added": 191,
-   "removed": 183,
+   "added": 258,
+   "removed": 246,
    "added_sample": [
     "okta|apac|core|13.158.172.177/32",
     "okta|apac|core|13.231.61.119/32",
-    "okta|apac|core|52.196.248.182/32",
-    "okta|apac|core|54.250.165.118/32",
-    "okta|apac|core|54.79.78.21/32"
+    "okta|apac|core|13.239.177.252/32",
+    "okta|apac|core|175.41.239.179/32",
+    "okta|apac|core|52.196.248.182/32"
    ],
    "removed_sample": [
     "okta|apac|core|13.196.124.26/32",
+    "okta|apac|core|15.134.247.108/32",
+    "okta|apac|core|16.178.207.35/32",
     "okta|apac|core|18.176.176.246/32",
-    "okta|apac|core|18.180.117.224/32",
-    "okta|apac|core|35.76.254.54/32",
-    "okta|apac|core|52.62.174.39/32"
+    "okta|apac|core|18.180.117.224/32"
    ],
-   "pct_change": 11.79,
+   "pct_change": 15.88,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": true,
    "alert_reasons": [
-    "changed 11.8% of entries (threshold 10%)"
+    "changed 15.9% of entries (threshold 10%)"
    ]
   },
   "fastly_ips": {
@@ -235,13 +235,11 @@
    "status": "ok",
    "count": 1245,
    "baseline": false,
-   "added": 1,
+   "added": 0,
    "removed": 0,
-   "added_sample": [
-    "do|DE|201.79.72.0/22"
-   ],
+   "added_sample": [],
    "removed_sample": [],
-   "pct_change": 0.08,
+   "pct_change": 0.0,
    "min_v4_prefix": 17,
    "min_v6_prefix": 48,
    "alert": false,
