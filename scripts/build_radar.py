@@ -612,6 +612,7 @@ def build_feeds_section(
     skip_feeds: bool = False,
     timeout: int = 25,
     max_workers: int = 6,
+    out_ip_sets: dict[str, set[str]] | None = None,
 ) -> dict[str, Any]:
     """Build Panel 2 (Public Threat Feed Truth Index) using aggregate metrics only."""
     catalog_feeds = _select_public_feeds(feed_catalog_path)
@@ -701,6 +702,8 @@ def build_feeds_section(
     error_count = sum(1 for r in items if r["status"] != "ok")
 
     history = merge_feed_history(previous_history or [], today_date, items)
+    if out_ip_sets is not None:
+        out_ip_sets.update(ip_sets)
 
     return {
         "summary": {
@@ -722,6 +725,225 @@ def build_feeds_section(
     }
 
 
+STACK_SERVICES: list[dict[str, Any]] = [
+    {"key": "cloudflare", "label": "Cloudflare", "category": "guard", "protected_by_default": True},
+    {"key": "google_frontends", "label": "Google Frontends", "category": "guard", "protected_by_default": True},
+    {"key": "m365", "label": "Microsoft 365", "category": "guard", "protected_by_default": True},
+    {"key": "aws_cloudfront", "label": "AWS CloudFront", "category": "guard", "protected_by_default": True},
+    {"key": "github", "label": "GitHub Frontends & Pages", "category": "guard", "protected_by_default": True},
+    {"key": "fastly", "label": "Fastly", "category": "guard", "protected_by_default": True},
+    {"key": "dns_resolvers", "label": "Public DNS Resolvers", "category": "guard", "protected_by_default": True},
+    {"key": "okta", "label": "Okta", "category": "saas", "protected_by_default": False},
+    {"key": "zoom", "label": "Zoom", "category": "saas", "protected_by_default": False},
+    {"key": "atlassian", "label": "Atlassian", "category": "saas", "protected_by_default": False},
+    {"key": "stripe", "label": "Stripe", "category": "saas", "protected_by_default": False},
+]
+
+_SAAS_SNAPSHOTS: dict[str, str] = {
+    "okta": "okta_ips",
+    "zoom": "zoom_ips",
+    "atlassian": "atlassian_ips",
+    "stripe": "stripe_ips",
+}
+
+
+def load_stack_service_cidrs(snapshots_dir: Path, catalog_dir: Path) -> dict[str, list[str]]:
+    """Load CIDR lists for the 11 non-rentable cloud/SaaS frontend services."""
+    from threatfeedme.ownership_guard import BAKED_VENDORS
+
+    guard_doc = _read_json(catalog_dir / "ownership_guard.json")
+    guard_vendors = guard_doc.get("vendors") or {}
+
+    def _merge(*groups: Any) -> list[str]:
+        seen: set[str] = set()
+        out: list[str] = []
+        for g in groups:
+            for item in g or ():
+                val = str(item).strip()
+                if val and val not in seen:
+                    seen.add(val)
+                    out.append(val)
+        return out
+
+    cidrs: dict[str, list[str]] = {
+        "cloudflare": _merge(guard_vendors.get("cloudflare"), BAKED_VENDORS.get("cloudflare")),
+        "google_frontends": _merge(guard_vendors.get("google_frontends")),
+        "m365": _merge(guard_vendors.get("m365")),
+        "aws_cloudfront": _merge(guard_vendors.get("aws_cloudfront")),
+        "github": _merge(guard_vendors.get("github_frontends"), BAKED_VENDORS.get("github_pages")),
+        "fastly": _merge(guard_vendors.get("fastly")),
+        "dns_resolvers": _merge(BAKED_VENDORS.get("dns_resolvers")),
+    }
+
+    for key, snap_name in _SAAS_SNAPSHOTS.items():
+        snap = _read_json(snapshots_dir / f"{snap_name}.json")
+        vals: list[str] = []
+        for entry in snap.get("entries") or ():
+            raw = str(entry).split("|")[-1].strip()
+            if raw:
+                vals.append(raw)
+        cidrs[key] = _merge(vals)
+
+    return cidrs
+
+
+def compute_friendly_fire(
+    ip_sets: dict[str, set[str]],
+    service_cidrs: dict[str, list[str]],
+    feed_meta: dict[str, dict[str, Any]] | None = None,
+    previous_history: list[dict[str, Any]] | None = None,
+    today_date: str | None = None,
+    max_days: int = 30,
+) -> dict[str, Any]:
+    """Compute daily Friendly-Fire Index across live IP feeds and cloud/SaaS frontends.
+
+    Runs strictly in memory and emits aggregate counts/percentages only.
+    """
+    from threatfeedme.ownership_guard import _IntervalIndex, _parse_range_bounds
+
+    meta = feed_meta or {}
+    today = today_date or time.strftime("%Y-%m-%d", time.gmtime())
+
+    # Build per-service IPv4/IPv6 interval indexes
+    svc_indexes: dict[str, dict[int, _IntervalIndex]] = {}
+    svc_prefix_counts: dict[str, int] = {}
+    for svc in STACK_SERVICES:
+        key = svc["key"]
+        by_ver: dict[int, list[tuple[int, int, str]]] = {4: [], 6: []}
+        count = 0
+        for raw in service_cidrs.get(key) or ():
+            parsed = _parse_range_bounds(raw)
+            if parsed is None:
+                continue
+            ver, lo, hi = parsed
+            by_ver[ver].append((lo, hi, key))
+            count += 1
+        svc_indexes[key] = {4: _IntervalIndex(by_ver[4]), 6: _IntervalIndex(by_ver[6])}
+        svc_prefix_counts[key] = count
+
+    # Map every unique IP/CIDR -> reporting feeds
+    ip_to_feeds: dict[str, list[str]] = {}
+    for feed_name, vals in ip_sets.items():
+        for v in vals:
+            ip_to_feeds.setdefault(v, []).append(feed_name)
+
+    svc_unique: dict[str, int] = {s["key"]: 0 for s in STACK_SERVICES}
+    svc_multi: dict[str, int] = {s["key"]: 0 for s in STACK_SERVICES}
+    svc_feed_counts: dict[str, dict[str, int]] = {s["key"]: {} for s in STACK_SERVICES}
+    feed_vendor_counts: dict[str, dict[str, int]] = {fn: {} for fn in ip_sets}
+    feed_hit_counts: dict[str, int] = {fn: 0 for fn in ip_sets}
+
+    all_hits = 0
+    multi_hits = 0
+    guard_hits = 0
+    saas_hits = 0
+    guard_keys = {s["key"] for s in STACK_SERVICES if s["category"] == "guard"}
+    saas_keys = {s["key"] for s in STACK_SERVICES if s["category"] == "saas"}
+
+    for val, reporting_feeds in ip_to_feeds.items():
+        parsed = _parse_range_bounds(val)
+        if parsed is None:
+            continue
+        ver, lo, hi = parsed
+        matched_svcs: list[str] = []
+        for svc in STACK_SERVICES:
+            k = svc["key"]
+            if svc_indexes[k][ver].find_overlap(lo, hi) is not None:
+                matched_svcs.append(k)
+        if not matched_svcs:
+            continue
+
+        is_multi = len(reporting_feeds) >= 2
+        all_hits += 1
+        if is_multi:
+            multi_hits += 1
+        if any(k in guard_keys for k in matched_svcs):
+            guard_hits += 1
+        if any(k in saas_keys for k in matched_svcs):
+            saas_hits += 1
+
+        for fn in reporting_feeds:
+            feed_hit_counts[fn] = feed_hit_counts.get(fn, 0) + 1
+            for k in matched_svcs:
+                vc = feed_vendor_counts.setdefault(fn, {})
+                vc[k] = vc.get(k, 0) + 1
+
+        for k in matched_svcs:
+            svc_unique[k] += 1
+            if is_multi:
+                svc_multi[k] += 1
+            fc = svc_feed_counts[k]
+            for fn in reporting_feeds:
+                fc[fn] = fc.get(fn, 0) + 1
+
+    services_out: list[dict[str, Any]] = []
+    for svc in STACK_SERVICES:
+        k = svc["key"]
+        fc = svc_feed_counts[k]
+        top_feeds = [
+            {"feed": fn, "count": cnt}
+            for fn, cnt in sorted(fc.items(), key=lambda x: (-x[1], x[0]))[:5]
+        ]
+        services_out.append({
+            "key": k,
+            "label": svc["label"],
+            "category": svc["category"],
+            "protected_by_default": svc["protected_by_default"],
+            "prefixes_tracked": svc_prefix_counts[k],
+            "unique_ips_listed": svc_unique[k],
+            "multi_feed_ips": svc_multi[k],
+            "feeds_colliding": len(fc),
+            "top_offending_feeds": top_feeds,
+        })
+    services_out.sort(key=lambda s: (-s["unique_ips_listed"], s["label"]))
+
+    by_feed_out: list[dict[str, Any]] = []
+    for fn, vals in ip_sets.items():
+        total = len(vals)
+        hits = feed_hit_counts.get(fn, 0)
+        pct = round(100.0 * hits / total, 2) if total > 0 else 0.0
+        by_feed_out.append({
+            "feed": fn,
+            "default_enabled": bool(meta.get(fn, {}).get("default_enabled", True)),
+            "total_entries": total,
+            "friendly_fire_count": hits,
+            "friendly_fire_pct": pct,
+            "vendors_hit": dict(sorted(feed_vendor_counts.get(fn, {}).items())),
+        })
+    by_feed_out.sort(key=lambda r: (-r["friendly_fire_count"], r["feed"]))
+
+    # History upsert only when feeds were actually probed
+    hist_by_date: dict[str, dict[str, Any]] = {
+        str(row["date"]): row
+        for row in (previous_history or [])
+        if isinstance(row, dict) and row.get("date")
+    }
+    if ip_sets:
+        hist_by_date[today] = {
+            "date": today,
+            "total_unique_ips": all_hits,
+            "multi_feed_ips": multi_hits,
+            "by_vendor": {k: svc_unique[k] for k in sorted(svc_unique) if svc_unique[k] > 0},
+        }
+    hist_dates = sorted(hist_by_date.keys())[-max_days:]
+    history_out = [hist_by_date[d] for d in hist_dates]
+
+    return {
+        "summary": {
+            "total_unique_ips": all_hits,
+            "multi_feed_ips": multi_hits,
+            "guard_protected_ips": guard_hits,
+            "saas_ips": saas_hits,
+            "vendors_hit_count": sum(1 for s in services_out if s["unique_ips_listed"] > 0),
+            "feeds_with_collisions": sum(1 for r in by_feed_out if r["friendly_fire_count"] > 0),
+            "total_ip_feeds": len(ip_sets),
+        },
+        "services": services_out,
+        "by_feed": by_feed_out,
+        "history": history_out,
+    }
+
+
 def build_radar(
     snapshots_dir: Path,
     catalog_dir: Path,
@@ -735,6 +957,7 @@ def build_radar(
     """Build the complete radar.json payload and write it to out_path."""
     existing = _read_json(out_path)
     prev_feed_history = (existing.get("feeds") or {}).get("history") or []
+    prev_ff_history = (existing.get("friendly_fire") or {}).get("history") or []
 
     cloud = build_cloud_section(
         snapshots_dir=snapshots_dir,
@@ -742,18 +965,39 @@ def build_radar(
         repo_dir=repo_dir,
         history_days=history_days,
     )
+    ip_sets: dict[str, set[str]] = {}
     feeds = build_feeds_section(
         feed_catalog_path=feed_catalog_path,
         previous_history=prev_feed_history,
         skip_feeds=skip_feeds,
         timeout=feed_timeout,
+        out_ip_sets=ip_sets,
     )
+    service_cidrs = load_stack_service_cidrs(snapshots_dir, catalog_dir)
+    feed_meta = {item["name"]: item for item in feeds.get("items") or []}
+    friendly_fire = compute_friendly_fire(
+        ip_sets=ip_sets,
+        service_cidrs=service_cidrs,
+        feed_meta=feed_meta,
+        previous_history=prev_ff_history,
+        max_days=history_days,
+    )
+    ff_by_feed = {row["feed"]: row for row in friendly_fire.get("by_feed") or []}
+    for item in feeds.get("items") or []:
+        ff_row = ff_by_feed.get(item["name"])
+        if ff_row:
+            item["friendly_fire_count"] = ff_row["friendly_fire_count"]
+            item["friendly_fire_vendors"] = list(ff_row["vendors_hit"].keys())
+        else:
+            item["friendly_fire_count"] = 0
+            item["friendly_fire_vendors"] = []
 
     payload = {
         "schema_version": 1,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "cloud": cloud,
         "feeds": feeds,
+        "friendly_fire": friendly_fire,
     }
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

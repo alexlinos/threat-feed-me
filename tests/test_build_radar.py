@@ -274,3 +274,80 @@ def test_no_em_dashes_in_radar_and_landing_pages():
     for rel in ("docs/radar.html", "docs/index.html", "scripts/build_radar.py"):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert "\u2014" not in text, f"Found em dash in {rel}"
+
+
+def test_compute_friendly_fire_counts_single_and_multi_feed_collisions():
+    ip_sets = {
+        "feed_a": {"185.199.108.153", "198.51.100.12", "203.0.113.50"},
+        "feed_b": {"185.199.108.153", "192.0.2.10"},
+    }
+    service_cidrs = {
+        "github": ["185.199.108.0/22"],
+        "aws_cloudfront": ["198.51.100.0/26"],
+        "okta": ["192.0.2.0/26"],
+    }
+    meta = {
+        "feed_a": {"default_enabled": True},
+        "feed_b": {"default_enabled": False},
+    }
+    ff = build_radar.compute_friendly_fire(
+        ip_sets=ip_sets,
+        service_cidrs=service_cidrs,
+        feed_meta=meta,
+        previous_history=[{"date": "2026-11-30", "total_unique_ips": 1, "multi_feed_ips": 0, "by_vendor": {"github": 1}}],
+        today_date="2026-12-01",
+    )
+    assert ff["summary"]["total_unique_ips"] == 3
+    assert ff["summary"]["multi_feed_ips"] == 1
+    assert ff["summary"]["guard_protected_ips"] == 2
+    assert ff["summary"]["saas_ips"] == 1
+    assert ff["summary"]["feeds_with_collisions"] == 2
+
+    by_svc = {s["key"]: s for s in ff["services"]}
+    assert by_svc["github"]["unique_ips_listed"] == 1
+    assert by_svc["github"]["multi_feed_ips"] == 1
+    assert by_svc["aws_cloudfront"]["unique_ips_listed"] == 1
+    assert by_svc["okta"]["unique_ips_listed"] == 1
+
+    by_feed = {r["feed"]: r for r in ff["by_feed"]}
+    assert by_feed["feed_a"]["friendly_fire_count"] == 2
+    assert by_feed["feed_b"]["friendly_fire_count"] == 2
+    assert len(ff["history"]) == 2
+    assert ff["history"][-1]["date"] == "2026-12-01"
+
+
+def test_friendly_fire_leaks_no_raw_ips(tmp_path: Path, monkeypatch):
+    snaps = tmp_path / "snaps"
+    cat = tmp_path / "cat"
+    snaps.mkdir()
+    cat.mkdir()
+    (snaps / "report.json").write_text('{"fetched_at":"2026-12-01 06:00 UTC","sources":{}}', encoding="utf-8")
+    (cat / "catalog.json").write_text('{"vendors":{},"lists":[]}', encoding="utf-8")
+    (cat / "ownership_guard.json").write_text(
+        '{"schema_version":1,"vendors":{"aws_cloudfront":["198.51.100.0/26"]}}',
+        encoding="utf-8",
+    )
+    fc = tmp_path / "feed_catalog.yaml"
+    fc.write_text(
+        "catalog_version: 4\nfeeds:\n"
+        "- name: test_ff\n  url: https://example.com/ips.txt\n  feed_type: threat_intel\n",
+        encoding="utf-8",
+    )
+
+    def fake_probe(entry, timeout):
+        return ({
+            "name": "test_ff", "kind": "ip", "feed_type": "threat_intel",
+            "default_enabled": True, "include_ipv6": False, "status": "ok",
+            "error": None, "count": 2, "fetch_ms": 10,
+            "last_modified": None, "freshness_hours": 1.0,
+        }, {"185.199.108.153", "198.51.100.12"})
+
+    monkeypatch.setattr(build_radar, "_probe_one_feed", fake_probe)
+    out = tmp_path / "radar.json"
+    payload = build_radar.build_radar(snaps, cat, out, fc, repo_dir=None, skip_feeds=False)
+
+    serialized = out.read_text(encoding="utf-8")
+    assert "185.199.108.153" not in serialized
+    assert "198.51.100.12" not in serialized
+    assert payload["friendly_fire"]["summary"]["total_unique_ips"] == 2
+    assert payload["feeds"]["items"][0]["friendly_fire_count"] == 2

@@ -172,6 +172,32 @@
   .grave-card h3{margin:0 0 6px;font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .grave-card p{margin:0;color:var(--muted);font-size:.9rem}
 
+  /* ---- friendly-fire & test your stack ---- */
+  .ff-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .ff-kpi{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+  .ff-kpi .kpi-val{font-size:1.45rem;margin:2px 0}
+  .stack-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .stack-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .stack-chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--border-2);
+    color:var(--muted);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:600;cursor:pointer;font-family:var(--sans)}
+  .stack-chip:hover{color:var(--text);border-color:var(--border)}
+  .stack-chip.active{background:var(--green-deep);color:var(--green-bright);border-color:#2b6b52}
+  .stack-chip .hit-cnt{font-family:var(--mono);font-size:.72rem;background:rgba(248,113,113,.16);color:var(--red);
+    border-radius:999px;padding:1px 6px}
+  .verdict-box{background:var(--panel-2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:8px}
+  .verdict-metrics{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+  .verdict-stat{display:flex;flex-direction:column}
+  .verdict-stat strong{font-size:1.25rem;font-family:var(--mono);color:var(--text)}
+  .verdict-stat span{font-size:.76rem;color:var(--dim)}
+  .verdict-msg{font-size:.86rem;color:var(--text-2);line-height:1.45;margin:8px 0 0;padding-top:10px;border-top:1px solid var(--border)}
+  .bar-list{display:flex;flex-direction:column;gap:10px}
+  .bar-row{display:flex;flex-direction:column;gap:4px}
+  .bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;flex-wrap:wrap}
+  .bar-track{height:7px;background:var(--panel-2);border:1px solid var(--border);border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:999px;background:var(--amber)}
+  .bar-fill.guard{background:var(--green-bright)}
+  .bar-meta{font-family:var(--mono);font-size:.74rem;color:var(--dim)}
+
   /* ---- status / banner ---- */
   .banner{background:var(--panel);border:1px solid var(--border-2);border-radius:12px;padding:14px 18px;margin-top:16px;
     color:var(--muted);font-size:.92rem}
@@ -182,13 +208,13 @@
   footer .logo{height:32px;width:auto;margin-bottom:12px}
 
   @media (max-width:920px){
-    .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi-grid,.ff-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
     .grid-2,.sample-grid,.grave-grid{grid-template-columns:1fr}
     .nav .links{display:none}
     .nav .gh{margin-left:auto}
   }
   @media (max-width:560px){
-    .kpi-grid{grid-template-columns:1fr}
+    .kpi-grid,.ff-kpis{grid-template-columns:1fr}
     h1{font-size:2.1rem}
   }
 </style>
@@ -204,6 +230,7 @@
     <div class="links">
       <a href="index.html">Home</a>
       <a href="radar.html" class="active">Radar</a>
+      <a href="#friendly-fire">Friendly-Fire</a>
       <a href="minemeld.html">From MineMeld</a>
       <a href="index.html#deploy">Deploy</a>
     </div>
@@ -227,6 +254,48 @@
 </header>
 
 <main>
+  <section id="friendly-fire">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2>Daily Friendly-Fire Index</h2>
+          <p class="sub">Every day, public threat feeds list IP addresses owned by shared cloud and SaaS frontends. Naive blocklists block them blindly and break legitimate services. Here is today's live collateral-damage count across the public feeds.</p>
+        </div>
+      </div>
+
+      <div class="ff-kpis">
+        <div class="ff-kpi"><div class="kpi-label">Shared Frontend IPs</div><div class="kpi-val" id="ff-total">-</div><div class="kpi-sub">Unique IPs hitting cloud/SaaS frontends</div></div>
+        <div class="ff-kpi"><div class="kpi-label">Multi-Feed Hits (2+)</div><div class="kpi-val" id="ff-multi">-</div><div class="kpi-sub">Would escalate on naive aggregators</div></div>
+        <div class="ff-kpi"><div class="kpi-label">Ownership Guard</div><div class="kpi-val" id="ff-guard">-</div><div class="kpi-sub">Auto-refused across lists &amp; pushes</div></div>
+        <div class="ff-kpi"><div class="kpi-label">Feeds Colliding</div><div class="kpi-val" id="ff-feeds">-</div><div class="kpi-sub">Public IP feeds with frontend hits</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Test Your Stack</span>
+            <div class="stack-actions">
+              <button type="button" class="pill" id="stack-all">Select All</button>
+              <button type="button" class="pill" id="stack-reset">Reset Default</button>
+            </div>
+          </div>
+          <p class="panel-sub">Select the cloud and SaaS services your organization relies on to see how many public threat-feed entries collided with your stack today.</p>
+          <div class="stack-chips" id="stack-chips"></div>
+          <div class="verdict-box" id="stack-verdict"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Vendor Collision Breakdown</span>
+            <span class="mono" style="font-size:.76rem;color:var(--dim)" id="ff-vendors-count">0 vendors</span>
+          </div>
+          <p class="panel-sub">Shared frontend IPs listed in public threat feeds today (log scale; excludes rentable tenant compute).</p>
+          <div class="bar-list" id="ff-vendor-bars"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="cloud">
     <div class="wrap">
       <div class="sec-head">
@@ -326,6 +395,7 @@
               <th>Default</th>
               <th>Status</th>
               <th>Entries</th>
+              <th>Friendly-Fire</th>
               <th>Unique %</th>
               <th>Top Overlap</th>
               <th>Freshness</th>
@@ -381,8 +451,11 @@
   var DEFAULT_DATA_URL = "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/radar.json";
   var SVG_NS = "http://www.w3.org/2000/svg";
 
+  var DEFAULT_STACK = ["cloudflare", "google_frontends", "m365", "aws_cloudfront", "github", "dns_resolvers", "okta", "zoom"];
+
   var state = {
     data: null,
+    selectedStack: DEFAULT_STACK.slice(),
     cloudFilter: "all",
     cloudSearch: "",
     cloudSort: { key: "prefixes", dir: -1 },
@@ -958,7 +1031,7 @@
     if (!items.length) {
       var trE = el("tr");
       var tdE = el("td", "neu", "No matching feeds.");
-      tdE.colSpan = 10;
+      tdE.colSpan = 11;
       trE.appendChild(tdE);
       tbody.appendChild(trE);
       return;
@@ -987,6 +1060,20 @@
       tr.appendChild(tdSt);
 
       tr.appendChild(el("td", "mono", fmtNum(f.count)));
+
+      var tdFf = el("td");
+      var ffCnt = f.friendly_fire_count || 0;
+      if (f.kind === "ip" && f.status === "ok") {
+        var ffCls = ffCnt > 50 ? "badge b-err" : (ffCnt > 0 ? "badge b-alert" : "badge b-ok");
+        var ffBadge = el("span", ffCls, fmtNum(ffCnt));
+        if (f.friendly_fire_vendors && f.friendly_fire_vendors.length) {
+          ffBadge.title = "Collided with: " + f.friendly_fire_vendors.join(", ");
+        }
+        tdFf.appendChild(ffBadge);
+      } else {
+        tdFf.appendChild(el("span", "neu", "-"));
+      }
+      tr.appendChild(tdFf);
 
       var tdUniq = el("td");
       var uWrap = el("div", "uniq-wrap");
@@ -1105,7 +1192,167 @@
     });
   }
 
+  function renderFriendlyFire(){
+    var ff = (state.data && state.data.friendly_fire) || {};
+    var sum = ff.summary || {};
+    var services = ff.services || [];
+    var byFeed = ff.by_feed || [];
+
+    document.getElementById("ff-total").textContent = fmtNum(sum.total_unique_ips);
+    document.getElementById("ff-multi").textContent = fmtNum(sum.multi_feed_ips);
+    document.getElementById("ff-guard").textContent = fmtNum(sum.guard_protected_ips);
+    document.getElementById("ff-feeds").textContent =
+      sum.total_ip_feeds ? fmtNum(sum.feeds_with_collisions) + " / " + fmtNum(sum.total_ip_feeds) : "-";
+
+    var chipsEl = document.getElementById("stack-chips");
+    clear(chipsEl);
+    var svcByKey = {};
+    services.forEach(function(s){ svcByKey[s.key] = s; });
+
+    services.forEach(function(s){
+      var isSel = state.selectedStack.indexOf(s.key) !== -1;
+      var btn = el("button", "stack-chip" + (isSel ? " active" : ""));
+      btn.type = "button";
+      btn.appendChild(el("span", "", s.label));
+      if (s.unique_ips_listed > 0) {
+        btn.appendChild(el("span", "hit-cnt", fmtNum(s.unique_ips_listed)));
+      }
+      btn.addEventListener("click", function(){
+        var idx = state.selectedStack.indexOf(s.key);
+        if (idx === -1) state.selectedStack.push(s.key);
+        else state.selectedStack.splice(idx, 1);
+        renderFriendlyFire();
+      });
+      chipsEl.appendChild(btn);
+    });
+
+    var verdictEl = document.getElementById("stack-verdict");
+    clear(verdictEl);
+    if (!sum.total_ip_feeds) {
+      verdictEl.appendChild(el("div", "neu", "Friendly-fire telemetry will populate after the next live feed probe."));
+    } else if (!state.selectedStack.length) {
+      verdictEl.appendChild(el("div", "neu", "Select at least one cloud or SaaS service above to test your stack."));
+    } else {
+      var selSet = {};
+      state.selectedStack.forEach(function(k){ selSet[k] = true; });
+      var guardHits = 0, saasHits = 0, multiApprox = 0;
+      var hitSaasLabels = [];
+      state.selectedStack.forEach(function(k){
+        var s = svcByKey[k];
+        if (!s) return;
+        if (s.category === "guard") guardHits += s.unique_ips_listed || 0;
+        else {
+          saasHits += s.unique_ips_listed || 0;
+          if (s.unique_ips_listed > 0) hitSaasLabels.push(s.label);
+        }
+        multiApprox += s.multi_feed_ips || 0;
+      });
+
+      var feedTotals = [];
+      byFeed.forEach(function(row){
+        var vh = row.vendors_hit || {};
+        var cnt = 0;
+        Object.keys(vh).forEach(function(k){
+          if (selSet[k]) cnt += vh[k];
+        });
+        if (cnt > 0) feedTotals.push({ feed: row.feed, count: cnt, pct: row.friendly_fire_pct });
+      });
+      feedTotals.sort(function(a, b){ return b.count - a.count; });
+
+      var metrics = el("div", "verdict-metrics");
+      var st1 = el("div", "verdict-stat");
+      st1.appendChild(el("strong", "neg", fmtNum(guardHits + saasHits)));
+      st1.appendChild(el("span", "", "Frontend hits across your stack"));
+      var st2 = el("div", "verdict-stat");
+      st2.appendChild(el("strong", "pos", fmtNum(guardHits)));
+      st2.appendChild(el("span", "", "Auto-blocked by Ownership Guard"));
+      var st3 = el("div", "verdict-stat");
+      st3.appendChild(el("strong", "", fmtNum(feedTotals.length)));
+      st3.appendChild(el("span", "", "Public feeds colliding"));
+      metrics.appendChild(st1);
+      metrics.appendChild(st2);
+      metrics.appendChild(st3);
+      verdictEl.appendChild(metrics);
+
+      if (feedTotals.length) {
+        var topList = el("div", "bar-list");
+        var maxFeed = Math.max(1, feedTotals[0].count);
+        feedTotals.slice(0, 5).forEach(function(ft){
+          var row = el("div", "bar-row");
+          var head = el("div", "bar-head");
+          head.appendChild(el("span", "mono", ft.feed));
+          head.appendChild(el("span", "mono neg", fmtNum(ft.count) + " hits"));
+          var trk = el("div", "bar-track");
+          var fill = el("div", "bar-fill");
+          fill.style.width = Math.max(6, Math.round((Math.log10(1 + ft.count) / Math.log10(1 + maxFeed)) * 100)) + "%";
+          trk.appendChild(fill);
+          row.appendChild(head);
+          row.appendChild(trk);
+          topList.appendChild(row);
+        });
+        verdictEl.appendChild(topList);
+      }
+
+      var msg = "Threat Feed Me's Ownership Guard automatically refuses " + fmtNum(guardHits) +
+        " of these collisions across /feeds/*, /taxii2/*, UniFi, and CrowdSec.";
+      if (hitSaasLabels.length) {
+        msg += " For " + hitSaasLabels.join(", ") + " (" + fmtNum(saasHits) + " hits), enable the built-in Apps allow-lists.";
+      } else if (multiApprox > 0) {
+        msg += " " + fmtNum(multiApprox) + " were listed by 2+ feeds and would have escalated on naive aggregators.";
+      }
+      verdictEl.appendChild(el("p", "verdict-msg", msg));
+    }
+
+    var barsEl = document.getElementById("ff-vendor-bars");
+    clear(barsEl);
+    var activeSvcs = services.filter(function(s){ return s.unique_ips_listed > 0; });
+    document.getElementById("ff-vendors-count").textContent = activeSvcs.length + " with hits";
+    if (!activeSvcs.length) {
+      barsEl.appendChild(el("div", "neu", sum.total_ip_feeds ? "Zero frontend collisions detected today." : "Awaiting next daily feed probe."));
+      return;
+    }
+    var maxSvc = Math.max(1, activeSvcs[0].unique_ips_listed);
+    activeSvcs.forEach(function(s){
+      var row = el("div", "bar-row");
+      var head = el("div", "bar-head");
+      var left = el("div", "");
+      left.style.display = "flex";
+      left.style.alignItems = "center";
+      left.style.gap = "8px";
+      left.appendChild(el("span", "", s.label));
+      left.firstChild.style.fontWeight = "650";
+      left.appendChild(el("span", s.category === "guard" ? "badge b-ok" : "badge b-alert",
+        s.category === "guard" ? "Ownership Guard" : "Apps Allow-List"));
+      head.appendChild(left);
+      head.appendChild(el("span", "mono", fmtNum(s.unique_ips_listed) + " IPs (" + fmtNum(s.multi_feed_ips) + " multi-feed)"));
+      row.appendChild(head);
+
+      var trk = el("div", "bar-track");
+      var fill = el("div", "bar-fill" + (s.category === "guard" ? " guard" : ""));
+      fill.style.width = Math.max(6, Math.round((Math.log10(1 + s.unique_ips_listed) / Math.log10(1 + maxSvc)) * 100)) + "%";
+      trk.appendChild(fill);
+      row.appendChild(trk);
+
+      if (s.top_offending_feeds && s.top_offending_feeds.length) {
+        var topTxt = "Top feeds: " + s.top_offending_feeds.slice(0, 3).map(function(t){
+          return t.feed + " (" + fmtNum(t.count) + ")";
+        }).join(", ");
+        row.appendChild(el("div", "bar-meta", topTxt));
+      }
+      barsEl.appendChild(row);
+    });
+  }
+
   function wireControls(){
+    document.getElementById("stack-all").addEventListener("click", function(){
+      var services = ((state.data && state.data.friendly_fire) || {}).services || [];
+      state.selectedStack = services.map(function(s){ return s.key; });
+      renderFriendlyFire();
+    });
+    document.getElementById("stack-reset").addEventListener("click", function(){
+      state.selectedStack = DEFAULT_STACK.slice();
+      renderFriendlyFire();
+    });
     document.getElementById("cloud-search").addEventListener("input", function(e){
       state.cloudSearch = e.target.value;
       renderCloudTable();
@@ -1174,6 +1421,7 @@
     .then(function(data){
       state.data = data;
       renderHero(data);
+      renderFriendlyFire();
       renderChurnChart(data.cloud || {});
       renderRecentEvents(data.cloud || {});
       renderCloudTable();
