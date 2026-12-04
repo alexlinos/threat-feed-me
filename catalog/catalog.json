@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-03T07:40:57Z",
+ "generated_at": "2026-12-04T14:58:38Z",
  "vendors": {
   "AWS": {
    "description": "Amazon Web Services address ranges per service, across all regions. AMAZON and EC2 are rentable space. These ranges also host other customers' workloads, so allowing them lets anything running there through.",
@@ -78,8 +78,8 @@
    "group": "All regions",
    "description": "Amazon Web Services AMAZON ranges, all regions.",
    "format": "list",
-   "entries": 9408,
-   "bytes": 161784,
+   "entries": 9416,
+   "bytes": 161918,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-amazon.txt"
   },
   {
@@ -221,8 +221,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EC2 ranges, all regions.",
    "format": "list",
-   "entries": 4499,
-   "bytes": 80280,
+   "entries": 4506,
+   "bytes": 80399,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-ec2.txt"
   },
   {
@@ -243,8 +243,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EFS ranges, all regions.",
    "format": "list",
-   "entries": 205,
-   "bytes": 4063,
+   "entries": 206,
+   "bytes": 4077,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-efs.txt"
   },
   {
@@ -353,8 +353,8 @@
    "group": "All regions",
    "description": "Amazon Web Services S3 ranges, all regions.",
    "format": "list",
-   "entries": 1151,
-   "bytes": 20299,
+   "entries": 1155,
+   "bytes": 20358,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-s3.txt"
   },
   {

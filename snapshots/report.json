@@ -1,24 +1,21 @@
 {
- "fetched_at": "2026-12-03 07:40 UTC",
+ "fetched_at": "2026-12-04 14:58 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17873,
+   "count": 17893,
    "baseline": false,
-   "added": 22,
-   "removed": 2,
+   "added": 20,
+   "removed": 0,
    "added_sample": [
-    "v4|af-south-1|CODEBUILD|3.43.131.0/25",
-    "v4|ap-east-1|CODEBUILD|3.45.4.0/25",
-    "v4|ap-northeast-2|CODEBUILD|3.43.10.128/25",
-    "v4|ap-northeast-3|CODEBUILD|18.96.19.0/25",
-    "v4|ap-south-1|CODEBUILD|18.96.235.128/25"
+    "v4|ap-southeast-3|AMAZON|15.233.42.0/23",
+    "v4|eusc-de-east-1|EFS|51.72.40.0/25",
+    "v4|us-west-2|AMAZON|16.21.100.0/22",
+    "v4|us-west-2|AMAZON|16.21.104.0/22",
+    "v4|us-west-2|AMAZON|16.21.108.0/22"
    ],
-   "removed_sample": [
-    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
-    "v4|ap-southeast-3|EC2|1.178.86.0/24"
-   ],
-   "pct_change": 0.13,
+   "removed_sample": [],
+   "pct_change": 0.11,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -180,30 +177,30 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3179,
+   "count": 3185,
    "baseline": false,
-   "added": 320,
-   "removed": 314,
+   "added": 441,
+   "removed": 429,
    "added_sample": [
     "okta|apac|core|13.158.172.177/32",
     "okta|apac|core|13.197.52.12/32",
     "okta|apac|core|13.231.61.119/32",
     "okta|apac|core|13.239.177.252/32",
-    "okta|apac|core|175.41.239.179/32"
+    "okta|apac|core|16.178.60.38/32"
    ],
    "removed_sample": [
     "okta|apac|core|13.196.124.26/32",
-    "okta|apac|core|15.134.247.108/32",
-    "okta|apac|core|16.178.207.35/32",
-    "okta|apac|core|18.176.176.246/32",
-    "okta|apac|core|18.177.103.136/32"
+    "okta|apac|core|13.211.118.101/32",
+    "okta|apac|core|13.236.222.103/32",
+    "okta|apac|core|13.236.37.89/32",
+    "okta|apac|core|15.134.247.108/32"
    ],
-   "pct_change": 19.98,
+   "pct_change": 27.42,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": true,
    "alert_reasons": [
-    "changed 20.0% of entries (threshold 10%)"
+    "changed 27.4% of entries (threshold 10%)"
    ]
   },
   "fastly_ips": {
