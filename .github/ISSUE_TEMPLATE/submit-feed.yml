@@ -1,0 +1,47 @@
+name: Submit a Free Community Threat Feed
+description: Suggest a keyless public threat feed for automated uniqueness and friendly-fire benchmarking.
+title: "[Feed]: "
+labels: ["feed-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a free, keyless threat feed URL. An automated workflow will fetch the feed, measure its **unique signal** against our active catalog, and check for **Ownership Guard friendly-fire** collisions.
+  - type: input
+    id: feed_name
+    attributes:
+      label: Feed Name
+      placeholder: e.g. My Threat Feed
+    validations:
+      required: true
+  - type: input
+    id: feed_url
+    attributes:
+      label: Feed URL (HTTPS)
+      description: Must be a direct machine-readable text/CSV feed URL over HTTPS with no API key required.
+      placeholder: https://example.org/blocklist.txt
+    validations:
+      required: true
+  - type: dropdown
+    id: indicator_kind
+    attributes:
+      label: Indicator Kind
+      options:
+        - Auto-detect
+        - IP / CIDR
+        - Domain
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License / Redistribution Terms
+      placeholder: e.g. MIT, CC0, free for non-commercial / firewall use
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / Source Context
+      description: Link to documentation, maintainer info, or update cadence.

@@ -1,0 +1,86 @@
+# Benchmarks community-submitted feed URLs on issues labeled `feed-submission`
+# and posts an objective uniqueness + friendly-fire report back on the issue.
+name: Feed submission benchmark
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  benchmark:
+    if: contains(github.event.issue.labels.*.name, 'feed-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            constraints.txt
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -c constraints.txt
+
+      - name: Fetch ownership guard from infra-snapshots
+        run: |
+          mkdir -p .snaps
+          if git ls-remote --exit-code origin infra-snapshots >/dev/null 2>&1; then
+            git fetch origin infra-snapshots --depth=1
+            git show FETCH_HEAD:catalog/ownership_guard.json > .snaps/ownership_guard.json 2>/dev/null || true
+          fi
+
+      - name: Benchmark submitted URL
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'EOF'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          body = os.environ.get("ISSUE_BODY") or ""
+          m = re.search(r"https://[^\s<>'\"\)\]]+", body)
+          if not m:
+              Path("bench.md").write_text(
+                  "### Feed Submission Benchmark: **SKIPPED**\n\nNo `https://` feed URL was found in the issue body.\n",
+                  encoding="utf-8",
+              )
+              raise SystemExit(0)
+
+          url = m.group(0).rstrip(".,;:!?)\"'")
+          kind = "auto"
+          if "IP / CIDR" in body:
+              kind = "ip"
+          elif "Domain" in body and "Auto-detect" not in body:
+              kind = "domain"
+
+          env = {**os.environ, "PYTHONPATH": "src"}
+          subprocess.run(
+              ["python", "scripts/feed_scout.py",
+               "--feed-catalog", "feed_catalog.yaml",
+               "--guard-json", ".snaps/ownership_guard.json",
+               "--benchmark-url", url,
+               "--kind", kind,
+               "--out-md", "bench.md"],
+              env=env,
+              check=True,
+          )
+          EOF
+
+      - name: Comment benchmark result
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh issue comment "$ISSUE_NUMBER" -R "$REPO" --body-file bench.md
