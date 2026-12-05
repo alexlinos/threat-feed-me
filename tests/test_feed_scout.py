@@ -137,3 +137,45 @@ def test_yaml_files_valid():
     ):
         data = yaml.safe_load((_ROOT / rel).read_text(encoding="utf-8"))
         assert isinstance(data, dict) and data, f"Invalid YAML in {rel}"
+
+
+def test_parse_rss_feed_mastodon_and_bluesky_item_format():
+    xml_text = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0">
+      <channel>
+        <title>Mastodon #threatintel</title>
+        <item>
+          <title>New IOC list</title>
+          <link>https://mastodon.social/@sec/12345</link>
+          <description>&lt;p&gt;Fresh feed: https://raw.githubusercontent.com/sec/feed/main/ips.txt&lt;/p&gt;</description>
+        </item>
+      </channel>
+    </rss>"""
+    posts = feed_scout.parse_rss_feed(xml_text, "Mastodon (#threatintel)")
+    assert len(posts) == 1
+    assert posts[0]["source"] == "Mastodon (#threatintel)"
+    assert posts[0]["direct_urls"] == ["https://raw.githubusercontent.com/sec/feed/main/ips.txt"]
+
+
+def test_parse_pullpush_submissions_vendor_subreddits():
+    data = {
+        "data": [
+            {
+                "title": "Community FortiGate EDL blocklist",
+                "selftext": "We use https://raw.githubusercontent.com/netsec-test/edl/main/scanners.txt",
+                "url": "https://www.reddit.com/r/fortinet/comments/xyz/edl/",
+                "permalink": "/r/fortinet/comments/xyz/edl/",
+            },
+            {
+                "title": "Question about pfBlockerNG",
+                "selftext": "No links here",
+                "url": "https://www.reddit.com/r/pfsense/comments/111/q/",
+                "permalink": "/r/pfsense/comments/111/q/",
+            },
+        ]
+    }
+    posts = feed_scout.parse_pullpush_submissions(data, "fortinet")
+    assert len(posts) == 1
+    assert posts[0]["source"] == "r/fortinet"
+    assert posts[0]["post_url"] == "https://www.reddit.com/r/fortinet/comments/xyz/edl/"
+    assert posts[0]["direct_urls"] == ["https://raw.githubusercontent.com/netsec-test/edl/main/scanners.txt"]

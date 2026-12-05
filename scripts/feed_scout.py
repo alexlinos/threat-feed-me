@@ -107,8 +107,8 @@ def extract_candidate_urls(text: str) -> tuple[list[str], list[str]]:
     return direct, repos
 
 
-def parse_reddit_rss(xml_text: str, subreddit: str) -> list[dict[str, Any]]:
-    """Parse Atom/RSS XML from a subreddit search into candidate post records."""
+def parse_rss_feed(xml_text: str, source_name: str) -> list[dict[str, Any]]:
+    """Parse Atom or RSS 2.0 XML into candidate post records."""
     posts: list[dict[str, Any]] = []
     try:
         root = ET.fromstring((xml_text or "").strip())
@@ -136,7 +136,7 @@ def parse_reddit_rss(xml_text: str, subreddit: str) -> list[dict[str, Any]]:
             direct, repos = extract_candidate_urls(f"{title}\n{body}")
             if direct or repos:
                 posts.append({
-                    "source": f"r/{subreddit}",
+                    "source": source_name,
                     "title": title[:120],
                     "post_url": post_url,
                     "direct_urls": direct,
@@ -149,6 +149,36 @@ def parse_reddit_rss(xml_text: str, subreddit: str) -> list[dict[str, Any]]:
         post_url = (item.findtext("link") or "").strip()
         body = item.findtext("description") or ""
         direct, repos = extract_candidate_urls(f"{title}\n{body}")
+        if direct or repos:
+            posts.append({
+                "source": source_name,
+                "title": title[:120],
+                "post_url": post_url,
+                "direct_urls": direct,
+                "repo_urls": repos,
+            })
+    return posts
+
+
+def parse_reddit_rss(xml_text: str, subreddit: str) -> list[dict[str, Any]]:
+    """Backwards-compatible wrapper around parse_rss_feed for subreddit RSS."""
+    return parse_rss_feed(xml_text, f"r/{subreddit}")
+
+
+def parse_pullpush_submissions(data: Any, subreddit: str) -> list[dict[str, Any]]:
+    """Parse PullPush Reddit submission search JSON into candidate post records."""
+    posts: list[dict[str, Any]] = []
+    if not isinstance(data, dict):
+        return posts
+    for item in data.get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title") or "").strip()
+        selftext = str(item.get("selftext") or "")
+        ext_url = str(item.get("url") or "")
+        permalink = str(item.get("permalink") or "")
+        post_url = f"https://www.reddit.com{permalink}" if permalink.startswith("/") else ext_url
+        direct, repos = extract_candidate_urls(f"{title}\n{ext_url}\n{selftext}")
         if direct or repos:
             posts.append({
                 "source": f"r/{subreddit}",
@@ -191,47 +221,36 @@ def is_known_or_rejected(
     return any(sub in low for sub in rejected_substrings)
 
 
-def _http_get_json(url: str, headers: dict[str, str] | None = None) -> Any:
+def _http_get_json(url: str, headers: dict[str, str] | None = None, timeout: int = SOCIAL_TIMEOUT) -> Any:
     hdrs = {"User-Agent": USER_AGENT, **(headers or {})}
-    resp = requests.get(url, headers=hdrs, timeout=SOCIAL_TIMEOUT)
+    resp = requests.get(url, headers=hdrs, timeout=timeout)
     resp.raise_for_status()
     return resp.json()
 
 
-def _http_get_text(url: str, headers: dict[str, str] | None = None) -> str:
+def _http_get_text(url: str, headers: dict[str, str] | None = None, timeout: int = SOCIAL_TIMEOUT) -> str:
     hdrs = {"User-Agent": USER_AGENT, **(headers or {})}
-    resp = requests.get(url, headers=hdrs, timeout=SOCIAL_TIMEOUT)
+    resp = requests.get(url, headers=hdrs, timeout=timeout)
     resp.raise_for_status()
     return resp.text
 
 
+BLUESKY_HANDLES = (
+    "sansisc.bsky.social",
+    "threatintel.bsky.social",
+    "greynoise.bsky.social",
+    "vxunderground.bsky.social",
+)
+
+
 def scout_bluesky() -> list[dict[str, Any]]:
     posts: list[dict[str, Any]] = []
-    for query in ("#threatintel", "#blocklist", "#ioc"):
+    for handle in BLUESKY_HANDLES:
         try:
-            url = (
-                "https://public.api.bsky.app/xrpc/app.bsky.feed.searchPosts"
-                f"?q={quote_plus(query)}&limit=20&sort=latest"
-            )
-            data = _http_get_json(url)
-            for item in data.get("posts") or []:
-                rec = item.get("record") or {}
-                text = str(rec.get("text") or "")
-                handle = (item.get("author") or {}).get("handle") or "bsky"
-                uri = str(item.get("uri") or "")
-                rkey = uri.rsplit("/", 1)[-1] if "/" in uri else ""
-                post_url = f"https://bsky.app/profile/{handle}/post/{rkey}" if rkey else ""
-                direct, repos = extract_candidate_urls(text)
-                if direct or repos:
-                    posts.append({
-                        "source": "Bluesky",
-                        "title": text.splitlines()[0][:120],
-                        "post_url": post_url,
-                        "direct_urls": direct,
-                        "repo_urls": repos,
-                    })
+            xml_text = _http_get_text(f"https://bsky.app/profile/{handle}/rss")
+            posts.extend(parse_rss_feed(xml_text, f"Bluesky (@{handle})"))
         except Exception as exc:
-            print(f"WARN bluesky ({query}): {exc}", file=sys.stderr)
+            print(f"WARN bluesky ({handle}): {exc}", file=sys.stderr)
     return posts
 
 
@@ -239,20 +258,8 @@ def scout_mastodon() -> list[dict[str, Any]]:
     posts: list[dict[str, Any]] = []
     for tag in ("threatintel", "ioc", "blocklist"):
         try:
-            data = _http_get_json(f"https://infosec.exchange/api/v1/timelines/tag/{tag}?limit=20")
-            for item in data or []:
-                content = str(item.get("content") or "")
-                post_url = str(item.get("url") or "")
-                direct, repos = extract_candidate_urls(content)
-                if direct or repos:
-                    clean_title = re.sub(r"<[^>]+>", " ", content).strip()
-                    posts.append({
-                        "source": "Mastodon (infosec.exchange)",
-                        "title": " ".join(clean_title.split())[:120],
-                        "post_url": post_url,
-                        "direct_urls": direct,
-                        "repo_urls": repos,
-                    })
+            xml_text = _http_get_text(f"https://mastodon.social/tags/{tag}.rss")
+            posts.extend(parse_rss_feed(xml_text, f"Mastodon (#{tag})"))
         except Exception as exc:
             print(f"WARN mastodon ({tag}): {exc}", file=sys.stderr)
     return posts
@@ -260,18 +267,35 @@ def scout_mastodon() -> list[dict[str, Any]]:
 
 def scout_reddit() -> list[dict[str, Any]]:
     posts: list[dict[str, Any]] = []
-    query = quote_plus("blocklist OR threat feed OR EDL OR IOC")
+    since_epoch = int((datetime.now(timezone.utc) - timedelta(days=30)).timestamp())
     for sub in (*VENDOR_SUBREDDITS, *SECURITY_SUBREDDITS):
+        queries = ("blocklist", "EDL") if sub in ("fortinet", "paloaltonetworks") else ("blocklist",)
+        for q in queries:
+            try:
+                url = (
+                    f"https://api.pullpush.io/reddit/search/submission/"
+                    f"?subreddit={sub}&q={quote_plus(q)}&after={since_epoch}&size=10"
+                )
+                data = _http_get_json(url, timeout=25)
+                posts.extend(parse_pullpush_submissions(data, sub))
+                time.sleep(0.5)
+            except Exception as exc:
+                print(f"WARN reddit (r/{sub}, {q}): {exc}", file=sys.stderr)
+    return posts
+
+
+def scout_security_rss() -> list[dict[str, Any]]:
+    posts: list[dict[str, Any]] = []
+    sources = (
+        ("Lobste.rs", "https://lobste.rs/t/security.rss"),
+        ("SANS ISC", "https://isc.sans.edu/rssfeed.xml"),
+    )
+    for label, url in sources:
         try:
-            url = (
-                f"https://www.reddit.com/r/{sub}/search.rss"
-                f"?q={query}&restrict_sr=1&sort=new&t=month"
-            )
             xml_text = _http_get_text(url)
-            posts.extend(parse_reddit_rss(xml_text, sub))
-            time.sleep(0.6)
+            posts.extend(parse_rss_feed(xml_text, label))
         except Exception as exc:
-            print(f"WARN reddit (r/{sub}): {exc}", file=sys.stderr)
+            print(f"WARN {label}: {exc}", file=sys.stderr)
     return posts
 
 
@@ -654,6 +678,7 @@ def main(argv: list[str] | None = None) -> int:
         scout_bluesky()
         + scout_mastodon()
         + scout_reddit()
+        + scout_security_rss()
         + scout_hackernews()
         + scout_github_repos(token=gh_token)
     )
