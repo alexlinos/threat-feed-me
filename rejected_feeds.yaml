@@ -1,0 +1,18 @@
+# Previously evaluated feeds that should not be re-suggested by Feed Scout.
+# Match is case-insensitive substring against the candidate URL.
+
+rejected:
+  - substring: "feodotracker.abuse.ch"
+    reason: "Discontinued upstream."
+  - substring: "sslbl.abuse.ch"
+    reason: "Deprecated upstream."
+  - substring: "montysecurity/C2-Tracker"
+    reason: "Repository archived / stale."
+  - substring: "botvrij.eu"
+    reason: "Stopped updating upstream."
+  - substring: "darklist.de"
+    reason: "Upstream host unreachable / discontinued."
+  - substring: "drb-ra/C2IntelFeeds/master/feeds/IPC2s"
+    reason: "99% overlap with threatfox_mirror (already in catalog)."
+  - substring: "stamparm/ipsum"
+    reason: "Levels 3-4 are 95-99% inside abuseipdb_s100_3d (already in catalog)."
