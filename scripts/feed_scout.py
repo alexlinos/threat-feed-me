@@ -98,8 +98,7 @@ def extract_candidate_urls(text: str) -> tuple[list[str], list[str]]:
 
         is_raw = host in _RAW_HOSTS
         has_ext = any(path_lower.endswith(ext) for ext in _FEED_EXTS)
-        looks_like_feed = any(tok in path_lower for tok in ("/blocklist", "/feed", "/ioc", "/threat"))
-        if is_raw or has_ext or looks_like_feed:
+        if "/tags/" not in path_lower and (is_raw or has_ext):
             if url not in seen_d:
                 seen_d.add(url)
                 direct.append(url)
@@ -238,7 +237,6 @@ def _http_get_text(url: str, headers: dict[str, str] | None = None, timeout: int
 BLUESKY_HANDLES = (
     "sansisc.bsky.social",
     "threatintel.bsky.social",
-    "greynoise.bsky.social",
     "vxunderground.bsky.social",
 )
 

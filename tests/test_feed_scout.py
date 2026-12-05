@@ -179,3 +179,18 @@ def test_parse_pullpush_submissions_vendor_subreddits():
     assert posts[0]["source"] == "r/fortinet"
     assert posts[0]["post_url"] == "https://www.reddit.com/r/fortinet/comments/xyz/edl/"
     assert posts[0]["direct_urls"] == ["https://raw.githubusercontent.com/netsec-test/edl/main/scanners.txt"]
+
+
+def test_extract_candidate_urls_ignores_tags_and_blog_articles():
+    text = (
+        "https://mastodon.social/tags/threatintel "
+        "https://infosec.exchange/tags/ThreatIntel "
+        "https://intel.threadlinqs.com/threat/TL-2026-7565?utm_source=mastodon "
+        "https://raw.githubusercontent.com/example/ioc/main/tags/list.txt "
+        "https://example.org/lists/c2.csv"
+    )
+    direct, repos = feed_scout.extract_candidate_urls(text)
+    assert direct == [
+        "https://example.org/lists/c2.csv",
+    ]
+    assert repos == []
