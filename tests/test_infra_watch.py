@@ -288,3 +288,27 @@ def test_normalize_zoom_atlassian_okta_fastly_oci_do_stripe():
         "api": "203.0.113.10\n",
         "webhooks": "203.0.113.20\n",
     }) == {"stripe|api|203.0.113.10", "stripe|webhooks|203.0.113.20"}
+
+
+def test_per_source_change_pct_override():
+    okta_src = next(s for s in iw.SOURCES if s.name == "okta_ips")
+    assert okta_src.change_pct == 25.0
+
+    prev = {f"okta|us|core|192.0.2.{i}/32" for i in range(1, 101)}
+    # 12% change: over global 10%, under Okta's 25% -> no alert
+    cur_12 = {f"okta|us|core|192.0.2.{i}/32" for i in range(7, 107)}
+    r_ok = iw.evaluate(okta_src, prev, cur_12, change_pct=10.0, v4_floor=8, v6_floor=20)
+    assert r_ok["alert"] is False
+    assert r_ok["pct_change"] == 12.0
+
+    # 30% change: over Okta's 25% -> alerts
+    cur_30 = {f"okta|us|core|192.0.2.{i}/32" for i in range(16, 131)}
+    r_hi = iw.evaluate(okta_src, prev, cur_30, change_pct=10.0, v4_floor=8, v6_floor=20)
+    assert r_hi["alert"] is True
+    assert "threshold 25%" in r_hi["alert_reasons"][0]
+
+    # Prefix-floor guard still fires even when volume change is small
+    cur_wide = (prev - {"okta|us|core|192.0.2.1/32"}) | {"okta|us|core|192.0.0.0/7"}
+    r_wide = iw.evaluate(okta_src, prev, cur_wide, change_pct=10.0, v4_floor=8, v6_floor=20)
+    assert r_wide["alert"] is True
+    assert any("wider than /8" in x for x in r_wide["alert_reasons"])

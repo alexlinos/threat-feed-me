@@ -406,6 +406,7 @@ class Source:
     fetch: Callable[[], Any]      # () -> parsed JSON
     normalize: Callable[[Any], set[str]]  # (parsed) -> set[str]
     note: str = ""
+    change_pct: float | None = None
     data: Any = field(default=None, repr=False)
 
 
@@ -426,7 +427,8 @@ SOURCES = [
     Source("github_meta", fetch_github_meta, normalize_github_meta),
     Source("zoom_ips", fetch_zoom, normalize_zoom),
     Source("atlassian_ips", fetch_atlassian, normalize_atlassian),
-    Source("okta_ips", fetch_okta, normalize_okta),
+    Source("okta_ips", fetch_okta, normalize_okta, change_pct=25.0,
+           note="routine daily /32 rotation"),
     Source("fastly_ips", fetch_fastly, normalize_fastly),
     Source("oci_ips", fetch_oci, normalize_oci),
     Source("digitalocean_ips", fetch_digitalocean, normalize_digitalocean),
@@ -487,8 +489,9 @@ def evaluate(source: Source, previous: set[str] | None, current: set[str],
     row.update(added=len(added), removed=len(removed),
                added_sample=sorted(added)[:5], removed_sample=sorted(removed)[:5])
     reasons = []
-    if pct > change_pct:
-        reasons.append(f"changed {pct:.1f}% of entries (threshold {change_pct:g}%)")
+    threshold = source.change_pct if source.change_pct is not None else change_pct
+    if pct > threshold:
+        reasons.append(f"changed {pct:.1f}% of entries (threshold {threshold:g}%)")
     v4, v6 = min_prefixes(current)
     if v4 < v4_floor:
         reasons.append(f"IPv4 prefix wider than /{v4_floor} (narrowest /{v4})")
