@@ -675,7 +675,11 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 <span class="interval-box"><input id="catalog-auto-add" type="checkbox"{% if catalog_auto_add %} checked{% endif %}
                     aria-label="Automatically add new remote catalog feeds"></span>
                 <button class="mini-btn" onclick="saveCatalogAutoAdd(this)">Save</button>
+                {% if not catalog or catalog.enabled %}
+                <button type="button" class="mini-btn" onclick="checkCatalogNow(this)">Check now</button>
+                {% endif %}
             </div>
+            <p class="hint" id="catalog-sync-status" role="status" aria-live="polite" hidden></p>
             <p class="hint">Off (the default): new feeds in the project's feed catalog{% if catalog and catalog.version %} (version {{ catalog.version }}){% endif %}
                appear under <a href="#feeds">Feeds</a> as <i>awaiting review</i> and the top bar says so; Add or Dismiss each one.
                Dismissed feeds stay gone. On: they are added and fetched as they ship.{% if catalog and catalog.last_error %} Last catalog fetch failed: see /api/settings.{% endif %}</p>

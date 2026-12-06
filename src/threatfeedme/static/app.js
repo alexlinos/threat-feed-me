@@ -352,6 +352,41 @@ async function saveCatalogAutoAdd(btn) {
     alert('Catalog auto-add ' + (el.checked ? 'ON: new feeds are added as they ship'
                                              : 'OFF: new feeds await review under Feeds'));
 }
+async function checkCatalogNow(btn) {
+    const statusEl = document.getElementById('catalog-sync-status');
+    const origText = btn ? btn.textContent : 'Check now';
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+    if (statusEl) { statusEl.hidden = false; statusEl.textContent = 'Checking remote feed catalog...'; }
+    let reloading = false;
+    try {
+        const r = await apiFetch('/api/catalog/sync', {method: 'POST'});
+        const j = r ? await r.json().catch(() => ({})) : {};
+        if (!r || !r.ok) {
+            if (statusEl) {
+                statusEl.textContent = 'Catalog check failed: ' + (detailText(j.detail) || (r ? r.status : 'server not answering'));
+            }
+            return;
+        }
+        if (j.status === 'synced') {
+            const changed = (j.pending && j.pending.length) || (j.added && j.added.length) || (j.updated && j.updated.length);
+            if (changed) {
+                if (statusEl) statusEl.textContent = 'Catalog updated to version ' + j.catalog_version + '; reloading...';
+                reloading = true;
+                reloadPage();
+                return;
+            }
+            if (statusEl) statusEl.textContent = 'Catalog updated to version ' + j.catalog_version + ' (no roster changes).';
+        } else if (j.status === 'skipped') {
+            if (statusEl) statusEl.textContent = 'Catalog is already up to date (version ' + j.catalog_version + ').';
+        } else {
+            if (statusEl) statusEl.textContent = 'Catalog check completed (' + (j.reason || j.status) + ').';
+        }
+    } catch (e) {
+        if (statusEl) statusEl.textContent = 'Catalog check failed: server not answering';
+    } finally {
+        if (!reloading && btn) { btn.disabled = false; btn.textContent = origText; }
+    }
+}
 // One-click review of a pending catalog entry: Add activates it, Dismiss
 // tombstones it (a dismissed feed stays gone through future catalog bumps).
 async function catalogReview(name, btn, add) {

@@ -781,6 +781,29 @@ def catalog_pending_dismiss(name: str, _=Depends(require_auth), _csrf=Depends(cs
     return {"success": True, "name": name}
 
 
+@router.post("/api/catalog/sync")
+def catalog_sync_now(_=Depends(require_auth), _csrf=Depends(csrf_check)):
+    """Poll the remote feed catalog on demand without waiting for the 24 h schedule."""
+    from threatfeedme.scheduler import CATALOG_LAST_POLL_KEY
+    result = catalog_sync.sync_catalog(core.db, core.config)
+    status = result.get("status")
+    if status == "disabled":
+        raise HTTPException(status_code=400, detail="Remote feed catalog is disabled in config.yaml")
+    if status == "error":
+        raise HTTPException(status_code=502, detail=result.get("reason") or "Catalog fetch failed")
+    core.db.set_setting(CATALOG_LAST_POLL_KEY, datetime.now(timezone.utc).isoformat())
+    return {
+        "success": True,
+        "status": status,
+        "reason": result.get("reason", ""),
+        "catalog_version": result.get("catalog_version"),
+        "added": result.get("added", []),
+        "pending": result.get("pending", []),
+        "updated": result.get("updated", []),
+        "catalog": _catalog_status_payload(),
+    }
+
+
 @router.post("/api/settings")
 def update_settings(request: SettingsRequest, _=Depends(require_auth), _csrf=Depends(csrf_check)):
     if request.refresh_interval_minutes is not None:

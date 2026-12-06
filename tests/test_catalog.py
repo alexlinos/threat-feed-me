@@ -464,3 +464,40 @@ def test_catalog_cannot_route_an_operator_key_to_its_own_host(db):
     catalog_sync.sync_catalog(db, CONFIG, fetch=fetcher(catalog_text(1, [evil, new])))
     assert db.get_feed_source("alpha_bl").url == ALPHA["url"]
     assert db.get_feed_source("new_keyed") is None
+
+
+def test_catalog_sync_now_endpoint(db, monkeypatch):
+    from fastapi import HTTPException
+    from threatfeedme import core
+    from threatfeedme.routers import system as sysmod
+
+    monkeypatch.setitem(core.__dict__, "db", db)
+    monkeypatch.setitem(core.__dict__, "config", CONFIG)
+    db.set_setting(catalog_sync.CATALOG_AUTO_ADD_KEY, "0")
+
+    monkeypatch.setattr(catalog_sync, "http_get_text", fetcher(catalog_text(1, [ALPHA])))
+    res = sysmod.catalog_sync_now(_=True, _csrf=True)
+    assert res["success"] is True
+    assert res["status"] == "synced"
+    assert res["catalog_version"] == 1
+    assert res["pending"] == ["alpha_bl"]
+    assert res["catalog"]["version"] == "1"
+    assert db.get_setting(scheduler.CATALOG_LAST_POLL_KEY) is not None
+
+    res2 = sysmod.catalog_sync_now(_=True, _csrf=True)
+    assert res2["success"] is True
+    assert res2["status"] == "skipped"
+    assert res2["reason"] == "version unchanged"
+
+    def fail_fetch(_url):
+        raise catalog_sync.CatalogError("network down")
+
+    monkeypatch.setattr(catalog_sync, "http_get_text", fail_fetch)
+    with pytest.raises(HTTPException) as exc:
+        sysmod.catalog_sync_now(_=True, _csrf=True)
+    assert exc.value.status_code == 502
+
+    monkeypatch.setitem(core.__dict__, "config", {"catalog": {"enabled": False}})
+    with pytest.raises(HTTPException) as exc2:
+        sysmod.catalog_sync_now(_=True, _csrf=True)
+    assert exc2.value.status_code == 400
