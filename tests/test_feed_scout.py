@@ -54,6 +54,12 @@ def test_is_known_or_rejected():
     assert feed_scout.is_known_or_rejected(
         "https://feodotracker.abuse.ch/downloads/ipblocklist.txt", known, rejected
     )
+    assert feed_scout.is_known_or_rejected(
+        "https://www.joewein.net/dl/bl/dom-bl.txt", known, rejected
+    )
+    assert feed_scout.is_known_or_rejected(
+        "https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt", known, rejected
+    )
     assert not feed_scout.is_known_or_rejected(
         "https://example.org/brand-new-feed.txt", known, rejected
     )
@@ -116,9 +122,20 @@ def test_find_stale_catalog_feeds():
                 {"name": "dead_feed", "default_enabled": True, "status": "error", "freshness_hours": 10},
                 {"name": "zombie_feed", "default_enabled": True, "status": "ok", "freshness_hours": 960},
                 {"name": "healthy_feed", "default_enabled": True, "status": "ok", "freshness_hours": 4},
+                {"name": "disabled_dead", "default_enabled": False, "status": "error", "freshness_hours": 10},
+                {"name": "disabled_stale", "default_enabled": False, "status": "ok", "freshness_hours": 2000},
             ],
             "history": [
-                {"date": f"2026-12-0{i}", "per_feed_ok": {"dead_feed": False, "zombie_feed": True, "healthy_feed": True}}
+                {
+                    "date": f"2026-12-0{i}",
+                    "per_feed_ok": {
+                        "dead_feed": False,
+                        "zombie_feed": True,
+                        "healthy_feed": True,
+                        "disabled_dead": False,
+                        "disabled_stale": True,
+                    },
+                }
                 for i in range(1, 7)
             ],
         }

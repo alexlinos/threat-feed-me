@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 4
+catalog_version: 5
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -95,12 +95,6 @@ feeds:
   indicator_kind: domain
   enabled: false
   update_interval: 86400
-- name: joewein_dom_bl
-  url: https://www.joewein.net/dl/bl/dom-bl.txt
-  feed_type: threat_intel
-  indicator_kind: domain
-  enabled: false
-  update_interval: 86400
 - name: drb_ra_c2
   url: https://raw.githubusercontent.com/drb-ra/C2IntelFeeds/master/feeds/domainC2s-30day-filter-abused.csv
   feed_type: threat_intel
@@ -170,6 +164,11 @@ feeds:
   url: https://threatview.io/Downloads/IP-High-Confidence-Feed.txt
   feed_type: threat_intel
   update_interval: 86400
+  enabled: false
+- name: trapline_ioc
+  url: https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt
+  feed_type: threat_intel
+  update_interval: 3600
   enabled: false
 - name: abuse_ch_threatfox
   url: https://threatfox.abuse.ch/export/csv/ip-port/recent/

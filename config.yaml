@@ -200,13 +200,6 @@ feeds:
     enabled: false
     update_interval: 86400
 
-  - name: joewein_dom_bl
-    url: https://www.joewein.net/dl/bl/dom-bl.txt
-    feed_type: "threat_intel"
-    indicator_kind: "domain"
-    enabled: false
-    update_interval: 86400
-
   # drb-ra C2IntelFeeds (ratified 2026-08-20): Cobalt Strike / C2 domains —
   # a threat class no other domain feed covers (IP-side C2 is Feodo/ThreatFox).
   # The filter-abused 30-day variant excludes legitimate fronted/CDN domains
@@ -349,6 +342,17 @@ feeds:
     url: https://threatview.io/Downloads/IP-High-Confidence-Feed.txt
     feed_type: "threat_intel"
     update_interval: 86400
+    enabled: false
+
+  # --- Trapline IOC feed (opt-in) ----------------------------------------
+  # First-party honeypot telemetry (AI-infra decoys, SSH/Redis/Docker,
+  # canary credentials) with 90-day self-aging (active.txt), hourly
+  # updates, and research scanners excluded. Attribution: Trapline IOC feed
+  # (https://github.com/Zikmadol/trapline-ioc), CC BY 4.0.
+  - name: trapline_ioc
+    url: https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt
+    feed_type: "threat_intel"
+    update_interval: 3600
     enabled: false
 
   # --- Retired feeds kept for reference (disabled) -----------------------

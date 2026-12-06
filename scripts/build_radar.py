@@ -59,6 +59,8 @@ SOURCE_TO_VENDOR: dict[str, str] = {
     "stripe_ips": "Stripe",
 }
 
+RETIRED_TOMBSTONE_FEEDS: frozenset[str] = frozenset({"urlhaus_hostfile", "abuse_ch_threatfox"})
+
 GRAVEYARD: list[dict[str, str]] = [
     {
         "name": "abuse.ch Feodo Tracker",
@@ -89,6 +91,24 @@ GRAVEYARD: list[dict[str, str]] = [
         "kind": "ip",
         "status": "dead",
         "note": "Upstream host unreachable / discontinued.",
+    },
+    {
+        "name": "joewein.net Domain Blacklist",
+        "kind": "domain",
+        "status": "stale",
+        "note": "Domain blacklist frozen upstream since March 2024.",
+    },
+    {
+        "name": "abuse.ch URLhaus (keyless hostfile)",
+        "kind": "domain",
+        "status": "retired",
+        "note": "Legacy keyless export retired upstream (410 Gone); replaced by urlhaus_keyed.",
+    },
+    {
+        "name": "abuse.ch ThreatFox (keyless CSV)",
+        "kind": "ip",
+        "status": "retired",
+        "note": "Legacy keyless export retired upstream (410 Gone); replaced by threatfox_mirror.",
     },
 ]
 
@@ -569,6 +589,8 @@ def _select_public_feeds(feed_catalog_path: Path) -> list[dict[str, Any]]:
         if not isinstance(f, dict):
             continue
         if f.get("requires_auth") or f.get("local_file"):
+            continue
+        if f.get("name") in RETIRED_TOMBSTONE_FEEDS:
             continue
         if f.get("scraper") in ("crowdsec_lapi", "crowdsec_console"):
             continue

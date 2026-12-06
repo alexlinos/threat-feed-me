@@ -120,7 +120,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* joewein (spam domains), ThreatView domains.
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0).
   - *A sample:* the custom honeypot list.
 
   Feeds that need credentials have a **Set key** button. It asks for each
@@ -342,7 +342,7 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 │  ├── AbuseIPDB top-reported (community abuse reports)      │
 │  ├── Domains: OpenPhish, PhishingArmy, HaGeZi,             │
 │  │            Phishunt, DRB-Ra C2, CyberHost               │
-│  ├── Optional: OTX, HoneyDB, CERT.PL, ThreatView, joewein  │
+│  ├── Optional: OTX, HoneyDB, CERT.PL, ThreatView, Trapline │
 │  └── Custom Feeds (user-defined, e.g. local honeypot)      │
 ├─────────────────────────────────────────────────────────────┤
 │  Processing Engine                                          │

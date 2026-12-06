@@ -351,3 +351,11 @@ def test_friendly_fire_leaks_no_raw_ips(tmp_path: Path, monkeypatch):
     assert "198.51.100.12" not in serialized
     assert payload["friendly_fire"]["summary"]["total_unique_ips"] == 2
     assert payload["feeds"]["items"][0]["friendly_fire_count"] == 2
+
+
+def test_select_public_feeds_excludes_retired_tombstones_and_includes_trapline():
+    selected = build_radar._select_public_feeds(_ROOT / "feed_catalog.yaml")
+    names = {f["name"] for f in selected}
+    assert "urlhaus_hostfile" not in names
+    assert "abuse_ch_threatfox" not in names
+    assert "trapline_ioc" in names

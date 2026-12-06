@@ -566,7 +566,7 @@ def find_stale_catalog_feeds(radar_doc: dict[str, Any]) -> list[dict[str, Any]]:
 
     for item in items:
         name = str(item.get("name") or "")
-        if not item.get("default_enabled") and item.get("status") == "skipped":
+        if not item.get("default_enabled"):
             continue
         err_days = sum(
             1 for h in history
