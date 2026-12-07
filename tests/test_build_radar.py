@@ -358,6 +358,7 @@ def test_select_public_feeds_excludes_retired_tombstones_and_includes_trapline()
     names = {f["name"] for f in selected}
     assert "urlhaus_hostfile" not in names
     assert "abuse_ch_threatfox" not in names
+    assert "bbcan177" not in names
     assert "trapline_ioc" in names
     assert "tweetfeed_ips" in names
     assert "netapi_nightwatch" in names

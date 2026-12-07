@@ -336,7 +336,7 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 │  ├── Talos (Snort.org IP block list, via scraper)          │
 │  ├── DShield/SANS + Spamhaus DROP (netblock feeds)         │
 │  ├── Emerging Threats (compromised + block IPs)            │
-│  ├── Blocklist.de, CINS Army, GreenSnow, BBcan177          │
+│  ├── Blocklist.de, CINS Army, GreenSnow                    │
 │  ├── DataPlane, BruteForceBlocker, Turris, BinaryDefense   │
 │  ├── ThreatFox mirror & TweetFeed (malware C2)             │
 │  ├── AbuseIPDB top-reported (community abuse reports)      │

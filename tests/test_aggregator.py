@@ -364,7 +364,7 @@ def test_default_install_seeds_clean_feed_set(db):
 
     # These must be live and keyless on a fresh install.
     for name in ["emerging_threats_compromised", "emerging_threats_block",
-                 "cins_army", "blocklist_de", "bbcan177",
+                 "cins_army", "blocklist_de", "tweetfeed_ips",
                  "talos_snort", "dshield_block", "spamhaus_drop", "greensnow",
                  "dataplane_sshpwauth", "bruteforceblocker", "turris_greylist",
                  "binarydefense", "threatfox_mirror", "abuseipdb_s100_3d"]:
@@ -372,7 +372,7 @@ def test_default_install_seeds_clean_feed_set(db):
 
     # These require setup and must ship disabled (no error rows out of box).
     for name in ["alienVault_otx", "custom_honeypot",
-                 "honeydb_bad_hosts", "honeydb_mydata"]:
+                 "honeydb_bad_hosts", "honeydb_mydata", "bbcan177"]:
         assert name in disabled, f"{name} should be disabled by default"
     # PhishTank was removed: it publishes phishing URLs, not attacker IPs, so
     # it must not reappear in the seed lineup.

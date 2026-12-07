@@ -62,13 +62,14 @@ feeds:
     feed_type: "threat_intel"
     update_interval: 43200  # 12 hours
 
-  # --- BBcan177 Malicious IPs (GitHub gist, community-maintained) --------
-  # NOTE: also an aggregation of other public lists (see the gist), so the
-  # same partial-independence caveat as emerging_threats_block applies.
+  # --- Retired: BBcan177 Malicious IPs (disabled deprecation tombstone) --
+  # Upstream GitHub gist (MS-1) has been frozen since 2021-12-11. Kept
+  # disabled here so existing installs auto-disable it on upgrade.
   - name: bbcan177
     url: https://gist.githubusercontent.com/BBcan177/bf29d47ea04391cb3eb0/raw/
     feed_type: "threat_intel"
     update_interval: 3600
+    enabled: false
 
   # --- Blocklist.de (SSH/FTP/mail/web attackers, fail2ban reporters) -----
   - name: blocklist_de

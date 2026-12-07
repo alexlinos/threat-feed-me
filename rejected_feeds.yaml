@@ -22,3 +22,5 @@ rejected:
     reason: "Legacy keyless URLhaus export retired upstream (410 Gone); replaced by urlhaus_keyed."
   - substring: "threatfox.abuse.ch/export/"
     reason: "Legacy keyless ThreatFox export retired upstream (410 Gone); replaced by threatfox_mirror."
+  - substring: "BBcan177/bf29d47ea04391cb3eb0"
+    reason: "GitHub gist (MS-1) frozen upstream since December 2021."

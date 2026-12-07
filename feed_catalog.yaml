@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 6
+catalog_version: 7
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -34,6 +34,7 @@ feeds:
   url: https://gist.githubusercontent.com/BBcan177/bf29d47ea04391cb3eb0/raw/
   feed_type: threat_intel
   update_interval: 3600
+  enabled: false
 - name: blocklist_de
   url: https://lists.blocklist.de/lists/all.txt
   feed_type: threat_intel

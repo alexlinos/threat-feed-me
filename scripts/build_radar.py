@@ -59,7 +59,7 @@ SOURCE_TO_VENDOR: dict[str, str] = {
     "stripe_ips": "Stripe",
 }
 
-RETIRED_TOMBSTONE_FEEDS: frozenset[str] = frozenset({"urlhaus_hostfile", "abuse_ch_threatfox"})
+RETIRED_TOMBSTONE_FEEDS: frozenset[str] = frozenset({"urlhaus_hostfile", "abuse_ch_threatfox", "bbcan177"})
 
 GRAVEYARD: list[dict[str, str]] = [
     {
@@ -109,6 +109,12 @@ GRAVEYARD: list[dict[str, str]] = [
         "kind": "ip",
         "status": "retired",
         "note": "Legacy keyless export retired upstream (410 Gone); replaced by threatfox_mirror.",
+    },
+    {
+        "name": "BBcan177 Malicious Threats (MS-1)",
+        "kind": "ip",
+        "status": "stale",
+        "note": "GitHub gist frozen upstream since December 2021; retired from default roster.",
     },
 ]
 
