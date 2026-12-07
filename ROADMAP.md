@@ -45,6 +45,17 @@ already decided, so whoever builds it starts from them.
   (client-side FIFO queue that runs the next feed when the active refresh
   completes, reloading once the queue drains), and add `.mini-btn:disabled`
   styling.
+- **Blast Radius Preview.** A *Preview impact* action on any disabled or
+  awaiting-review feed that fetches it in memory (without mutating the
+  corpus), simulates scoring + Ownership Guard + Never-Block +
+  `authoritative_domain_feeds` promotion, and shows projected tier deltas
+  (`High` / `Medium` / `Everything`), overlap with enabled feeds, and any
+  authoritative-curator direct-to-`High` warning before toggling it on.
+- **Silent-Zombie Detector (content-hash freshness).** Track a `sha256`
+  content hash and `last_content_change_at` per feed in SQLite and daily
+  `radar.json`. If a feed returns `200 OK` with byte-identical content for
+  14-30+ days (even when `Last-Modified` is missing, like GitHub gists),
+  badge it `stale` on the dashboard and flag it automatically in Feed Scout.
 
 **Decided constraints**
 
