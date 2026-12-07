@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 5
+catalog_version: 6
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -156,6 +156,10 @@ feeds:
   url: https://raw.githubusercontent.com/elliotwutingfeng/ThreatFox-IOC-IPs/refs/heads/main/ips.txt
   feed_type: malware
   update_interval: 3600
+- name: tweetfeed_ips
+  url: https://api.tweetfeed.live/v1/blocklist/ips.txt
+  feed_type: malware
+  update_interval: 1800
 - name: abuseipdb_s100_3d
   url: https://raw.githubusercontent.com/borestad/blocklist-abuseipdb/main/abuseipdb-s100-3d.ipv4
   feed_type: threat_intel
@@ -167,6 +171,11 @@ feeds:
   enabled: false
 - name: trapline_ioc
   url: https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt
+  feed_type: threat_intel
+  update_interval: 3600
+  enabled: false
+- name: netapi_nightwatch
+  url: https://netapi.com/api2/netapi-compromised-ips.txt
   feed_type: threat_intel
   update_interval: 3600
   enabled: false

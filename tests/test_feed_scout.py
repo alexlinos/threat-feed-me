@@ -60,6 +60,12 @@ def test_is_known_or_rejected():
     assert feed_scout.is_known_or_rejected(
         "https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt", known, rejected
     )
+    assert feed_scout.is_known_or_rejected(
+        "https://api.tweetfeed.live/v1/blocklist/ips.txt", known, rejected
+    )
+    assert feed_scout.is_known_or_rejected(
+        "https://netapi.com/api2/netapi-compromised-ips.txt", known, rejected
+    )
     assert not feed_scout.is_known_or_rejected(
         "https://example.org/brand-new-feed.txt", known, rejected
     )

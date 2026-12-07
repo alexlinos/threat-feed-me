@@ -321,6 +321,15 @@ feeds:
     feed_type: "malware"
     update_interval: 3600
 
+  # --- TweetFeed malicious IPs (researcher-curated malware/C2, CC0 1.0) --
+  # 30-day rolling window of malware/C2 IPs posted by security researchers
+  # on X, regenerated every 15 minutes (poll at most every 15 min).
+  # Source: https://tweetfeed.live/malicious-ips/ (CC0 1.0 public domain).
+  - name: tweetfeed_ips
+    url: https://api.tweetfeed.live/v1/blocklist/ips.txt
+    feed_type: "malware"
+    update_interval: 1800
+
   # --- AbuseIPDB 100%-confidence, 3-day window (borestad keyless mirror) --
   # AbuseIPDB's own API is key-gated with small free quotas; this mirror
   # republishes the top-reported IPs (README: "with permission", with
@@ -351,6 +360,16 @@ feeds:
   # (https://github.com/Zikmadol/trapline-ioc), CC BY 4.0.
   - name: trapline_ioc
     url: https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt
+    feed_type: "threat_intel"
+    update_interval: 3600
+    enabled: false
+
+  # --- NetAPI Nightwatch Compromised IPs (opt-in, CC BY 4.0) -------------
+  # First-party honeypot network tracking attacking IPs over a rolling
+  # 48-hour window, rebuilt hourly. Attribution: NetAPI Nightwatch
+  # (https://netapi.com/compromised-ips/), CC BY 4.0.
+  - name: netapi_nightwatch
+    url: https://netapi.com/api2/netapi-compromised-ips.txt
     feed_type: "threat_intel"
     update_interval: 3600
     enabled: false

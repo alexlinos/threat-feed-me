@@ -120,7 +120,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0).
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0).
   - *A sample:* the custom honeypot list.
 
   Feeds that need credentials have a **Set key** button. It asks for each
@@ -338,11 +338,12 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 │  ├── Emerging Threats (compromised + block IPs)            │
 │  ├── Blocklist.de, CINS Army, GreenSnow, BBcan177          │
 │  ├── DataPlane, BruteForceBlocker, Turris, BinaryDefense   │
-│  ├── abuse.ch ThreatFox mirror (botnet C2 IOCs)            │
+│  ├── ThreatFox mirror & TweetFeed (malware C2)             │
 │  ├── AbuseIPDB top-reported (community abuse reports)      │
 │  ├── Domains: OpenPhish, PhishingArmy, HaGeZi,             │
 │  │            Phishunt, DRB-Ra C2, CyberHost               │
-│  ├── Optional: OTX, HoneyDB, CERT.PL, ThreatView, Trapline │
+│  ├── Optional: OTX, HoneyDB, CERT.PL, ThreatView,          │
+│  │             Trapline IOC, NetAPI Nightwatch             │
 │  └── Custom Feeds (user-defined, e.g. local honeypot)      │
 ├─────────────────────────────────────────────────────────────┤
 │  Processing Engine                                          │
@@ -1057,6 +1058,17 @@ CC BY-SA 4.0.** The list is polled at runtime from
 bundled into the image, the repository, or the test fixtures, so nothing
 licensed is redistributed here. Attribution applies to any redistribution
 of the list itself or of a compilation derived from it.
+
+- **[NetAPI Nightwatch](https://netapi.com/compromised-ips/)** (opt-in):
+  licensed under **CC BY 4.0**; polled at runtime from
+  `https://netapi.com/api2/netapi-compromised-ips.txt` (no copy bundled).
+- **[Trapline IOC feed](https://github.com/Zikmadol/trapline-ioc)** (opt-in):
+  licensed under **CC BY 4.0**; polled at runtime from
+  `https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt`
+  (no copy bundled).
+- **[TweetFeed](https://tweetfeed.live/malicious-ips/)** (default): released
+  under **CC0 1.0** public domain; polled at runtime from
+  `https://api.tweetfeed.live/v1/blocklist/ips.txt`.
 
 ## Geo attribution
 
