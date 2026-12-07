@@ -40,6 +40,11 @@ already decided, so whoever builds it starts from them.
 - **Optional AI Abuse list.** Evaluate curated AI-infrastructure / LLMjacking
   feeds (such as Trapline's `feeds/ai-infra.txt` and peers) as a dedicated
   opt-in list.
+- **Queued per-feed refresh buttons.** Keep other rows' `Refresh` buttons
+  clickable while a feed is `Feeding`, flip clicked rows to `Queued`
+  (client-side FIFO queue that runs the next feed when the active refresh
+  completes, reloading once the queue drains), and add `.mini-btn:disabled`
+  styling.
 
 **Decided constraints**
 
