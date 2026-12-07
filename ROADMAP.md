@@ -3,6 +3,53 @@
 Direction, not promises. Each item names the design constraints that are
 already decided, so whoever builds it starts from them.
 
+## 2.8.0
+
+**Landed on `main`:**
+
+- **Manual catalog check button.** *Check now* button next to *Auto-add new
+  catalog feeds* under System (`POST /api/catalog/sync`) so an operator can
+  pull a new `feed_catalog.yaml` version on demand instead of waiting up to
+  24 hours for the scheduled poll.
+- **Catalog v6 & attribution updates.** Promoted `tweetfeed_ips` (default ON,
+  CC0 1.0) and added opt-in `trapline_ioc` and `netapi_nightwatch` (CC BY 4.0)
+  with full source attributions in `README.md`; retired `joewein_dom_bl` and
+  stopped Radar/Feed Scout from alerting on disabled 410 tombstones.
+
+**Planned:**
+
+- **Unified Feed Governance & Provenance Report.** On-the-fly report
+  (`/report/feeds` printable HTML with `@media print` for Save-as-PDF, plus
+  `/api/report/feeds?format=md|json` for Markdown and JSON) triggered from
+  the dashboard. Built 100% locally from `feed_telemetry(core.db)`, Ownership
+  Guard stats, and baked feed metadata:
+  1. *Executive Posture:* TFM version, catalog version, enabled vs opt-in
+     feeds, indicator counts by tier (`High` / `Medium` / `Everything`), and
+     Ownership Guard protected prefixes / suppressed friendly-fire count.
+  2. *Source & License Register:* publisher, source type (first-party
+     honeypot, national CERT, researcher IOCs, community aggregator), license,
+     commercial-use status, and copy-paste attribution text.
+  3. *Signal Quality & Overlap:* per-feed entry count, unique contribution %,
+     top overlapping feed, false-positive penalty factor, and fetch health /
+     freshness.
+  4. *Custom / Operator-Added Feeds:* separated from the shipped catalog for
+     audit clarity.
+- **Per-feed detail card / popover.** Clicking an info icon or feed name in
+  the Feeds table shows the same per-feed provenance, license, live overlap,
+  and FP penalty without cluttering the table.
+- **Optional AI Abuse list.** Evaluate curated AI-infrastructure / LLMjacking
+  feeds (such as Trapline's `feeds/ai-infra.txt` and peers) as a dedicated
+  opt-in list.
+
+**Decided constraints**
+
+- Keep descriptive feed metadata (publisher, source type, license,
+  attribution) in a dedicated baked module (`src/threatfeedme/feed_metadata.py`)
+  rather than adding extra keys to `feed_catalog.yaml`, so existing `2.7.x`
+  installs polling `feed_catalog.yaml` remain 100% backwards-compatible.
+- 100% local and instant at render time (no external network calls, no heavy
+  PDF library dependencies).
+
 ## Application lists (shipped in 2.7; what is left)
 
 **What shipped.** Allow-lists for SaaS and cloud ranges, one of MineMeld's
@@ -133,10 +180,6 @@ proposals, not yet agreed scope.
   as long as its whitelist entry stays, with no timer, so a feed that fixed
   its mistake months ago still pays for it. Decaying the penalty with the
   flag's age would let a feed earn its weight back.
-- **Manual catalog check button.** A *Check now* button next to *Auto-add new
-  catalog feeds* under System (`POST /api/catalog/sync`) so an operator can
-  pull a new `feed_catalog.yaml` version on demand instead of waiting up to
-  24 hours for the scheduled poll.
 
 ## Not planned
 
