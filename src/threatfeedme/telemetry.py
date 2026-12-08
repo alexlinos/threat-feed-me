@@ -27,6 +27,9 @@ NEW_WINDOW_HOURS = 24
 # A feed is stale once it has gone this multiple of its own update_interval
 # without a successful run (a permanently-304ing or silently-dead source).
 STALE_INTERVAL_MULTIPLE = 3
+# Silent-Zombie Detector: a feed whose parsed membership hash has not changed
+# for this many days is flagged stale even if polls succeed with HTTP 200/304.
+ZOMBIE_UNCHANGED_DAYS = 14
 # Overlap at or above this fraction of the smaller feed means the two are
 # substantially the same list — their agreement is not independent evidence.
 REDUNDANT_OVERLAP = 0.9
@@ -88,6 +91,13 @@ def _health(feed, stat, new_count: int) -> Dict[str, Any]:
         hours = int(age_s // 3600)
         return {"state": "stale", "level": "warn",
                 "detail": f"no successful run in {hours}h (interval {interval // 3600 or 1}h)"}
+    changed_at = _parse(getattr(stat, "last_content_change_at", None))
+    if changed_at is not None:
+        unchanged_s = (datetime.now(timezone.utc) - changed_at).total_seconds()
+        if unchanged_s > ZOMBIE_UNCHANGED_DAYS * 86400:
+            days = int(unchanged_s // 86400)
+            return {"state": "stale", "level": "warn",
+                    "detail": f"content unchanged for {days}d (may be frozen upstream)"}
     if new_count == 0:
         return {"state": "no new", "level": "warn",
                 "detail": f"nothing new in {NEW_WINDOW_HOURS}h — list may be static"}

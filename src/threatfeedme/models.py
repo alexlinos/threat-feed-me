@@ -369,3 +369,5 @@ class FeedStats(BaseModel):
     last_update: datetime
     status: str  # success, error, skipped
     error_message: Optional[str] = None
+    content_hash: Optional[str] = None
+    last_content_change_at: Optional[str] = None

@@ -2,6 +2,7 @@
 Feed Ingestion Engine - Fetch, normalize, and ingest threat feeds
 """
 import csv
+import hashlib
 import io
 import os
 import re
@@ -950,6 +951,11 @@ class FeedIngestor:
                 total_indicators=count,
                 status='success',
             )
+            if hasattr(self.db, "record_feed_content_hash"):
+                digest = hashlib.sha256(
+                    "\n".join(sorted(self.ingested_values[feed.name])).encode("utf-8")
+                ).hexdigest()
+                self.db.record_feed_content_hash(feed.name, digest)
 
             # Persist the response validators only now, after the ingest fully
             # succeeded: caching them any earlier would let the next refresh

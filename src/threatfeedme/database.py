@@ -525,7 +525,7 @@ class Database:
                     pass
 
             fs_cols = [r[1] for r in cursor.execute("PRAGMA table_info(feed_stats)").fetchall()]
-            for col in ('etag', 'last_modified'):
+            for col in ('etag', 'last_modified', 'content_hash', 'last_content_change_at'):
                 if fs_cols and col not in fs_cols:
                     try:
                         cursor.execute(f"ALTER TABLE feed_stats ADD COLUMN {col} TEXT")
@@ -2029,6 +2029,24 @@ class Database:
                 (etag, last_modified, feed_name),
             )
 
+    def record_feed_content_hash(self, feed_name: str, content_hash: str) -> bool:
+        """Update stored membership hash and bump last_content_change_at only on change."""
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT content_hash, last_content_change_at FROM feed_stats WHERE feed_name = ?",
+                (feed_name,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return False
+            if row["content_hash"] != content_hash or not row["last_content_change_at"]:
+                cur.execute(
+                    "UPDATE feed_stats SET content_hash = ?, last_content_change_at = ? WHERE feed_name = ?",
+                    (content_hash, _utcnow_iso(), feed_name),
+                )
+                return True
+            return False
+
     def get_feed_last_updates(self) -> Dict[str, str]:
         """Raw {feed_name: last_update} strings from feed_stats."""
         with self._cursor() as cur:
@@ -2045,6 +2063,8 @@ class Database:
                 last_update=row['last_update'],
                 status=row['status'],
                 error_message=row['error_message'],
+                content_hash=row['content_hash'] if 'content_hash' in row.keys() else None,
+                last_content_change_at=row['last_content_change_at'] if 'last_content_change_at' in row.keys() else None,
             ) for row in cur.fetchall()]
 
     # ==================== FEED SOURCE MANAGEMENT ====================
@@ -2106,7 +2126,8 @@ class Database:
         when a feed's URL changes so the new source isn't diffed against the
         old list."""
         cur.execute(
-            "UPDATE feed_stats SET etag = NULL, last_modified = NULL WHERE feed_name = ?",
+            "UPDATE feed_stats SET etag = NULL, last_modified = NULL, "
+            "content_hash = NULL, last_content_change_at = NULL WHERE feed_name = ?",
             (feed_name,),
         )
         cur.execute("DELETE FROM source_state WHERE source_name = ?", (feed_name,))
@@ -2336,7 +2357,8 @@ class Database:
                         (SHRINK_STREAK_KEY.format(name), SHRINK_ACCEPTED_KEY.format(name)))
             cur.execute("DELETE FROM feed_feedback WHERE feed_name = ?", (name,))
             cur.execute(
-                "UPDATE feed_stats SET etag = NULL, last_modified = NULL WHERE feed_name = ?",
+                "UPDATE feed_stats SET etag = NULL, last_modified = NULL, "
+                "content_hash = NULL, last_content_change_at = NULL WHERE feed_name = ?",
                 (name,),
             )
             cur.execute(

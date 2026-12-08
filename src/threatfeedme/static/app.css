@@ -176,6 +176,9 @@ input::placeholder { color:var(--dim); }
 .btn { padding:9px 15px; border:0; border-radius:10px; cursor:pointer; background:var(--accent-hi); color:#05180f; font-weight:650; transition:box-shadow .15s, filter .15s; display:inline-flex; align-items:center; justify-content:center; gap:6px; font:700 13.5px var(--sans); text-decoration:none; white-space:nowrap; }
 .btn:hover { box-shadow:0 0 0 3px var(--accent-glow); filter:brightness(1.06); color:#05180f; }
 .btn:disabled { opacity:.55; cursor:default; box-shadow:none; }
+.mini-btn:disabled:not(.refreshing) { opacity:.45; cursor:default; }
+.mini-btn:disabled:not(.refreshing):hover { background:transparent; }
+.mini-btn.queued { border-color:rgba(245,158,11,.55); color:#fcd34d; opacity:.9; cursor:default; }
 /* While a refresh runs, the button stays lit (not dimmed like a plain disabled
    button) and shows marching dots, so it's obvious work is happening. */
 .btn.refreshing, .mini-btn.refreshing { cursor:progress; }

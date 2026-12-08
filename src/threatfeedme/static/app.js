@@ -417,6 +417,7 @@ const FEEDING_HTML = 'Feeding<span class="feeding-dots" aria-hidden="true"><i></
 // refreshes every 15 min, and reloading on each one jumped every open
 // dashboard back to the top with its panels closed (review, 2026-09-28).
 let refreshActive = false, pollActive = false, runOwned = false;
+let refreshQueue = [];
 function rowRefreshButtons() { return document.querySelectorAll('.row-refresh'); }
 function setRunningUi(initiator) {
     const globalBtn = document.getElementById('refresh-all-btn');
@@ -431,16 +432,16 @@ function setRunningUi(initiator) {
         delete b.dataset.restore;
         b.innerHTML = FEEDING_HTML;
         b.classList.add('refreshing');
+        b.disabled = true;
     });
     if (globalBtn) globalBtn.disabled = true;
-    rowRefreshButtons().forEach(b => { b.disabled = true; });
     setBrandState('running');
 }
 function endRefreshUi() {
     refreshActive = false;
     const globalBtn = document.getElementById('refresh-all-btn');
     [globalBtn, ...rowRefreshButtons()].forEach(b => {
-        if (!b) return;
+        if (!b || b.classList.contains('queued')) return;
         if (b.dataset.label) { b.innerHTML = b.dataset.label; delete b.dataset.label; }
         b.classList.remove('refreshing');
         b.disabled = false;
@@ -459,8 +460,21 @@ function flashButton(btn, text) {
     }, 3000);
 }
 async function startRefresh(name, initiator) {
-    if (refreshActive) return;          // buttons are disabled; belt and braces
     const status = document.getElementById('refresh-status');
+    if (refreshActive) {
+        if (name && initiator && !refreshQueue.some(q => q.name === name)) {
+            if (!initiator.dataset.label) initiator.dataset.label = initiator.dataset.restore || initiator.innerHTML;
+            delete initiator.dataset.restore;
+            initiator.textContent = 'Queued';
+            initiator.classList.add('queued');
+            initiator.disabled = true;
+            initiator.title = 'Queued: will refresh when the current run finishes';
+            refreshQueue.push({name, btn: initiator});
+            runOwned = true;
+            if (status) status.textContent = 'Queued ' + name + ' (' + refreshQueue.length + ' waiting).';
+        }
+        return;
+    }
     setRunningUi(initiator && initiator.id !== 'refresh-all-btn' ? initiator : null);
     runOwned = true;     // the operator asked: show them the result when it lands
     const url = '/api/refresh' + (name ? '?feed=' + encodeURIComponent(name) : '');
@@ -606,9 +620,24 @@ async function pollRefresh() {
     if (runEl) runEl.hidden = true;
     if (reconnected && !j.last_finished) {
         // a restarted server has no record of the run it was in
+        refreshQueue = [];
         status.textContent = 'The server restarted. Reloading…';
         setBrandState('error');
         reloadWhenIdle(status, 4000);
+        return;
+    }
+    if (refreshQueue.length > 0) {
+        const next = refreshQueue.shift();
+        if (next && next.btn) {
+            next.btn.classList.remove('queued');
+            next.btn.disabled = false;
+            next.btn.title = '';
+            if (next.btn.dataset.label) {
+                next.btn.innerHTML = next.btn.dataset.label;
+                delete next.btn.dataset.label;
+            }
+        }
+        startRefresh(next.name, next.btn);
         return;
     }
     if (j.last_error) {
