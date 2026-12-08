@@ -21,8 +21,9 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
+import hashlib
 import ipaddress
 import json
 from pathlib import Path
@@ -641,26 +642,43 @@ def build_feeds_section(
     timeout: int = 25,
     max_workers: int = 6,
     out_ip_sets: dict[str, set[str]] | None = None,
+    previous_items: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Build Panel 2 (Public Threat Feed Truth Index) using aggregate metrics only."""
+    from threatfeedme.feed_metadata import get_feed_metadata
+
     catalog_feeds = _select_public_feeds(feed_catalog_path)
     today_date = time.strftime("%Y-%m-%d", time.gmtime())
+    prev_by_name = {
+        str(it["name"]): it
+        for it in (previous_items or [])
+        if isinstance(it, dict) and it.get("name")
+    }
 
     if skip_feeds:
         rows = []
         for f in catalog_feeds:
+            fname = str(f["name"])
+            meta = get_feed_metadata(fname)
+            prev = prev_by_name.get(fname) or {}
             rows.append({
-                "name": str(f["name"]),
+                "name": fname,
                 "kind": "domain" if f.get("indicator_kind") == "domain" else "ip",
                 "feed_type": str(f.get("feed_type") or "threat_intel"),
                 "default_enabled": bool(f.get("enabled", True)),
                 "include_ipv6": bool(f.get("include_ipv6", False)),
+                "publisher": meta["publisher"],
+                "license": meta["license"],
+                "source_type": meta["source_type"],
                 "status": "skipped",
                 "error": None,
                 "count": 0,
                 "fetch_ms": 0,
                 "last_modified": None,
                 "freshness_hours": None,
+                "content_hash": prev.get("content_hash"),
+                "last_content_change_date": prev.get("last_content_change_date"),
+                "unchanged_days": int(prev.get("unchanged_days") or 0),
                 "unique_count": 0,
                 "unique_pct": 0.0,
                 "shared_pct": 0.0,
@@ -709,6 +727,34 @@ def build_feeds_section(
     for f in catalog_feeds:
         name = str(f["name"])
         row = raw_rows[name]
+        meta = get_feed_metadata(name)
+        row["publisher"] = meta["publisher"]
+        row["license"] = meta["license"]
+        row["source_type"] = meta["source_type"]
+
+        prev = prev_by_name.get(name) or {}
+        if row["status"] == "ok":
+            vals = domain_sets[name] if row["kind"] == "domain" else ip_sets[name]
+            chash = hashlib.sha256("\n".join(sorted(vals)).encode("utf-8")).hexdigest()[:16]
+            if prev.get("content_hash") == chash and prev.get("last_content_change_date"):
+                last_change = str(prev["last_content_change_date"])
+                try:
+                    unchanged_days = max(
+                        0, (date.fromisoformat(today_date) - date.fromisoformat(last_change)).days
+                    )
+                except ValueError:
+                    unchanged_days = 0
+            else:
+                last_change = today_date
+                unchanged_days = 0
+            row["content_hash"] = chash
+            row["last_content_change_date"] = last_change
+            row["unchanged_days"] = unchanged_days
+        else:
+            row["content_hash"] = prev.get("content_hash")
+            row["last_content_change_date"] = prev.get("last_content_change_date")
+            row["unchanged_days"] = int(prev.get("unchanged_days") or 0)
+
         ov = dom_overlap.get(name) if row["kind"] == "domain" else ip_overlap.get(name)
         if ov:
             row.update(ov)
@@ -985,6 +1031,7 @@ def build_radar(
     """Build the complete radar.json payload and write it to out_path."""
     existing = _read_json(out_path)
     prev_feed_history = (existing.get("feeds") or {}).get("history") or []
+    prev_feed_items = (existing.get("feeds") or {}).get("items") or []
     prev_ff_history = (existing.get("friendly_fire") or {}).get("history") or []
 
     cloud = build_cloud_section(
@@ -1000,6 +1047,7 @@ def build_radar(
         skip_feeds=skip_feeds,
         timeout=feed_timeout,
         out_ip_sets=ip_sets,
+        previous_items=prev_feed_items,
     )
     service_cidrs = load_stack_service_cidrs(snapshots_dir, catalog_dir)
     feed_meta = {item["name"]: item for item in feeds.get("items") or []}

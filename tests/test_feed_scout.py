@@ -130,6 +130,7 @@ def test_find_stale_catalog_feeds():
             "items": [
                 {"name": "dead_feed", "default_enabled": True, "status": "error", "freshness_hours": 10},
                 {"name": "zombie_feed", "default_enabled": True, "status": "ok", "freshness_hours": 960},
+                {"name": "hash_zombie", "default_enabled": True, "status": "ok", "freshness_hours": None, "unchanged_days": 15},
                 {"name": "healthy_feed", "default_enabled": True, "status": "ok", "freshness_hours": 4},
                 {"name": "disabled_dead", "default_enabled": False, "status": "error", "freshness_hours": 10},
                 {"name": "disabled_stale", "default_enabled": False, "status": "ok", "freshness_hours": 2000},
@@ -140,6 +141,7 @@ def test_find_stale_catalog_feeds():
                     "per_feed_ok": {
                         "dead_feed": False,
                         "zombie_feed": True,
+                        "hash_zombie": True,
                         "healthy_feed": True,
                         "disabled_dead": False,
                         "disabled_stale": True,
@@ -151,7 +153,7 @@ def test_find_stale_catalog_feeds():
     }
     stale = feed_scout.find_stale_catalog_feeds(radar)
     names = {s["name"] for s in stale}
-    assert names == {"dead_feed", "zombie_feed"}
+    assert names == {"dead_feed", "zombie_feed", "hash_zombie"}
 
 
 def test_yaml_files_valid():

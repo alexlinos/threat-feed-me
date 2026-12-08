@@ -190,7 +190,7 @@
   <div class="wrap">
     <div class="hero">
       <div>
-        <a class="kicker" href="#delivery">New in 2.7: application allow-lists · firewall URL builder →</a>
+        <a class="kicker" href="#delivery">New in 2.8: feed governance reports · blast-radius preview · silent-zombie detection →</a>
         <h1>The open-source MineMeld replacement<span class="bang">.</span></h1>
         <p class="lede">Threat Feed Me pulls <b>22 free, keyless threat feeds</b> and removes the duplicates,
           like MineMeld did. Then it goes a step further: it notices when feeds are just <b>republishing each
@@ -264,8 +264,9 @@
           <div class="step-text"><span class="step-num">03 · FEEDS</span>
             <h3>See what every feed is worth</h3>
             <p>Per feed: entries, the share nobody else reports, how often it saw a threat first, what's new, health
-              and false-positive flags. Problems float to the top; overlap map, country heatmap and problem TLDs
-              sit underneath.</p></div>
+              and false-positive flags, plus <b>Blast Radius Preview</b> before you enable an opt-in feed,
+              per-feed license cards, content-hash zombie detection, and one-click printable <b>Feed Governance
+              Reports</b>. Problems float to the top; overlap map, country heatmap and problem TLDs sit underneath.</p></div>
           <div class="shot"><img src="assets/screens/feeds.png" width="1440" height="1000" loading="lazy" alt="The Feeds view"></div>
         </div>
         <div class="step">
@@ -330,7 +331,9 @@
         On first start it fetches the 22 feeds (16 IP feeds plus OpenPhish, Phishing Army,
         HaGeZi TIF, Phishunt, DRB-Ra C2, and CyberHost domain feeds), removes duplicates, sorts them into the three lists, and starts serving them,
         then refreshes each feed on its own schedule. Open the dashboard and the set-up guide takes it from
-        there. Opt-in sources: your own
+        there. Opt-in sources: <a href="https://github.com/Zikmadol/trapline-ioc" target="_blank" rel="noopener">Trapline IOC</a>
+        and <a href="https://netapi.com/compromised-ips/" target="_blank" rel="noopener">NetAPI Nightwatch</a>
+        first-party honeypots, your own
         <a href="https://www.crowdsec.net" target="_blank" rel="noopener">CrowdSec</a> detections and blocklists,
         <a href="https://honeydb.io" target="_blank" rel="noopener">HoneyDB</a> (including sensors <i>you</i>
         operate) and AlienVault OTX.
@@ -411,7 +414,11 @@
       <h2>Beyond the firewall</h2>
       <p class="sub">The same consensus lists, delivered to the rest of your stack.</p>
       <div class="cards">
-        <div class="card"><h3>Application allow-lists<span class="tag">New in 2.7</span></h3>
+        <div class="card"><h3>Feed governance report<span class="tag">New in 2.8</span></h3>
+          <p>On-the-fly printable HTML/PDF, Markdown, and JSON governance report covering every active feed's
+            publisher, license, required attributions, live overlap, false-positive history, and Ownership Guard
+            posture for audits and change reviews.</p></div>
+        <div class="card"><h3>Application allow-lists</h3>
           <p>Microsoft 365, AWS, Azure, Google, GitHub and Cloudflare lists from a built-in catalog, each linked to
             the vendor's own documentation and switched on one at a time, served exactly as the vendor publishes
             them and kept out of threat scoring. A URL builder gives you the exact URL for your firewall.</p></div>

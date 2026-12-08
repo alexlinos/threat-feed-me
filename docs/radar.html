@@ -1024,7 +1024,7 @@
       if (f.kind !== state.feedTab) return false;
       if (state.feedFilter === "default" && !f.default_enabled) return false;
       if (state.feedFilter === "optin" && f.default_enabled) return false;
-      if (q && f.name.toLowerCase().indexOf(q) === -1 && (f.feed_type || "").toLowerCase().indexOf(q) === -1) return false;
+      if (q && f.name.toLowerCase().indexOf(q) === -1 && (f.feed_type || "").toLowerCase().indexOf(q) === -1 && (f.license || "").toLowerCase().indexOf(q) === -1 && (f.publisher || "").toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
 
@@ -1043,7 +1043,14 @@
       var tdName = el("td");
       tdName.appendChild(el("div", "mono", f.name));
       tdName.firstChild.style.fontWeight = "650";
-      if (f.include_ipv6) tdName.appendChild(el("div", "neu", "IPv6 opt-in"));
+      var subParts = [];
+      if (f.license) subParts.push(f.license);
+      if (f.include_ipv6) subParts.push("IPv6 opt-in");
+      if (subParts.length) {
+        var subEl = el("div", "neu", subParts.join(" · "));
+        if (f.publisher) subEl.title = f.publisher + " (" + f.license + ")";
+        tdName.appendChild(subEl);
+      }
       tr.appendChild(tdName);
 
       tr.appendChild(el("td", "mono neu", f.feed_type || "-"));
@@ -1096,7 +1103,19 @@
       }
       tr.appendChild(tdOv);
 
-      tr.appendChild(el("td", "mono neu", fmtFreshness(f.freshness_hours)));
+      var tdFresh = el("td");
+      if ((f.unchanged_days || 0) >= 14) {
+        var zb = el("span", "badge b-alert", "stale (" + f.unchanged_days + "d)");
+        zb.title = "Parsed content hash unchanged for " + f.unchanged_days + " days";
+        tdFresh.appendChild(zb);
+      } else {
+        var fEl = el("span", "mono neu", fmtFreshness(f.freshness_hours));
+        if ((f.unchanged_days || 0) > 0 && f.freshness_hours == null) {
+          fEl.title = "Content unchanged for " + f.unchanged_days + "d (no Last-Modified header)";
+        }
+        tdFresh.appendChild(fEl);
+      }
+      tr.appendChild(tdFresh);
       tr.appendChild(el("td", "mono neu", f.fetch_ms ? f.fetch_ms + "ms" : "-"));
 
       var tdDots = el("td");

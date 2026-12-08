@@ -578,6 +578,8 @@ def find_stale_catalog_feeds(radar_doc: dict[str, Any]) -> list[dict[str, Any]]:
         elif fresh_h is not None and float(fresh_h) > 720.0:
             days = round(float(fresh_h) / 24.0)
             stale.append({"name": name, "reason": f"Last-Modified is {days} days old"})
+        elif (item.get("unchanged_days") or 0) >= 14:
+            stale.append({"name": name, "reason": f"content unchanged for {int(item['unchanged_days'])} days"})
     return stale
 
 
