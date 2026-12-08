@@ -299,6 +299,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     </div>
     <div class="toolbar">
         <button class="mini-btn" onclick="restoreDefaults()">Restore default feeds</button>
+        <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Feed report</a>
         <span class="grow"></span>
         <a class="mini-btn" href="#system">Schedule and retention</a>
     </div>
@@ -326,7 +327,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             {% for row in feed_rows if row.kind == g.kind %}
             <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}>
                 <td>
-                    <b>{{ row.name }}</b>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
+                    <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
                     <div class="muted">{{ row.feed_type }} · {{ row.source_kind }} · w={{ row.weight }}{% if row.every %} · every {{ row.every }}{% if row.next_min is not none %} · <span class="next-fetch">{% if row.next_min < 1 %}due now{% else %}next in ~{{ row.next_min }}m{% endif %}</span>{% endif %}{% endif %}</div>
                 </td>
@@ -831,6 +832,18 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <div class="actions">
             <button class="cancel" onclick="closeFpModal()">Close</button>
             <button class="btn" onclick="clearAllFp()">Clear all</button>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="feed-meta-json">{{ feed_meta_map|tojson }}</script>
+<div class="modal-overlay" id="feed-info-modal" role="dialog" aria-modal="true" aria-labelledby="feed-info-title">
+    <div class="modal">
+        <h3 id="feed-info-title">Feed provenance: <span id="feed-info-name"></span></h3>
+        <p class="muted" id="feed-info-summary"></p>
+        <dl class="sysinfo" id="feed-info-details"></dl>
+        <div class="actions">
+            <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
+            <button class="cancel" onclick="closeFeedInfoModal()">Close</button>
         </div>
     </div>
 </div>

@@ -529,6 +529,22 @@ def test_the_shipped_config_switches_off_the_retired_urlhaus_feed(db):
     assert db.get_feed_source("urlhaus_hostfile").enabled is False
 
 
+def test_the_shipped_config_switches_off_the_retired_bbcan177_feed(db):
+    """bbcan177 MS-1 gist froze in 2021. Keeping it listed with enabled=false
+    ensures existing installs auto-disable it on upgrade via sync_default_feeds."""
+    import pathlib
+    import yaml
+    shipped = yaml.safe_load((pathlib.Path(__file__).resolve().parent.parent
+                              / "config.yaml").read_text())
+    db.seed_feeds_from_config({"feeds": [{
+        "name": "bbcan177",
+        "url": "https://gist.githubusercontent.com/BBcan177/bf29d47ea04391cb3eb0/raw/",
+        "feed_type": "threat_intel"}]})
+    assert db.get_feed_source("bbcan177").enabled is True
+    db.sync_default_feeds(shipped)
+    assert db.get_feed_source("bbcan177").enabled is False
+
+
 def test_sync_respects_deletion_tombstones(db):
     """A default the operator deleted stays deleted across updates; only the
     explicit restore-defaults action (or re-adding) brings it back."""

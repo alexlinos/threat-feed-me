@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threat Feed Me - Feed Governance &amp; Provenance Report</title>
+<style>
+  :root {
+    --bg: #0f141b;
+    --card: #161d26;
+    --line: #273244;
+    --ink: #e6edf3;
+    --muted: #93a1b3;
+    --accent: #10b981;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 48px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .actions .spacer { flex: 1; }
+  .btn {
+    display: inline-block;
+    padding: 7px 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(16, 185, 129, 0.14);
+    color: #6ee7b7;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
+  h2 { margin: 28px 0 10px; font-size: 17px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .val { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .stat .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .notice {
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: var(--mono); font-size: 12px; }
+  a { color: #6ee7b7; }
+  .pill {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+  }
+  .pill-ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
+  .pill-warn { color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+  .pill-bad { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+  ul.attrs { margin: 8px 0 0; padding-left: 20px; }
+  ul.attrs li { margin-bottom: 6px; }
+
+  @media print {
+    body { background: #ffffff; color: #111827; padding: 0; font-size: 11.5px; }
+    .actions { display: none; }
+    .stat, .notice { background: #ffffff; border-color: #d1d5db; }
+    th, td { border-color: #d1d5db; padding: 5px 7px; }
+    h2 { border-color: #d1d5db; page-break-after: avoid; }
+    tr { page-break-inside: avoid; }
+    a { color: #111827; text-decoration: none; }
+    .pill { border-color: #9ca3af; color: #111827; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="actions">
+    <a class="btn" href="/#feeds">Back to Dashboard</a>
+    <span class="spacer"></span>
+    <a class="btn" href="/api/report/feeds?format=md">Download Markdown</a>
+    <a class="btn" href="/api/report/feeds?format=json">Download JSON</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+  </div>
+
+  {% set ex = report.executive %}
+  {% set tiers = ex.tiers %}
+  {% set og = ex.ownership_guard %}
+  {% set enabled_feeds = (report.catalog_feeds + report.custom_feeds) | selectattr('enabled') | list %}
+  {% set disabled_feeds = report.catalog_feeds | rejectattr('enabled') | list %}
+
+  <h1>Feed Governance &amp; Provenance Report</h1>
+  <div class="meta">
+    Generated {{ ex.generated_at }} | Threat Feed Me v{{ ex.version }} |
+    Catalog version: {{ ex.catalog_version or 'baked' }}
+  </div>
+
+  <div class="grid">
+    <div class="stat">
+      <div class="label">Active Feeds</div>
+      <div class="val">{{ ex.enabled_feeds }}</div>
+      <div class="sub">{{ ex.enabled_ip_feeds }} IP, {{ ex.enabled_domain_feeds }} domain ({{ ex.disabled_feeds }} opt-in/off, {{ ex.custom_feeds }} custom)</div>
+    </div>
+    <div class="stat">
+      <div class="label">IP Output Tiers</div>
+      <div class="val">{{ '{:,}'.format(tiers.ip_high) }} High</div>
+      <div class="sub">{{ '{:,}'.format(tiers.ip_medium) }} Medium | {{ '{:,}'.format(tiers.ip_total) }} Everything</div>
+    </div>
+    <div class="stat">
+      <div class="label">Domain Output Tiers</div>
+      <div class="val">{{ '{:,}'.format(tiers.domain_high) }} High</div>
+      <div class="sub">{{ '{:,}'.format(tiers.domain_medium) }} Medium | {{ '{:,}'.format(tiers.domain_total) }} Everything</div>
+    </div>
+    <div class="stat">
+      <div class="label">Ownership Guard</div>
+      <div class="val">{{ 'On' if og.enabled else 'Off' }}</div>
+      <div class="sub">{{ og.vendor_count }} cloud/SaaS vendors, {{ '{:,}'.format(og.prefix_count) }} protected prefixes</div>
+    </div>
+  </div>
+
+  {% if ex.non_commercial_enabled %}
+  <div class="notice">
+    <b>Non-commercial license notice:</b>
+    {{ ex.non_commercial_enabled | join(', ') }}
+    {% if ex.non_commercial_enabled | length == 1 %}is{% else %}are{% endif %}
+    enabled and carry non-commercial or no-redistribution terms. Suitable for internal firewall protection; review terms before redistributing downstream.
+  </div>
+  {% endif %}
+
+  <h2>1. Enabled Source &amp; License Register</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Feed</th>
+        <th>Kind</th>
+        <th>Publisher</th>
+        <th>Source Type</th>
+        <th>License</th>
+        <th>Commercial Use</th>
+        <th>Auth</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in enabled_feeds %}
+      <tr>
+        <td>
+          <code>{{ r.name }}</code>
+          {% if r.authoritative %}<span class="pill pill-warn">authoritative</span>{% endif %}
+        </td>
+        <td>{{ r.kind }}</td>
+        <td>
+          {% if r.homepage %}<a href="{{ r.homepage }}" target="_blank" rel="noopener">{{ r.publisher }}</a>{% else %}{{ r.publisher }}{% endif %}
+        </td>
+        <td>{{ r.source_type }}</td>
+        <td>{{ r.license }}</td>
+        <td>
+          {% if r.commercial_ok is sameas true %}Yes
+          {% elif r.commercial_ok is sameas false %}<span class="pill pill-warn">Non-commercial</span>
+          {% else %}Check terms{% endif %}
+        </td>
+        <td>{{ 'Key' if r.requires_auth else 'Keyless' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>2. Signal Quality &amp; Overlap (Live)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Feed</th>
+        <th class="num">Entries</th>
+        <th class="num">Unique</th>
+        <th>Top Overlap</th>
+        <th class="num">FP Count</th>
+        <th class="num">FP Factor</th>
+        <th>Health</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in enabled_feeds %}
+      <tr>
+        <td><code>{{ r.name }}</code></td>
+        <td class="num">{{ '{:,}'.format(r.indicators) }}</td>
+        <td class="num">{{ r.exclusive_pct }}% ({{ '{:,}'.format(r.exclusive) }})</td>
+        <td>{% if r.top_overlap %}{{ r.top_overlap.pct }}% in <code>{{ r.top_overlap.feed }}</code>{% else %}none{% endif %}</td>
+        <td class="num">{{ r.fp_count }}</td>
+        <td class="num">{{ '%.2f'|format(r.fp_penalty_factor) }}</td>
+        <td>
+          <span class="pill {% if r.health.level == 'ok' %}pill-ok{% elif r.health.level in ('warn', 'bad') %}pill-bad{% endif %}">{{ r.health.state }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>3. Required &amp; Recommended Attributions</h2>
+  {% if report.attributions %}
+  <ul class="attrs">
+    {% for a in report.attributions %}
+    <li><b>{{ a.feed }}</b> ({{ a.license }}): {{ a.attribution }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="meta">No enabled feeds currently require explicit attribution.</p>
+  {% endif %}
+
+  <h2>4. Custom / Operator-Added Feeds</h2>
+  {% if report.custom_feeds %}
+  <table>
+    <thead>
+      <tr>
+        <th>Feed</th>
+        <th>Kind</th>
+        <th>Enabled</th>
+        <th class="num">Entries</th>
+        <th>Health</th>
+        <th>Added By</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in report.custom_feeds %}
+      <tr>
+        <td><code>{{ r.name }}</code></td>
+        <td>{{ r.kind }}</td>
+        <td>{{ 'Yes' if r.enabled else 'No' }}</td>
+        <td class="num">{{ '{:,}'.format(r.indicators) }}</td>
+        <td>{{ r.health.state }}</td>
+        <td>{{ r.added_by }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="meta">No custom or operator-added feeds configured.</p>
+  {% endif %}
+
+  {% if disabled_feeds %}
+  <h2>5. Opt-In / Disabled Catalog Feeds</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Feed</th>
+        <th>Kind</th>
+        <th>Publisher</th>
+        <th>License</th>
+        <th>Auth Required</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in disabled_feeds %}
+      <tr>
+        <td><code>{{ r.name }}</code></td>
+        <td>{{ r.kind }}</td>
+        <td>{{ r.publisher }}</td>
+        <td>{{ r.license }}</td>
+        <td>{{ 'Yes' if r.requires_auth else 'No' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+</body>
+</html>

@@ -1,0 +1,145 @@
+"""Offline tests for feed_metadata, feed_report, and governance report endpoints."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import yaml
+import pytest
+
+from threatfeedme.database import Database
+from threatfeedme.feed_metadata import (
+    FEED_METADATA,
+    REQUIRED_METADATA_FIELDS,
+    get_feed_metadata,
+)
+from threatfeedme.feed_report import build_feed_report, render_feed_report_markdown
+from threatfeedme.models import FeedSource, FeedType
+
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.fixture
+def db(tmp_path: Path) -> Database:
+    return Database(str(tmp_path / "report-test.db"))
+
+
+def test_every_catalog_feed_has_complete_metadata():
+    catalog = yaml.safe_load((_ROOT / "feed_catalog.yaml").read_text(encoding="utf-8"))
+    names = [f["name"] for f in catalog["feeds"]]
+    missing = [n for n in names if n not in FEED_METADATA]
+    assert not missing, f"Missing feed_metadata entries: {missing}"
+
+    for name, meta in FEED_METADATA.items():
+        for field in REQUIRED_METADATA_FIELDS:
+            assert field in meta, f"{name} missing {field}"
+            if field != "attribution" and field != "commercial_ok":
+                assert isinstance(meta[field], str) and meta[field].strip(), (
+                    f"{name}.{field} must be non-empty"
+                )
+        assert meta["commercial_ok"] in (True, False, "terms")
+        for val in meta.values():
+            if isinstance(val, str):
+                assert "\u2014" not in val, f"Em dash found in {name}"
+
+
+def test_get_feed_metadata_custom_fallback():
+    meta = get_feed_metadata("my_internal_soc_list")
+    assert meta["publisher"] == "Operator / Custom"
+    assert meta["source_type"] == "custom"
+
+
+def test_build_feed_report_and_markdown_no_raw_indicator_leak(db: Database):
+    db.add_feed(FeedSource(
+        name="tweetfeed_ips",
+        url="https://api.tweetfeed.live/v1/blocklist/ips.txt",
+        feed_type=FeedType.MALWARE,
+        enabled=True,
+    ), added_by="seed")
+    db.add_feed(FeedSource(
+        name="dataplane_sshpwauth",
+        url="https://dataplane.org/sshpwauth.txt",
+        feed_type=FeedType.THREAT_INTEL,
+        enabled=True,
+    ), added_by="seed")
+    db.add_feed(FeedSource(
+        name="trapline_ioc",
+        url="https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt",
+        feed_type=FeedType.THREAT_INTEL,
+        enabled=True,
+    ), added_by="sync-catalog")
+    db.add_feed(FeedSource(
+        name="custom_soc_block",
+        url="https://soc.internal/block.txt",
+        feed_type=FeedType.CUSTOM,
+        enabled=True,
+    ), added_by="dashboard")
+
+    db.add_indicators_bulk([("203.0.113.10", {}), ("203.0.113.11", {})], source="tweetfeed_ips", kind="ip")
+    db.add_indicators_bulk([("203.0.113.10", {}), ("198.51.100.20", {})], source="dataplane_sshpwauth", kind="ip")
+    db.add_indicators_bulk([("198.51.100.30", {})], source="trapline_ioc", kind="ip")
+    db.add_indicators_bulk([("192.0.2.40", {})], source="custom_soc_block", kind="ip")
+
+    cfg = {"scoring": {"authoritative_domain_feeds": ["cert_pl"]}, "ownership_guard": {"enabled": True}}
+    report = build_feed_report(db, cfg)
+
+    ex = report["executive"]
+    assert ex["enabled_feeds"] == 4
+    assert ex["custom_feeds"] == 1
+    assert ex["non_commercial_enabled"] == ["dataplane_sshpwauth"]
+    assert len(report["catalog_feeds"]) == 3
+    assert len(report["custom_feeds"]) == 1
+    assert any(a["feed"] == "trapline_ioc" for a in report["attributions"])
+
+    md = render_feed_report_markdown(report)
+    assert "Feed Governance & Provenance Report" in md
+    assert "tweetfeed_ips" in md
+    assert "custom_soc_block" in md
+    assert "Trapline IOC feed" in md
+    assert "\u2014" not in md
+    for raw_ip in ("203.0.113.10", "203.0.113.11", "198.51.100.20", "198.51.100.30", "192.0.2.40"):
+        assert raw_ip not in md
+
+
+def test_report_endpoints_json_md_and_html(db: Database, monkeypatch):
+    from fastapi import HTTPException
+    from fastapi.templating import Jinja2Templates
+    from starlette.requests import Request
+    from threatfeedme import core
+    from threatfeedme.routers import system as sysmod
+
+    db.add_feed(FeedSource(
+        name="tweetfeed_ips",
+        url="https://api.tweetfeed.live/v1/blocklist/ips.txt",
+        feed_type=FeedType.MALWARE,
+        enabled=True,
+    ), added_by="seed")
+
+    monkeypatch.setitem(core.__dict__, "db", db)
+    monkeypatch.setitem(core.__dict__, "config", {"scoring": {}, "ownership_guard": {"enabled": True}})
+    monkeypatch.setitem(
+        core.__dict__,
+        "templates",
+        Jinja2Templates(directory=str(_ROOT / "src" / "threatfeedme" / "templates")),
+    )
+
+    data = sysmod.get_feed_report(format="json", _=True)
+    assert data["executive"]["enabled_feeds"] == 1
+
+    md_resp = sysmod.get_feed_report(format="md", _=True)
+    assert md_resp.status_code == 200
+    assert "text/markdown" in md_resp.media_type
+    assert b"tweetfeed_ips" in md_resp.body
+
+    with pytest.raises(HTTPException) as exc:
+        sysmod.get_feed_report(format="xml", _=True)
+    assert exc.value.status_code == 400
+
+    req = Request({"type": "http", "method": "GET", "path": "/report/feeds", "headers": []})
+    html_resp = sysmod.feed_report_page(req, _=True)
+    assert html_resp.status_code == 200
+    assert html_resp.headers["X-Frame-Options"] == "DENY"
+    body = html_resp.body.decode("utf-8")
+    assert "Feed Governance &amp; Provenance Report" in body
+    assert "tweetfeed_ips" in body
+    assert "fonts.googleapis.com" not in body
+    assert "\u2014" not in body

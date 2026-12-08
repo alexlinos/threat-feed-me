@@ -762,6 +762,45 @@ async function openFpModal(feed) {
     } catch (e) { list.textContent = 'Could not load false positives'; }
 }
 function closeFpModal() { closeModal('fp-modal'); fpModalFeed = null; }   // closeModal returns focus
+function openFeedInfo(name) {
+    const raw = document.getElementById('feed-meta-json');
+    let map = {};
+    try { map = raw ? JSON.parse(raw.textContent || '{}') : {}; } catch (e) { map = {}; }
+    const m = map[name] || {};
+    document.getElementById('feed-info-name').textContent = name;
+    document.getElementById('feed-info-summary').textContent = m.summary || 'No description available.';
+    const dl = document.getElementById('feed-info-details');
+    dl.textContent = '';
+    const comm = m.commercial_ok === true ? 'Allowed'
+        : m.commercial_ok === false ? 'Non-commercial / no redistribution'
+        : 'Check publisher terms';
+    const rows = [
+        ['Publisher', m.publisher || 'Unknown', m.homepage || ''],
+        ['Source type', m.source_type || 'unknown', ''],
+        ['License', m.license || 'Unknown', ''],
+        ['Commercial use', comm, ''],
+    ];
+    if (m.attribution) rows.push(['Attribution', m.attribution, '']);
+    rows.forEach(([label, val, href]) => {
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        if (href) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = val;
+            dd.appendChild(a);
+        } else {
+            dd.textContent = val;
+        }
+        dl.appendChild(dt);
+        dl.appendChild(dd);
+    });
+    openModal('feed-info-modal');
+}
+function closeFeedInfoModal() { closeModal('feed-info-modal'); }
 async function clearOneFp(ip) {
     if (!fpModalFeed) return;
     const r = await apiFetch('/api/feeds/' + encodeURIComponent(fpModalFeed) +
