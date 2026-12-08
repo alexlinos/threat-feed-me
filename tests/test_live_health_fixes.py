@@ -124,3 +124,16 @@ def test_refresh_status_returns_lightweight_health_and_ui_sync(db: Database, mon
     assert 'id="header-health-pill"' in html
     assert "updateHeaderHealthPill" in js
     assert "initialLastFinished" in js
+
+
+def test_scorer_differs_skips_sub_0_005_recency_drift_but_writes_votes_and_tiers():
+    from threatfeedme.scorer import _differs
+
+    # 15-min recency drift (~0.0005) does not trigger a DB rewrite
+    assert _differs((0.7500, "medium", 1.5, "1.2.3.4"), (0.7505, "medium", 1.5)) is False
+    # Larger score move (> 0.005) triggers write
+    assert _differs((0.7440, "medium", 1.5, "1.2.3.4"), (0.7505, "medium", 1.5)) is True
+    # Tiny effective_votes change still writes immediately (votes_eps=1e-6)
+    assert _differs((0.7500, "medium", 1.501, "1.2.3.4"), (0.7500, "medium", 1.5)) is True
+    # Any tier change always writes
+    assert _differs((0.7500, "high", 1.5, "1.2.3.4"), (0.7500, "medium", 1.5)) is True
