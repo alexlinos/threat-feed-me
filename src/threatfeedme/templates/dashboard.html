@@ -365,6 +365,10 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                         aria-label="Set API key for {{ row.name }}"
                         onclick='setApiKey({{ row.name|tojson }}, {{ row.auth_env|tojson }}, {{ row.taxii|tojson }})'>{% if row.key_configured %}Key ✓{% else %}Set key{% endif %}</button>
                     {% endif %}
+                    {% if row.pending or not row.enabled %}
+                    <button type="button" class="mini-btn" aria-label="Preview impact of {{ row.name }}"
+                        onclick='previewFeedImpact({{ row.name|tojson }}, this)'>Preview</button>
+                    {% endif %}
                     {% if row.pending %}
                     {# Catalog review queue (auto_add OFF): Add goes live,
                        Dismiss tombstones (stays gone through catalog
@@ -844,6 +848,17 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <div class="actions">
             <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
             <button class="cancel" onclick="closeFeedInfoModal()">Close</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="feed-preview-modal" role="dialog" aria-modal="true" aria-labelledby="feed-preview-title">
+    <div class="modal">
+        <h3 id="feed-preview-title">Blast radius preview: <span id="feed-preview-name"></span></h3>
+        <p class="muted" id="feed-preview-status">Simulating tier impact without modifying your corpus...</p>
+        <div id="feed-preview-warnings"></div>
+        <dl class="sysinfo" id="feed-preview-details"></dl>
+        <div class="actions">
+            <button class="cancel" onclick="closeFeedPreviewModal()">Close</button>
         </div>
     </div>
 </div>

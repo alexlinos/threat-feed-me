@@ -830,6 +830,64 @@ function openFeedInfo(name) {
     openModal('feed-info-modal');
 }
 function closeFeedInfoModal() { closeModal('feed-info-modal'); }
+async function previewFeedImpact(name, btn) {
+    document.getElementById('feed-preview-name').textContent = name;
+    const statusEl = document.getElementById('feed-preview-status');
+    const warnEl = document.getElementById('feed-preview-warnings');
+    const dl = document.getElementById('feed-preview-details');
+    statusEl.textContent = 'Fetching feed in memory and simulating scoring...';
+    warnEl.textContent = '';
+    dl.textContent = '';
+    const origText = btn ? btn.textContent : 'Preview';
+    if (btn) { btn.disabled = true; btn.textContent = 'Previewing...'; }
+    openModal('feed-preview-modal');
+    try {
+        const r = await apiFetch('/api/feeds/' + encodeURIComponent(name) + '/preview', {method: 'POST'});
+        const j = r ? await r.json().catch(() => ({})) : {};
+        if (!r || !r.ok) {
+            statusEl.textContent = 'Preview failed: ' + (detailText(j.detail) || (r ? r.status : 'server not answering'));
+            return;
+        }
+        statusEl.textContent = 'Read-only simulation complete (no database changes made).';
+        (j.warnings || []).forEach(w => {
+            const p = document.createElement('p');
+            p.className = 'hint warn-text';
+            p.textContent = w;
+            warnEl.appendChild(p);
+        });
+        const fmtDelta = d => (d > 0 ? '+' + Number(d).toLocaleString() : String(d));
+        const t = j.tiers || {};
+        const cur = t.current || {};
+        const del = t.delta || {};
+        const proj = t.projected || {};
+        const ov = (j.top_overlaps || []).map(o => o.pct + '% in ' + o.feed).join(', ') || 'none';
+        const rows = [
+            ['Parsed / Eligible', Number(j.parsed_count).toLocaleString() + ' / ' + Number(j.eligible_count).toLocaleString()],
+            ['Net-new (' + j.kind + ')', '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
+            ['High tier', Number(proj.high).toLocaleString() + ' (' + fmtDelta(del.high) + ' from ' + Number(cur.high).toLocaleString() + ')'],
+            ['Medium tier', Number(proj.medium).toLocaleString() + ' (' + fmtDelta(del.medium) + ' from ' + Number(cur.medium).toLocaleString() + ')'],
+            ['Everything tier', Number(proj.everything).toLocaleString() + ' (' + fmtDelta(del.everything) + ' from ' + Number(cur.everything).toLocaleString() + ')'],
+            ['Top overlaps', ov],
+            ['Suppressed', Number(j.ownership_guard_hits).toLocaleString() + ' Ownership Guard, ' + Number(j.never_block_hits).toLocaleString() + ' Never-Block, ' + Number(j.safety_excluded).toLocaleString() + ' Safety'],
+        ];
+        if (j.authoritative) {
+            rows.push(['Shared-platform guard', Number(j.shared_platform_guarded).toLocaleString() + ' held from force-High']);
+        }
+        rows.forEach(([label, val]) => {
+            const dt = document.createElement('dt');
+            dt.textContent = label;
+            const dd = document.createElement('dd');
+            dd.textContent = val;
+            dl.appendChild(dt);
+            dl.appendChild(dd);
+        });
+    } catch (e) {
+        statusEl.textContent = 'Preview failed: server not answering';
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+    }
+}
+function closeFeedPreviewModal() { closeModal('feed-preview-modal'); }
 async function clearOneFp(ip) {
     if (!fpModalFeed) return;
     const r = await apiFetch('/api/feeds/' + encodeURIComponent(fpModalFeed) +

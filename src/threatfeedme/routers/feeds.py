@@ -447,6 +447,34 @@ def clear_feed_false_positives(name: str, ip: Optional[str] = None,
     return {"success": True, "cleared": cleared, "feed": name}
 
 
+@router.post("/api/feeds/{name}/preview")
+def preview_feed(name: str, _=Depends(require_auth), _csrf=Depends(csrf_check)):
+    """Read-only Blast Radius Preview for a disabled or awaiting-review feed."""
+    from threatfeedme.feed_ingestor import _redact
+    from threatfeedme.feed_preview import preview_feed_impact
+
+    feed = core.db.get_feed_source(name)
+    if feed is None:
+        raise HTTPException(status_code=404, detail="Feed not found")
+    if feed.requires_auth and feed.auth_env:
+        missing = [
+            v.strip() for v in feed.auth_env.split(",")
+            if v.strip() and not os.environ.get(v.strip())
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Missing required API key environment variable(s): {', '.join(missing)}",
+            )
+    try:
+        return preview_feed_impact(core.db, core.config, feed)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Preview fetch failed: {_redact(str(exc)) or type(exc).__name__}",
+        )
+
+
 @router.get("/api/feeds/{name}/api-key")
 def api_key_status(name: str, _=Depends(require_auth)):
     """Whether the feed's API key is configured. Never returns the key."""
