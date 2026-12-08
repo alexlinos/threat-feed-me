@@ -506,7 +506,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
     never = [r for r in enabled_tele if r["health"]["state"] == "never run"]
     problem_rows = [r for r in enabled_tele if r["health"]["state"] in ("error", "stale")]
     pending_rows = []
-    if last_fin:
+    if last_fin and not _refresh_state.get("running"):
         problem_rows += never
     else:
         pending_rows = never
@@ -798,6 +798,13 @@ def catalog_pending_add(name: str, _=Depends(require_auth), _csrf=Depends(csrf_c
     if feed is None or name not in core.db.catalog_pending_names():
         raise HTTPException(status_code=404, detail="No pending catalog entry with that name")
     core.db.catalog_add_pending(name)
+    updated = core.db.get_feed_source(name)
+    if updated is not None and updated.enabled:
+        try:
+            from threatfeedme import scheduler
+            scheduler.start_refresh_async([name])
+        except Exception:
+            pass
     return {"success": True, "name": name}
 
 

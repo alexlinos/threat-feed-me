@@ -63,7 +63,7 @@ def _parse(ts) -> Optional[datetime]:
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
-def _health(feed, stat, new_count: int) -> Dict[str, Any]:
+def _health(feed, stat, new_count: int, *, refreshing: bool = False) -> Dict[str, Any]:
     """Classify a feed's operational state.
 
     The failure that actually bites is not a feed ballooning — it is a feed
@@ -99,6 +99,8 @@ def _health(feed, stat, new_count: int) -> Dict[str, Any]:
             return {"state": "stale", "level": "warn",
                     "detail": f"content unchanged for {days}d (may be frozen upstream)"}
     if new_count == 0:
+        if refreshing and (stat.total_indicators or 0) > 0:
+            return {"state": "ok", "level": "good", "detail": "fetched; updating telemetry"}
         return {"state": "no new", "level": "warn",
                 "detail": f"nothing new in {NEW_WINDOW_HOURS}h — list may be static"}
     return {"state": "ok", "level": "good", "detail": "fetching and contributing"}
@@ -164,10 +166,14 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
     feeds = {f.name: f for f in db.get_feed_sources()}
     stats = {s.feed_name: s for s in db.get_feed_stats()}
     reported, exclusive, firsts, new, overlap = _aggregates(db)
+    is_refreshing = refresh_running()
 
     rows = []
     for name, feed in feeds.items():
+        stat = stats.get(name)
         total = reported.get(name, 0)
+        if is_refreshing and total == 0 and stat is not None and stat.status == "success" and (stat.total_indicators or 0) > 0:
+            total = stat.total_indicators
         excl = exclusive.get(name, 0)
         rows.append({
             "name": name,
@@ -183,7 +189,7 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
             "exclusive_pct": round(excl / total * 100) if total else 0,
             "first_reports": firsts.get(name, 0),
             "new": new.get(name, 0),
-            "health": _health(feed, stats.get(name), new.get(name, 0)),
+            "health": _health(feed, stat, new.get(name, 0), refreshing=is_refreshing),
         })
     rows.sort(key=lambda r: (-r["exclusive"], -r["indicators"], r["name"]))
 

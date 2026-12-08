@@ -20,7 +20,7 @@
     <a class="notice" href="/#feeds" onclick="showPendingFeeds()"
        title="{{ catalog.pending|join(', ') }}: added to the feed catalog and waiting for you to Add or Dismiss them under Feeds">{{ catalog.pending|length }} new feed{{ 's' if catalog.pending|length != 1 }} available</a>
     {% endif %}
-    <a class="health{% if pulse.first_problem %} warn{% elif pulse.pending_count %} pending{% endif %}" href="/#feeds"
+    <a id="header-health-pill" class="health{% if pulse.first_problem %} warn{% elif pulse.pending_count %} pending{% endif %}" href="/#feeds"
        title="{% if pulse.first_problem %}problem: {{ pulse.first_problem }}{% if pulse.problem_count > 1 %} +{{ pulse.problem_count - 1 }} more{% endif %}{% elif pulse.pending_count %}{{ pulse.pending_count }} awaiting first fetch{% else %}all feeds reporting{% endif %}">
         <i aria-hidden="true"></i>{{ pulse.feeds_healthy }} of {{ pulse.feeds_total }} enabled feeds healthy{% if pulse.first_problem %}<span class="health-name">: {{ pulse.first_problem }}{% if pulse.problem_count > 1 %} +{{ pulse.problem_count - 1 }}{% endif %}</span>{% endif %}
     </a>

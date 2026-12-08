@@ -970,10 +970,38 @@ async function confirmWlModal() {
 // showed "first fetch pending" for a full day on a tab opened during
 // container startup). Poll the cheap status endpoint and rewrite just this
 // card; the heavier cards refresh on natural page loads.
-function updateRefreshPulse() {
+let initialLastFinished = null;
+function updateHeaderHealthPill(h) {
+    const pill = document.getElementById('header-health-pill');
+    if (!pill || !h) return;
+    const failing = Array.isArray(h.failing) ? h.failing : [];
+    const pending = Array.isArray(h.pending) ? h.pending : [];
+    pill.classList.toggle('warn', failing.length > 0);
+    pill.classList.toggle('pending', failing.length === 0 && pending.length > 0);
+    if (failing.length > 0) {
+        pill.title = 'problem: ' + failing[0] + (failing.length > 1 ? ' +' + (failing.length - 1) + ' more' : '');
+    } else if (pending.length > 0) {
+        pill.title = pending.length + ' awaiting first fetch';
+    } else {
+        pill.title = 'all feeds reporting';
+    }
+    pill.textContent = '';
+    const dot = document.createElement('i');
+    dot.setAttribute('aria-hidden', 'true');
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode(h.healthy + ' of ' + h.total + ' enabled feeds healthy'));
+    if (failing.length > 0) {
+        const span = document.createElement('span');
+        span.className = 'health-name';
+        span.textContent = ': ' + failing[0] + (failing.length > 1 ? ' +' + (failing.length - 1) : '');
+        pill.appendChild(span);
+    }
+}
+function updateRefreshPulse(fromVisibility) {
     const card = document.getElementById('pulse-refresh');
     if (!card) return;
     fetch('/api/refresh/status').then(r => r.json()).then(j => {
+        if (j.health) updateHeaderHealthPill(j.health);
         const n = document.getElementById('pulse-refresh-n');
         const sub = document.getElementById('pulse-refresh-sub');
         // Plain words while a run is going: this is one line of inline text,
@@ -990,6 +1018,12 @@ function updateRefreshPulse() {
         // Idle: mascot reflects whether any enabled feed is failing right now.
         setBrandState((j.last_error || brandFailing(j, failedFeeds(j.last_result))) ? 'error' : '');
         if (!j.last_finished) return;  // still pre-first-fetch: leave as rendered
+        if (initialLastFinished === null) {
+            initialLastFinished = j.last_finished;
+        } else if (fromVisibility && j.last_finished !== initialLastFinished && !pageHasUnsavedWork()) {
+            reloadPage();
+            return;
+        }
         const ageMin = Math.max(0, Math.floor((Date.now() - Date.parse(j.last_finished)) / 60000));
         n.innerHTML = ageMin + 'm<small> ago</small>';
         // "next" is the soonest feed due (each runs on its own clock).
@@ -1014,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRefreshPulse();
     setInterval(updateRefreshPulse, 30000);
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) updateRefreshPulse();
+        if (!document.hidden) updateRefreshPulse(true);
     });
 });
 

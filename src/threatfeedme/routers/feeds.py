@@ -347,6 +347,11 @@ def restore_default_feeds(_=Depends(require_auth), _csrf=Depends(csrf_check)):
 def toggle_feed(name: str, enabled: bool, _=Depends(require_auth), _csrf=Depends(csrf_check)):
     """Enable or disable a feed without deleting it."""
     if core.db.set_feed_enabled(name, enabled):
+        if enabled and name not in core.db.get_feed_last_updates():
+            try:
+                start_refresh_async([name])
+            except Exception:
+                pass
         return {"success": True, "name": name, "enabled": enabled}
     raise HTTPException(status_code=404, detail="Feed not found")
 
@@ -596,6 +601,17 @@ def refresh_status(_=Depends(require_auth)):
     try:
         nxt = pipeline.next_due(core.db, _refresh_interval_minutes() * 60)
         failing = pipeline.failing_feeds(core.db)
+        enabled_names = [f.name for f in core.db.get_feed_sources(enabled_only=True)]
+        stats_by = {s.feed_name: s for s in core.db.get_feed_stats()}
+        pending = sorted(n for n in enabled_names if n not in stats_by)
+        err_list = failing if failing is not None else []
+        healthy = max(0, len(enabled_names) - len(err_list) - len(pending))
+        health = {
+            "total": len(enabled_names),
+            "healthy": healthy,
+            "failing": err_list,
+            "pending": pending,
+        }
     except Exception:
-        nxt, failing = None, None
-    return {**_refresh_state, "next": nxt, "failing": failing}
+        nxt, failing, health = None, None, None
+    return {**_refresh_state, "next": nxt, "failing": failing, "health": health}

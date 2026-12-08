@@ -292,6 +292,7 @@ def test_settings_api_toggle_and_endpoints(db, monkeypatch):
     # dict directly so teardown deletes, not restores.
     monkeypatch.setitem(core.__dict__, "db", db)
     monkeypatch.setitem(core.__dict__, "config", CONFIG)
+    monkeypatch.setattr(scheduler, "start_refresh_async", lambda only=None: True)
 
     payload = sysmod.get_settings(_=True)
     assert payload["catalog_auto_add"] is True
@@ -473,6 +474,7 @@ def test_catalog_sync_now_endpoint(db, monkeypatch):
 
     monkeypatch.setitem(core.__dict__, "db", db)
     monkeypatch.setitem(core.__dict__, "config", CONFIG)
+    monkeypatch.setattr(scheduler, "start_refresh_async", lambda only=None: True)
     db.set_setting(catalog_sync.CATALOG_AUTO_ADD_KEY, "0")
 
     monkeypatch.setattr(catalog_sync, "http_get_text", fetcher(catalog_text(1, [ALPHA])))
