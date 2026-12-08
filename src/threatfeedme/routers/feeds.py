@@ -349,7 +349,8 @@ def toggle_feed(name: str, enabled: bool, _=Depends(require_auth), _csrf=Depends
     if core.db.set_feed_enabled(name, enabled):
         if enabled and name not in core.db.get_feed_last_updates():
             try:
-                start_refresh_async([name])
+                if not start_refresh_async([name]):
+                    logger.info("Immediate fetch for newly enabled feed '%s' deferred (refresh already running)", name)
             except Exception:
                 pass
         return {"success": True, "name": name, "enabled": enabled}

@@ -1048,7 +1048,7 @@
       if (f.include_ipv6) subParts.push("IPv6 opt-in");
       if (subParts.length) {
         var subEl = el("div", "neu", subParts.join(" · "));
-        if (f.publisher) subEl.title = f.publisher + " (" + f.license + ")";
+        if (f.publisher) subEl.title = f.license ? (f.publisher + " (" + f.license + ")") : f.publisher;
         tdName.appendChild(subEl);
       }
       tr.appendChild(tdName);

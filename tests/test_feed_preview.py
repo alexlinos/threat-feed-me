@@ -186,3 +186,39 @@ def test_preview_endpoint_statuses(db: Database, monkeypatch):
     with pytest.raises(HTTPException) as exc_502:
         feeds_mod.preview_feed("trapline_ioc", _=True, _csrf=True)
     assert exc_502.value.status_code == 502
+
+
+def test_preview_cidr_feed_matches_existing_network_address(db: Database):
+    from threatfeedme.feed_preview import _NoCacheDB
+
+    stub = _NoCacheDB()
+    assert stub.get_feed_http_cache("x") == (None, None)
+    assert stub.set_feed_http_cache("x", "etag", "lm") is None
+
+    db.add_feed(FeedSource(
+        name="spamhaus_drop",
+        url="https://www.spamhaus.org/drop/drop.txt",
+        feed_type=FeedType.SPAM,
+        enabled=True,
+    ))
+    candidate = FeedSource(
+        name="cidr_candidate",
+        url="https://example.org/cidr.txt",
+        feed_type=FeedType.THREAT_INTEL,
+        enabled=False,
+    )
+    db.add_feed(candidate)
+
+    # DB stores canonical bare network address in indicators.ip for CIDR rows
+    db.add_indicators_bulk([("45.86.202.0", {"cidr": "45.86.202.0/24"})], source="spamhaus_drop", kind="ip")
+
+    res = preview_feed_impact(
+        db,
+        {"ownership_guard": {"enabled": False}},
+        candidate,
+        fetch_fn=lambda _f: [{"ip": "45.86.202.0", "cidr": "45.86.202.0/24"}],
+    )
+    assert res["already_present"] == 1
+    assert res["net_new"] == 0
+    assert res["top_overlaps"][0]["feed"] == "spamhaus_drop"
+    assert res["top_overlaps"][0]["pct"] == 100.0

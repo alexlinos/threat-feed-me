@@ -23,6 +23,9 @@ class _NoCacheDB:
     def get_feed_http_cache(self, _feed_name: str):
         return None, None
 
+    def set_feed_http_cache(self, _feed_name: str, _etag=None, _last_modified=None) -> None:
+        return None
+
 
 def preview_feed_impact(
     db,
@@ -44,12 +47,15 @@ def preview_feed_impact(
         ing._fetch_url = lambda f, _t=timeout: orig_fetch_url(f, timeout=_t)
         raw_items = ing.fetch_feed(feed) or []
 
-    parsed_vals: set[str] = set()
+    parsed_map: Dict[str, str] = {}
     for item in raw_items:
         if isinstance(item, dict):
-            val = (item.get("cidr") or item.get("ip") or "").strip()
-            if val:
-                parsed_vals.add(val)
+            db_key = (item.get("ip") or "").strip()
+            check_val = (item.get("cidr") or item.get("ip") or "").strip()
+            if db_key:
+                # Prefer CIDR notation for SafetyFilter / OwnershipGuard checks when present.
+                if db_key not in parsed_map or (item.get("cidr") and "/" in str(item.get("cidr"))):
+                    parsed_map[db_key] = check_val
 
     safety = SafetyFilter.from_config(cfg)
     guard = OwnershipGuard.from_config(cfg, db=db) if kind == "ip" else None
@@ -64,39 +70,51 @@ def preview_feed_impact(
     never_block_hits = 0
     eligible: set[str] = set()
 
-    for val in parsed_vals:
-        if safety.excluded_reason(val):
+    for db_key, check_val in parsed_map.items():
+        if safety.excluded_reason(check_val):
             safety_excluded += 1
             continue
         if guard is not None:
-            vendor = guard.match(val)
+            vendor = guard.match(check_val)
             if vendor:
                 guard_vendors[vendor] += 1
                 continue
-        if val.lower() in never_block:
+        if db_key.lower() in never_block or check_val.lower() in never_block:
             never_block_hits += 1
             continue
-        eligible.add(val)
+        eligible.add(db_key)
 
-    # Read current live corpus of the same kind without mutating anything.
+    # Read current tier totals via GROUP BY and look up only eligible keys in chunks.
     existing: Dict[str, tuple[str, float]] = {}
     current_high = 0
     current_medium = 0
     current_everything = 0
+    eligible_list = sorted(eligible)
     with db._cursor() as cur:
         cur.execute(
-            "SELECT ip, tier, effective_votes FROM indicators WHERE kind = ?",
+            "SELECT tier, COUNT(*) AS cnt FROM indicators WHERE kind = ? GROUP BY tier",
             (kind,),
         )
         for row in cur.fetchall():
+            cnt = int(row["cnt"] or 0)
             tier = (row["tier"] or ConfidenceTier.LOW.value).lower()
-            votes = float(row["effective_votes"] or 0.0)
-            existing[row["ip"]] = (tier, votes)
-            current_everything += 1
+            current_everything += cnt
             if tier == ConfidenceTier.HIGH.value:
-                current_high += 1
+                current_high += cnt
             elif tier == ConfidenceTier.MEDIUM.value:
-                current_medium += 1
+                current_medium += cnt
+        for i in range(0, len(eligible_list), 500):
+            chunk = eligible_list[i:i + 500]
+            placeholders = ",".join("?" for _ in chunk)
+            cur.execute(
+                f"SELECT ip, tier, effective_votes FROM indicators "
+                f"WHERE kind = ? AND ip IN ({placeholders})",
+                [kind, *chunk],
+            )
+            for row in cur.fetchall():
+                tier = (row["tier"] or ConfidenceTier.LOW.value).lower()
+                votes = float(row["effective_votes"] or 0.0)
+                existing[row["ip"]] = (tier, votes)
 
     overlap_vals = sorted(eligible & set(existing.keys()))
     net_new = len(eligible) - len(overlap_vals)
@@ -188,7 +206,7 @@ def preview_feed_impact(
     return {
         "feed": feed.name,
         "kind": kind,
-        "parsed_count": len(parsed_vals),
+        "parsed_count": len(parsed_map),
         "eligible_count": len(eligible),
         "net_new": net_new,
         "already_present": already_present,

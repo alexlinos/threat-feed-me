@@ -802,7 +802,8 @@ def catalog_pending_add(name: str, _=Depends(require_auth), _csrf=Depends(csrf_c
     if updated is not None and updated.enabled:
         try:
             from threatfeedme import scheduler
-            scheduler.start_refresh_async([name])
+            if not scheduler.start_refresh_async([name]):
+                logger.info("Immediate fetch for added catalog feed '%s' deferred (refresh already running)", name)
         except Exception:
             pass
     return {"success": True, "name": name}
