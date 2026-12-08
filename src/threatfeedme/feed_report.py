@@ -47,7 +47,6 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     tele_by_name = {r["name"]: r for r in tele.get("rows") or []}
     top_overlaps = _top_overlap_map(tele.get("matrix") or [])
 
-    stats_summary = db.get_stats_summary()
     provenance = db.get_feed_provenance()
     fp_counts = db.get_feed_fp_counts()
     report_counts = db.get_feed_report_counts()
@@ -57,7 +56,8 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     prefix_count = sum(guard.vendor_counts.values())
 
     scoring_cfg = cfg.get("scoring") or {}
-    authoritative_domains = set(scoring_cfg.get("authoritative_domain_feeds") or [])
+    hc_cfg = scoring_cfg.get("high_confidence") or {}
+    authoritative_domains = set(hc_cfg.get("authoritative_domain_feeds") or [])
 
     catalog_feeds: List[Dict[str, Any]] = []
     custom_feeds: List[Dict[str, Any]] = []
@@ -137,6 +137,22 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     enabled_total = enabled_ip + enabled_domain
     disabled_total = sum(1 for r in catalog_feeds + custom_feeds if not r["enabled"])
 
+    kind_tier_counts: Dict[str, Dict[str, int]] = {"ip": {}, "domain": {}}
+    with db._cursor() as cur:
+        cur.execute("SELECT kind, tier, COUNT(*) AS cnt FROM indicators GROUP BY kind, tier")
+        for row in cur.fetchall():
+            k = (row["kind"] or "ip").lower()
+            t = (row["tier"] or "low").lower()
+            bucket = kind_tier_counts.setdefault(k, {})
+            bucket[t] = bucket.get(t, 0) + int(row["cnt"] or 0)
+
+    ip_high = kind_tier_counts["ip"].get("high", 0)
+    ip_medium = ip_high + kind_tier_counts["ip"].get("medium", 0)
+    ip_total = sum(kind_tier_counts["ip"].values())
+    dom_high = kind_tier_counts["domain"].get("high", 0)
+    dom_medium = dom_high + kind_tier_counts["domain"].get("medium", 0)
+    dom_total = sum(kind_tier_counts["domain"].values())
+
     executive = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "version": __version__,
@@ -147,15 +163,15 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "enabled_ip_feeds": enabled_ip,
         "enabled_domain_feeds": enabled_domain,
         "tiers": {
-            "total": stats_summary.get("total", 0),
-            "high": stats_summary.get("high", 0),
-            "medium": stats_summary.get("medium", 0),
-            "ip_total": stats_summary.get("ip_total", 0),
-            "ip_high": stats_summary.get("ip_high", 0),
-            "ip_medium": stats_summary.get("ip_medium", 0),
-            "domain_total": stats_summary.get("domain_total", 0),
-            "domain_high": stats_summary.get("domain_high", 0),
-            "domain_medium": stats_summary.get("domain_medium", 0),
+            "total": ip_total + dom_total,
+            "high": ip_high + dom_high,
+            "medium": ip_medium + dom_medium,
+            "ip_total": ip_total,
+            "ip_high": ip_high,
+            "ip_medium": ip_medium,
+            "domain_total": dom_total,
+            "domain_high": dom_high,
+            "domain_medium": dom_medium,
         },
         "ownership_guard": {
             "enabled": bool(guard_status.get("enabled")),

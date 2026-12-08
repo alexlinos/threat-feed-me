@@ -68,6 +68,13 @@ def test_build_feed_report_and_markdown_no_raw_indicator_leak(db: Database):
         enabled=True,
     ), added_by="sync-catalog")
     db.add_feed(FeedSource(
+        name="cert_pl",
+        url="https://hole.cert.pl/domains/v2/domains.txt",
+        feed_type=FeedType.PHISHING,
+        indicator_kind="domain",
+        enabled=True,
+    ), added_by="seed")
+    db.add_feed(FeedSource(
         name="custom_soc_block",
         url="https://soc.internal/block.txt",
         feed_type=FeedType.CUSTOM,
@@ -78,16 +85,32 @@ def test_build_feed_report_and_markdown_no_raw_indicator_leak(db: Database):
     db.add_indicators_bulk([("203.0.113.10", {}), ("198.51.100.20", {})], source="dataplane_sshpwauth", kind="ip")
     db.add_indicators_bulk([("198.51.100.30", {})], source="trapline_ioc", kind="ip")
     db.add_indicators_bulk([("192.0.2.40", {})], source="custom_soc_block", kind="ip")
+    db.add_indicators_bulk([("phish-cert.bad.org", {})], source="cert_pl", kind="domain")
+    with db._cursor() as cur:
+        cur.execute("UPDATE indicators SET tier = 'high' WHERE ip = '203.0.113.10'")
+        cur.execute("UPDATE indicators SET tier = 'medium' WHERE ip = '198.51.100.20'")
+        cur.execute("UPDATE indicators SET tier = 'high' WHERE ip = 'phish-cert.bad.org'")
 
-    cfg = {"scoring": {"authoritative_domain_feeds": ["cert_pl"]}, "ownership_guard": {"enabled": True}}
+    cfg = {
+        "scoring": {"high_confidence": {"authoritative_domain_feeds": ["cert_pl"]}},
+        "ownership_guard": {"enabled": True},
+    }
     report = build_feed_report(db, cfg)
 
     ex = report["executive"]
-    assert ex["enabled_feeds"] == 4
+    assert ex["enabled_feeds"] == 5
     assert ex["custom_feeds"] == 1
     assert ex["non_commercial_enabled"] == ["dataplane_sshpwauth"]
-    assert len(report["catalog_feeds"]) == 3
+    assert ex["tiers"]["ip_total"] == 5
+    assert ex["tiers"]["ip_high"] == 1
+    assert ex["tiers"]["ip_medium"] == 2
+    assert ex["tiers"]["domain_total"] == 1
+    assert ex["tiers"]["domain_high"] == 1
+    assert ex["tiers"]["domain_medium"] == 1
+    assert len(report["catalog_feeds"]) == 4
     assert len(report["custom_feeds"]) == 1
+    cert_row = next(r for r in report["catalog_feeds"] if r["name"] == "cert_pl")
+    assert cert_row["authoritative"] is True
     assert any(a["feed"] == "trapline_ioc" for a in report["attributions"])
 
     md = render_feed_report_markdown(report)

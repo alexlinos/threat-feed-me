@@ -78,6 +78,8 @@ input::placeholder { color:var(--dim); }
 /* The FP badge is a button (opens the review/clear modal) but must look
    identical to the static badges beside it. */
 .fp-badge { cursor:pointer; font-family:var(--mono); }
+.feed-info-btn { cursor:pointer; font-family:var(--mono); background:transparent; color:var(--muted); border:1px solid var(--line); }
+.feed-info-btn:hover { color:var(--ink); border-color:#2b6b52; }
 .fp-badge:hover { filter:brightness(1.25); }
 /* --- Feed table telemetry (merged into the feeds table, not a separate panel) --- */
 .callout { background:rgba(251,191,36,.06); border:1px solid rgba(251,191,36,.25); border-radius:12px; padding:14px 18px; margin:12px 0; font-size:.9em; }
