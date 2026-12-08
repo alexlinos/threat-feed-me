@@ -181,6 +181,40 @@ the application lists above, and a Feeds view with a terms column, trial
 state and a vetted opt-in catalog. Threat-type lists and the builder are
 proposals, not yet agreed scope.
 
+## Multi-Tenant / MSP Mode (3.0 candidate)
+
+Designed for MSPs / MSSPs or multi-site operators serving many client
+firewalls from one container without duplicating ingestion, scoring, or
+SQLite databases.
+
+- **Thin emission-overlay model.** One shared global feed corpus and scoring
+  engine fetches upstream feeds once; each tenant is a lightweight overlay
+  (`slug + poll_token + commercial_only + line_cap + never_block[] + custom_block[] + enabled_app_lists[] + poll_telemetry`)
+  applied at emission time (`/t/<tenant>/feeds/<tier>.txt`).
+- **Per-tenant Never-Block & custom block overlays.** Client-specific
+  exceptions and emergency blocks never leak across tenants or distort global
+  feed scoring.
+- **Rotatable, isolated poll tokens.** Per-tenant read-only path/bearer tokens
+  so revoking an offboarded client never interrupts other tenants.
+- **`commercial_only` redistribution license filter.** Uses the `2.8.0`
+  `feed_metadata.py` license registry to automatically exclude
+  non-commercial / no-redistribution feeds (`dataplane_sshpwauth`,
+  `phishing_army`, `drb_ra_c2`) from client-facing URLs.
+- **Per-tenant firewall profiles & push targets.** Per-tenant line caps
+  (`limit`), enabled Application Allow-Lists, and optional per-tenant UniFi /
+  CrowdSec credentials.
+- **Tenant poll health matrix & watchdog.** Shows every tenant's last poll
+  timestamp, source IP, tier served, and line count, with webhook alerts if
+  a client firewall goes silent.
+- **Per-tenant QBR / Governance Report.** Extends the `2.8.0` Feed Governance
+  Report scoped to a single tenant's licensed feeds, Ownership Guard blocks,
+  custom overrides, and poll uptime.
+
+**Decided constraints**
+
+- No per-tenant schedulers or separate databases; keep the single-container,
+  single-SQLite-DB footprint.
+
 ## Other candidates
 
 - **Generic JSON feeds with a filter expression.** The application-list
