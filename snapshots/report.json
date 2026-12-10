@@ -1,24 +1,26 @@
 {
- "fetched_at": "2026-12-09 21:15 UTC",
+ "fetched_at": "2026-12-10 22:58 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17917,
+   "count": 17925,
    "baseline": false,
    "added": 12,
-   "removed": 2,
+   "removed": 4,
    "added_sample": [
-    "v4|ap-south-1|AMAZON|15.248.200.64/32",
-    "v4|ap-south-1|AMAZON|15.248.200.65/32",
-    "v4|ap-south-1|AMAZON|15.248.200.66/32",
-    "v4|ap-south-1|AMAZON|15.248.200.67/32",
-    "v4|ap-southeast-4|AMAZON|16.27.198.0/23"
+    "v4|ap-south-1|AMAZON|15.248.200.68/32",
+    "v4|ap-south-1|AMAZON|15.248.200.69/32",
+    "v4|ap-south-1|AMAZON|15.248.200.70/32",
+    "v4|ap-south-1|AMAZON|15.248.200.71/32",
+    "v4|eusc-de-east-1|EFS|51.72.48.0/22"
    ],
    "removed_sample": [
-    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
-    "v4|ap-southeast-3|EC2|1.178.86.0/24"
+    "v4|cn-north-1|AMAZON|107.176.0.0/15",
+    "v4|cn-north-1|EC2|107.176.0.0/15",
+    "v6|ap-southeast-2|AMAZON|2606:7b40:1b07:4200::/56",
+    "v6|ap-southeast-2|EC2|2606:7b40:1b07:4200::/56"
    ],
-   "pct_change": 0.08,
+   "pct_change": 0.09,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -152,13 +154,19 @@
   },
   "github_meta": {
    "status": "ok",
-   "count": 8523,
+   "count": 8543,
    "baseline": false,
-   "added": 0,
+   "added": 20,
    "removed": 0,
-   "added_sample": [],
+   "added_sample": [
+    "meta|web|134.112.42.64/28",
+    "meta|web|134.112.58.144/28",
+    "meta|web|134.112.58.160/28",
+    "meta|web|134.112.58.176/28",
+    "meta|web|172.213.77.160/28"
+   ],
    "removed_sample": [],
-   "pct_change": 0.0,
+   "pct_change": 0.23,
    "min_v4_prefix": 15,
    "min_v6_prefix": 29,
    "alert": false,
@@ -194,25 +202,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3194,
+   "count": 3199,
    "baseline": false,
-   "added": 138,
-   "removed": 140,
+   "added": 125,
+   "removed": 120,
    "added_sample": [
-    "okta|apac|core|16.208.170.35/32",
-    "okta|apac|core|18.176.87.198/32",
-    "okta|apac|core|3.106.35.235/32",
-    "okta|apac|core|3.107.127.145/32",
-    "okta|apac|core|54.250.150.97/32"
+    "okta|apac|core|13.239.160.94/32",
+    "okta|apac|core|176.34.43.70/32",
+    "okta|apac|core|3.104.239.101/32",
+    "okta|apac|core|32.236.73.145/32",
+    "okta|apac|core|35.78.36.222/32"
    ],
    "removed_sample": [
-    "okta|apac|core|15.168.59.11/32",
-    "okta|apac|core|3.105.118.180/32",
-    "okta|apac|core|52.68.2.119/32",
-    "okta|apac|core|52.69.181.154/32",
-    "okta|apac|core|54.178.252.91/32"
+    "okta|apac|core|13.230.75.243/32",
+    "okta|apac|core|13.239.177.252/32",
+    "okta|apac|core|35.78.58.170/32",
+    "okta|apac|core|52.193.171.23/32",
+    "okta|apac|core|52.196.194.234/32"
    ],
-   "pct_change": 8.7,
+   "pct_change": 7.67,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
