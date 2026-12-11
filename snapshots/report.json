@@ -1,26 +1,21 @@
 {
- "fetched_at": "2026-12-10 22:58 UTC",
+ "fetched_at": "2026-12-11 23:41 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17925,
+   "count": 17940,
    "baseline": false,
-   "added": 12,
-   "removed": 4,
+   "added": 15,
+   "removed": 0,
    "added_sample": [
-    "v4|ap-south-1|AMAZON|15.248.200.68/32",
-    "v4|ap-south-1|AMAZON|15.248.200.69/32",
-    "v4|ap-south-1|AMAZON|15.248.200.70/32",
-    "v4|ap-south-1|AMAZON|15.248.200.71/32",
-    "v4|eusc-de-east-1|EFS|51.72.48.0/22"
+    "v4|ap-south-1|AMAZON|15.248.200.72/32",
+    "v4|ap-south-1|AMAZON|15.248.200.73/32",
+    "v4|ap-south-1|AMAZON|15.248.200.74/32",
+    "v4|ap-south-1|AMAZON|15.248.200.75/32",
+    "v4|ap-south-1|AMAZON|15.248.200.76/32"
    ],
-   "removed_sample": [
-    "v4|cn-north-1|AMAZON|107.176.0.0/15",
-    "v4|cn-north-1|EC2|107.176.0.0/15",
-    "v6|ap-southeast-2|AMAZON|2606:7b40:1b07:4200::/56",
-    "v6|ap-southeast-2|EC2|2606:7b40:1b07:4200::/56"
-   ],
-   "pct_change": 0.09,
+   "removed_sample": [],
+   "pct_change": 0.08,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -154,19 +149,18 @@
   },
   "github_meta": {
    "status": "ok",
-   "count": 8543,
+   "count": 8547,
    "baseline": false,
-   "added": 20,
+   "added": 4,
    "removed": 0,
    "added_sample": [
-    "meta|web|134.112.42.64/28",
-    "meta|web|134.112.58.144/28",
-    "meta|web|134.112.58.160/28",
-    "meta|web|134.112.58.176/28",
-    "meta|web|172.213.77.160/28"
+    "meta|web|172.131.120.80/28",
+    "meta|web|172.134.120.128/28",
+    "meta|web|172.134.53.0/28",
+    "meta|web|172.170.96.144/28"
    ],
    "removed_sample": [],
-   "pct_change": 0.23,
+   "pct_change": 0.05,
    "min_v4_prefix": 15,
    "min_v6_prefix": 29,
    "alert": false,
@@ -202,25 +196,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3199,
+   "count": 3204,
    "baseline": false,
-   "added": 125,
-   "removed": 120,
+   "added": 85,
+   "removed": 80,
    "added_sample": [
-    "okta|apac|core|13.239.160.94/32",
-    "okta|apac|core|176.34.43.70/32",
-    "okta|apac|core|3.104.239.101/32",
-    "okta|apac|core|32.236.73.145/32",
-    "okta|apac|core|35.78.36.222/32"
+    "okta|apac|core|13.197.90.248/32",
+    "okta|apac|core|32.236.249.231/32",
+    "okta|apac|core|52.64.70.243/32",
+    "okta|apac|pam|13.192.226.236/32",
+    "okta|apac|pam|3.24.246.214/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.230.75.243/32",
-    "okta|apac|core|13.239.177.252/32",
-    "okta|apac|core|35.78.58.170/32",
-    "okta|apac|core|52.193.171.23/32",
-    "okta|apac|core|52.196.194.234/32"
+    "okta|apac|core|52.196.193.121/32",
+    "okta|apac|core|52.62.231.132/32",
+    "okta|apac|pam|13.112.132.26/32",
+    "okta|apac|pam|18.179.245.240/32",
+    "okta|apac|pam|52.196.185.143/32"
    ],
-   "pct_change": 7.67,
+   "pct_change": 5.16,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
@@ -256,13 +250,15 @@
   },
   "digitalocean_ips": {
    "status": "ok",
-   "count": 1245,
+   "count": 1246,
    "baseline": false,
-   "added": 0,
+   "added": 1,
    "removed": 0,
-   "added_sample": [],
+   "added_sample": [
+    "do|NL|168.144.200.0/22"
+   ],
    "removed_sample": [],
-   "pct_change": 0.0,
+   "pct_change": 0.08,
    "min_v4_prefix": 17,
    "min_v6_prefix": 48,
    "alert": false,
