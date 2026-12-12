@@ -190,7 +190,7 @@
   <div class="wrap">
     <div class="hero">
       <div>
-        <a class="kicker" href="#delivery">New in 2.7: application allow-lists · firewall URL builder →</a>
+        <a class="kicker" href="#delivery">New in 2.8: feed governance reports · blast-radius preview · silent-zombie detection →</a>
         <h1>The open-source MineMeld replacement<span class="bang">.</span></h1>
         <p class="lede">Threat Feed Me pulls <b>22 free, keyless threat feeds</b> and removes the duplicates,
           like MineMeld did. Then it goes a step further: it notices when feeds are just <b>republishing each
@@ -238,11 +238,11 @@
            poster downloads until the visitor presses play. -->
       <figure class="shot tour">
         <video controls playsinline preload="none" width="1920" height="1080" poster="assets/tour-poster.jpg"
-               aria-label="A 42-second tour of Threat Feed Me: how it works, then the Guide, Lists, Feeds and Connect views">
+               aria-label="A 48-second tour of Threat Feed Me v2.8: Guide, Lists, Apps, Feeds, Governance Reports, and Connect">
           <source src="assets/tour.mp4" type="video/mp4">
         </video>
       </figure>
-      <p class="tour-cap">The tour in 42 seconds (no sound).</p>
+      <p class="tour-cap">The tour in 48 seconds (with sound).</p>
       <div class="steps">
         <div class="step">
           <div class="step-text"><span class="step-num">01 · GUIDE</span>
@@ -261,15 +261,32 @@
           <div class="shot"><img src="assets/screens/lists.png" width="1440" height="1000" loading="lazy" alt="The Lists view"></div>
         </div>
         <div class="step">
-          <div class="step-text"><span class="step-num">03 · FEEDS</span>
+          <div class="step-text"><span class="step-num">03 · APPS</span>
+            <h3>Vendor allow-lists with an adaptive URL builder</h3>
+            <p>Switch on built-in vendor ranges for Microsoft 365, AWS, Azure, Cloudflare, Zoom, GitHub and more,
+              kept separate from threat scoring. The URL builder hides options that do not apply to the chosen list
+              and shows the live entry count before you paste.</p></div>
+          <div class="shot"><img src="assets/screens/apps.png" width="1440" height="1000" loading="lazy" alt="The Applications view with the adaptive firewall URL builder"></div>
+        </div>
+        <div class="step">
+          <div class="step-text"><span class="step-num">04 · FEEDS</span>
             <h3>See what every feed is worth</h3>
             <p>Per feed: entries, the share nobody else reports, how often it saw a threat first, what's new, health
-              and false-positive flags. Problems float to the top; overlap map, country heatmap and problem TLDs
-              sit underneath.</p></div>
+              and false-positive flags, plus <b>Blast Radius Preview</b> before you enable an opt-in feed,
+              per-feed license cards, and content-hash zombie detection. Problems float to the top; overlap map,
+              country heatmap and problem TLDs sit underneath.</p></div>
           <div class="shot"><img src="assets/screens/feeds.png" width="1440" height="1000" loading="lazy" alt="The Feeds view"></div>
         </div>
         <div class="step">
-          <div class="step-text"><span class="step-num">04 · CONNECT</span>
+          <div class="step-text"><span class="step-num">05 · GOVERNANCE</span>
+            <h3>One-click Feed Governance Reports</h3>
+            <p>Export a printable HTML, Markdown or JSON governance report showing active tier counts, per-feed
+              publishers, source types, licenses, commercial-use flags, overlap metrics, and Ownership Guard
+              coverage.</p></div>
+          <div class="shot"><img src="assets/screens/report.png" width="1440" height="1000" loading="lazy" alt="The Feed Governance and Provenance Report"></div>
+        </div>
+        <div class="step">
+          <div class="step-text"><span class="step-num">06 · CONNECT</span>
             <h3>Firewalls, DNS filters, SIEMs, bouncers</h3>
             <p>Step-by-step placement for eleven firewalls and DNS filters, the TAXII 2.1 URL for your SIEM, and
               CrowdSec and UniFi panels that push after every refresh.</p></div>
@@ -330,7 +347,9 @@
         On first start it fetches the 22 feeds (16 IP feeds plus OpenPhish, Phishing Army,
         HaGeZi TIF, Phishunt, DRB-Ra C2, and CyberHost domain feeds), removes duplicates, sorts them into the three lists, and starts serving them,
         then refreshes each feed on its own schedule. Open the dashboard and the set-up guide takes it from
-        there. Opt-in sources: your own
+        there. Opt-in sources: <a href="https://github.com/Zikmadol/trapline-ioc" target="_blank" rel="noopener">Trapline IOC</a>
+        and <a href="https://netapi.com/compromised-ips/" target="_blank" rel="noopener">NetAPI Nightwatch</a>
+        first-party honeypots, your own
         <a href="https://www.crowdsec.net" target="_blank" rel="noopener">CrowdSec</a> detections and blocklists,
         <a href="https://honeydb.io" target="_blank" rel="noopener">HoneyDB</a> (including sensors <i>you</i>
         operate) and AlienVault OTX.
@@ -411,7 +430,11 @@
       <h2>Beyond the firewall</h2>
       <p class="sub">The same consensus lists, delivered to the rest of your stack.</p>
       <div class="cards">
-        <div class="card"><h3>Application allow-lists<span class="tag">New in 2.7</span></h3>
+        <div class="card"><h3>Feed governance report<span class="tag">New in 2.8</span></h3>
+          <p>On-the-fly printable HTML/PDF, Markdown, and JSON governance report covering every active feed's
+            publisher, license, required attributions, live overlap, false-positive history, and Ownership Guard
+            posture for audits and change reviews.</p></div>
+        <div class="card"><h3>Application allow-lists</h3>
           <p>Microsoft 365, AWS, Azure, Google, GitHub and Cloudflare lists from a built-in catalog, each linked to
             the vendor's own documentation and switched on one at a time, served exactly as the vendor publishes
             them and kept out of threat scoring. A URL builder gives you the exact URL for your firewall.</p></div>

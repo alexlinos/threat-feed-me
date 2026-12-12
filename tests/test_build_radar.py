@@ -362,3 +362,39 @@ def test_select_public_feeds_excludes_retired_tombstones_and_includes_trapline()
     assert "trapline_ioc" in names
     assert "tweetfeed_ips" in names
     assert "netapi_nightwatch" in names
+
+
+def test_radar_tracks_content_hash_and_unchanged_days(tmp_path: Path, monkeypatch):
+    fc = tmp_path / "feed_catalog.yaml"
+    fc.write_text(
+        "catalog_version: 7\nfeeds:\n"
+        "- name: tweetfeed_ips\n  url: https://api.tweetfeed.live/v1/blocklist/ips.txt\n  feed_type: malware\n",
+        encoding="utf-8",
+    )
+
+    def fake_probe(entry, timeout):
+        return ({
+            "name": "tweetfeed_ips", "kind": "ip", "feed_type": "malware",
+            "default_enabled": True, "include_ipv6": False, "status": "ok",
+            "error": None, "count": 2, "fetch_ms": 12,
+            "last_modified": None, "freshness_hours": None,
+        }, {"45.86.202.10", "45.86.202.11"})
+
+    monkeypatch.setattr(build_radar, "_probe_one_feed", fake_probe)
+    day1 = build_radar.build_feeds_section(fc, skip_feeds=False)
+    item1 = day1["items"][0]
+    assert item1["license"] == "CC0 1.0"
+    assert item1["publisher"] == "TweetFeed"
+    assert item1["unchanged_days"] == 0
+    assert item1["content_hash"]
+    assert "45.86.202.10" not in json.dumps(day1)
+
+    # Simulate same content hash from 15 days ago -> unchanged_days >= 15
+    prev_items = [{
+        "name": "tweetfeed_ips",
+        "content_hash": item1["content_hash"],
+        "last_content_change_date": "2020-01-01",
+    }]
+    day2 = build_radar.build_feeds_section(fc, skip_feeds=False, previous_items=prev_items)
+    assert day2["items"][0]["unchanged_days"] >= 15
+    assert day2["items"][0]["last_content_change_date"] == "2020-01-01"

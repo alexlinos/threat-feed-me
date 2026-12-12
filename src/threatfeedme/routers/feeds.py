@@ -347,6 +347,12 @@ def restore_default_feeds(_=Depends(require_auth), _csrf=Depends(csrf_check)):
 def toggle_feed(name: str, enabled: bool, _=Depends(require_auth), _csrf=Depends(csrf_check)):
     """Enable or disable a feed without deleting it."""
     if core.db.set_feed_enabled(name, enabled):
+        if enabled and name not in core.db.get_feed_last_updates():
+            try:
+                if not start_refresh_async([name]):
+                    logger.info("Immediate fetch for newly enabled feed '%s' deferred (refresh already running)", name)
+            except Exception:
+                pass
         return {"success": True, "name": name, "enabled": enabled}
     raise HTTPException(status_code=404, detail="Feed not found")
 
@@ -445,6 +451,34 @@ def clear_feed_false_positives(name: str, ip: Optional[str] = None,
         pipeline.recalculate(core.db, core.config)
         pipeline.export_tiers_async(core.db, core.config)
     return {"success": True, "cleared": cleared, "feed": name}
+
+
+@router.post("/api/feeds/{name}/preview")
+def preview_feed(name: str, _=Depends(require_auth), _csrf=Depends(csrf_check)):
+    """Read-only Blast Radius Preview for a disabled or awaiting-review feed."""
+    from threatfeedme.feed_ingestor import _redact
+    from threatfeedme.feed_preview import preview_feed_impact
+
+    feed = core.db.get_feed_source(name)
+    if feed is None:
+        raise HTTPException(status_code=404, detail="Feed not found")
+    if feed.requires_auth and feed.auth_env:
+        missing = [
+            v.strip() for v in feed.auth_env.split(",")
+            if v.strip() and not os.environ.get(v.strip())
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Missing required API key environment variable(s): {', '.join(missing)}",
+            )
+    try:
+        return preview_feed_impact(core.db, core.config, feed)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Preview fetch failed: {_redact(str(exc)) or type(exc).__name__}",
+        )
 
 
 @router.get("/api/feeds/{name}/api-key")
@@ -568,6 +602,17 @@ def refresh_status(_=Depends(require_auth)):
     try:
         nxt = pipeline.next_due(core.db, _refresh_interval_minutes() * 60)
         failing = pipeline.failing_feeds(core.db)
+        enabled_names = [f.name for f in core.db.get_feed_sources(enabled_only=True)]
+        stats_by = {s.feed_name: s for s in core.db.get_feed_stats()}
+        pending = sorted(n for n in enabled_names if n not in stats_by)
+        err_list = failing if failing is not None else []
+        healthy = max(0, len(enabled_names) - len(err_list) - len(pending))
+        health = {
+            "total": len(enabled_names),
+            "healthy": healthy,
+            "failing": err_list,
+            "pending": pending,
+        }
     except Exception:
-        nxt, failing = None, None
-    return {**_refresh_state, "next": nxt, "failing": failing}
+        nxt, failing, health = None, None, None
+    return {**_refresh_state, "next": nxt, "failing": failing, "health": health}

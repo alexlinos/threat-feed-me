@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from threatfeedme import pipeline
@@ -16,6 +16,8 @@ from threatfeedme import core
 from threatfeedme import catalog_sync
 from threatfeedme.exporter import is_included
 from threatfeedme.feed_helpers import TIER_FEEDS, _feed_base
+from threatfeedme.feed_metadata import get_feed_metadata
+from threatfeedme.feed_report import build_feed_report, render_feed_report_markdown
 from threatfeedme.models import (ALL_FEEDS, ConfidenceTier, CUMULATIVE_TIERS,
                                  FeedType, WHITELIST_REASONS)
 from threatfeedme.scheduler import (REFRESH_INTERVAL_KEY, _refresh_interval_minutes,
@@ -455,6 +457,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
                 for v in fsrc.auth_env.split(',') if v.strip()),
             # Telemetry, merged in so each row answers "is this feed worth it?"
             "tele": tele,
+            "meta": get_feed_metadata(fsrc.name),
         })
     # Within each kind group: problems first, then the feeds you would most
     # miss (exclusive contribution), then size, then name.
@@ -503,7 +506,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
     never = [r for r in enabled_tele if r["health"]["state"] == "never run"]
     problem_rows = [r for r in enabled_tele if r["health"]["state"] in ("error", "stale")]
     pending_rows = []
-    if last_fin:
+    if last_fin and not _refresh_state.get("running"):
         problem_rows += never
     else:
         pending_rows = never
@@ -618,6 +621,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
         "catalog_auto_add": catalog_sync.resolve_auto_add(core.db, core.config),
         "catalog": _catalog_status_payload(),
         "feed_names": [fsrc.name for fsrc in feed_sources],
+        "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"]} for r in feed_rows},
         "all_feeds": ALL_FEEDS,
         "generated_at": datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
     }, headers=_HTML_SECURITY_HEADERS)
@@ -694,6 +698,34 @@ def get_telemetry(_=Depends(require_auth)):
     return feed_telemetry(core.db)
 
 
+@router.get("/api/report/feeds")
+def get_feed_report(format: str = "json", _=Depends(require_auth)):
+    """Unified Feed Governance & Provenance Report (JSON or Markdown)."""
+    fmt = (format or "json").strip().lower()
+    if fmt not in ("json", "md", "markdown"):
+        raise HTTPException(status_code=400, detail="format must be 'json' or 'md'")
+    report = build_feed_report(core.db, core.config)
+    if fmt == "json":
+        return report
+    return PlainTextResponse(
+        render_feed_report_markdown(report),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="threat-feed-me-governance-report.md"'},
+    )
+
+
+@router.get("/report/feeds", response_class=HTMLResponse)
+def feed_report_page(request: Request, _=Depends(require_auth)):
+    """Printable HTML Feed Governance & Provenance Report."""
+    report = build_feed_report(core.db, core.config)
+    return core.templates.TemplateResponse(
+        request,
+        "feed_report.html",
+        {"report": report},
+        headers=_HTML_SECURITY_HEADERS,
+    )
+
+
 @router.get("/api/geo/countries")
 def geo_countries(_=Depends(require_auth)):
     """Blocked-IP country breakdown. Computed lazily and cached — the
@@ -766,6 +798,14 @@ def catalog_pending_add(name: str, _=Depends(require_auth), _csrf=Depends(csrf_c
     if feed is None or name not in core.db.catalog_pending_names():
         raise HTTPException(status_code=404, detail="No pending catalog entry with that name")
     core.db.catalog_add_pending(name)
+    updated = core.db.get_feed_source(name)
+    if updated is not None and updated.enabled:
+        try:
+            from threatfeedme import scheduler
+            if not scheduler.start_refresh_async([name]):
+                logger.info("Immediate fetch for added catalog feed '%s' deferred (refresh already running)", name)
+        except Exception:
+            pass
     return {"success": True, "name": name}
 
 

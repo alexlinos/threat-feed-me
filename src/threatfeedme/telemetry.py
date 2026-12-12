@@ -27,6 +27,9 @@ NEW_WINDOW_HOURS = 24
 # A feed is stale once it has gone this multiple of its own update_interval
 # without a successful run (a permanently-304ing or silently-dead source).
 STALE_INTERVAL_MULTIPLE = 3
+# Silent-Zombie Detector: a feed whose parsed membership hash has not changed
+# for this many days is flagged stale even if polls succeed with HTTP 200/304.
+ZOMBIE_UNCHANGED_DAYS = 14
 # Overlap at or above this fraction of the smaller feed means the two are
 # substantially the same list — their agreement is not independent evidence.
 REDUNDANT_OVERLAP = 0.9
@@ -60,7 +63,7 @@ def _parse(ts) -> Optional[datetime]:
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
-def _health(feed, stat, new_count: int) -> Dict[str, Any]:
+def _health(feed, stat, new_count: int, *, refreshing: bool = False) -> Dict[str, Any]:
     """Classify a feed's operational state.
 
     The failure that actually bites is not a feed ballooning — it is a feed
@@ -88,7 +91,16 @@ def _health(feed, stat, new_count: int) -> Dict[str, Any]:
         hours = int(age_s // 3600)
         return {"state": "stale", "level": "warn",
                 "detail": f"no successful run in {hours}h (interval {interval // 3600 or 1}h)"}
+    changed_at = _parse(getattr(stat, "last_content_change_at", None))
+    if changed_at is not None:
+        unchanged_s = (datetime.now(timezone.utc) - changed_at).total_seconds()
+        if unchanged_s > ZOMBIE_UNCHANGED_DAYS * 86400:
+            days = int(unchanged_s // 86400)
+            return {"state": "stale", "level": "warn",
+                    "detail": f"content unchanged for {days}d (may be frozen upstream)"}
     if new_count == 0:
+        if refreshing and (stat.total_indicators or 0) > 0:
+            return {"state": "ok", "level": "good", "detail": "fetched; updating telemetry"}
         return {"state": "no new", "level": "warn",
                 "detail": f"nothing new in {NEW_WINDOW_HOURS}h — list may be static"}
     return {"state": "ok", "level": "good", "detail": "fetching and contributing"}
@@ -154,10 +166,14 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
     feeds = {f.name: f for f in db.get_feed_sources()}
     stats = {s.feed_name: s for s in db.get_feed_stats()}
     reported, exclusive, firsts, new, overlap = _aggregates(db)
+    is_refreshing = refresh_running()
 
     rows = []
     for name, feed in feeds.items():
+        stat = stats.get(name)
         total = reported.get(name, 0)
+        if is_refreshing and total == 0 and stat is not None and stat.status == "success" and (stat.total_indicators or 0) > 0:
+            total = stat.total_indicators
         excl = exclusive.get(name, 0)
         rows.append({
             "name": name,
@@ -173,7 +189,7 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
             "exclusive_pct": round(excl / total * 100) if total else 0,
             "first_reports": firsts.get(name, 0),
             "new": new.get(name, 0),
-            "health": _health(feed, stats.get(name), new.get(name, 0)),
+            "health": _health(feed, stat, new.get(name, 0), refreshing=is_refreshing),
         })
     rows.sort(key=lambda r: (-r["exclusive"], -r["indicators"], r["name"]))
 

@@ -78,6 +78,8 @@ input::placeholder { color:var(--dim); }
 /* The FP badge is a button (opens the review/clear modal) but must look
    identical to the static badges beside it. */
 .fp-badge { cursor:pointer; font-family:var(--mono); }
+.feed-info-btn { cursor:pointer; font-family:var(--mono); background:transparent; color:var(--muted); border:1px solid var(--line); }
+.feed-info-btn:hover { color:var(--ink); border-color:#2b6b52; }
 .fp-badge:hover { filter:brightness(1.25); }
 /* --- Feed table telemetry (merged into the feeds table, not a separate panel) --- */
 .callout { background:rgba(251,191,36,.06); border:1px solid rgba(251,191,36,.25); border-radius:12px; padding:14px 18px; margin:12px 0; font-size:.9em; }
@@ -176,6 +178,9 @@ input::placeholder { color:var(--dim); }
 .btn { padding:9px 15px; border:0; border-radius:10px; cursor:pointer; background:var(--accent-hi); color:#05180f; font-weight:650; transition:box-shadow .15s, filter .15s; display:inline-flex; align-items:center; justify-content:center; gap:6px; font:700 13.5px var(--sans); text-decoration:none; white-space:nowrap; }
 .btn:hover { box-shadow:0 0 0 3px var(--accent-glow); filter:brightness(1.06); color:#05180f; }
 .btn:disabled { opacity:.55; cursor:default; box-shadow:none; }
+.mini-btn:disabled:not(.refreshing) { opacity:.45; cursor:default; }
+.mini-btn:disabled:not(.refreshing):hover { background:transparent; }
+.mini-btn.queued { border-color:rgba(245,158,11,.55); color:#fcd34d; opacity:.9; cursor:default; }
 /* While a refresh runs, the button stays lit (not dimmed like a plain disabled
    button) and shows marching dots, so it's obvious work is happening. */
 .btn.refreshing, .mini-btn.refreshing { cursor:progress; }
@@ -348,6 +353,11 @@ html[data-view="system"] #view-system { display:block; }
             background:var(--accent-hi); color:#05180f; font:700 13px var(--sans); transition:filter .15s, box-shadow .15s; }
 .copy-btn:hover { filter:brightness(1.06); box-shadow:0 0 0 3px var(--accent-glow); }
 .copy-btn.ok { background:#a7f3d0; }
+.open-btn { display:inline-flex; align-items:center; padding:0 13px; border:1px solid var(--line-2); border-radius:10px;
+            background:transparent; color:var(--ink-2); font:600 13px var(--sans); text-decoration:none; white-space:nowrap;
+            transition:border-color .15s, color .15s; }
+.open-btn:hover { border-color:var(--accent); color:var(--ink); }
+.open-btn.is-empty { opacity:.4; pointer-events:none; }
 
 /* ---- URLs ---- */
 .url-row { display:flex; gap:8px; min-width:0; }
@@ -587,8 +597,12 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
                 border-radius:8px; cursor:pointer; color:var(--ink-2); font-size:13px; font-weight:500;
                 white-space:nowrap; flex:none; }
 .ub-seg label:has(input:checked) { border-color:var(--accent); background:var(--accent-deep); color:var(--accent-hi); }
+.ub-seg label:has(input:disabled) { opacity:.42; cursor:not-allowed; }
 .ub-seg input { margin:0; accent-color:var(--accent-hi); }
+.ub-ip-opts { display:grid; gap:12px; }
+.ub-ip-opts[hidden], .ub-wild-opt[hidden], .ub-kind-opt[hidden], .ub-family-opt[hidden], .ub-hosts-opt[hidden], .ub-seg label[hidden] { display:none; }
 .ub-check { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-2); cursor:pointer; }
+.ub-check:has(input:disabled) { opacity:.42; cursor:not-allowed; }
 .ub-check input { margin:0; accent-color:var(--accent-hi); }
 .ub-row2 { display:flex; flex-wrap:wrap; gap:12px; }
 .ub-row2 .ub-field { flex:1 1 140px; }

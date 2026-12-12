@@ -417,6 +417,7 @@ const FEEDING_HTML = 'Feeding<span class="feeding-dots" aria-hidden="true"><i></
 // refreshes every 15 min, and reloading on each one jumped every open
 // dashboard back to the top with its panels closed (review, 2026-09-28).
 let refreshActive = false, pollActive = false, runOwned = false;
+let refreshQueue = [];
 function rowRefreshButtons() { return document.querySelectorAll('.row-refresh'); }
 function setRunningUi(initiator) {
     const globalBtn = document.getElementById('refresh-all-btn');
@@ -431,16 +432,16 @@ function setRunningUi(initiator) {
         delete b.dataset.restore;
         b.innerHTML = FEEDING_HTML;
         b.classList.add('refreshing');
+        b.disabled = true;
     });
     if (globalBtn) globalBtn.disabled = true;
-    rowRefreshButtons().forEach(b => { b.disabled = true; });
     setBrandState('running');
 }
 function endRefreshUi() {
     refreshActive = false;
     const globalBtn = document.getElementById('refresh-all-btn');
     [globalBtn, ...rowRefreshButtons()].forEach(b => {
-        if (!b) return;
+        if (!b || b.classList.contains('queued')) return;
         if (b.dataset.label) { b.innerHTML = b.dataset.label; delete b.dataset.label; }
         b.classList.remove('refreshing');
         b.disabled = false;
@@ -459,8 +460,21 @@ function flashButton(btn, text) {
     }, 3000);
 }
 async function startRefresh(name, initiator) {
-    if (refreshActive) return;          // buttons are disabled; belt and braces
     const status = document.getElementById('refresh-status');
+    if (refreshActive) {
+        if (name && initiator && !refreshQueue.some(q => q.name === name)) {
+            if (!initiator.dataset.label) initiator.dataset.label = initiator.dataset.restore || initiator.innerHTML;
+            delete initiator.dataset.restore;
+            initiator.textContent = 'Queued';
+            initiator.classList.add('queued');
+            initiator.disabled = true;
+            initiator.title = 'Queued: will refresh when the current run finishes';
+            refreshQueue.push({name, btn: initiator});
+            runOwned = true;
+            if (status) status.textContent = 'Queued ' + name + ' (' + refreshQueue.length + ' waiting).';
+        }
+        return;
+    }
     setRunningUi(initiator && initiator.id !== 'refresh-all-btn' ? initiator : null);
     runOwned = true;     // the operator asked: show them the result when it lands
     const url = '/api/refresh' + (name ? '?feed=' + encodeURIComponent(name) : '');
@@ -606,9 +620,24 @@ async function pollRefresh() {
     if (runEl) runEl.hidden = true;
     if (reconnected && !j.last_finished) {
         // a restarted server has no record of the run it was in
+        refreshQueue = [];
         status.textContent = 'The server restarted. Reloading…';
         setBrandState('error');
         reloadWhenIdle(status, 4000);
+        return;
+    }
+    if (refreshQueue.length > 0) {
+        const next = refreshQueue.shift();
+        if (next && next.btn) {
+            next.btn.classList.remove('queued');
+            next.btn.disabled = false;
+            next.btn.title = '';
+            if (next.btn.dataset.label) {
+                next.btn.innerHTML = next.btn.dataset.label;
+                delete next.btn.dataset.label;
+            }
+        }
+        startRefresh(next.name, next.btn);
         return;
     }
     if (j.last_error) {
@@ -762,6 +791,103 @@ async function openFpModal(feed) {
     } catch (e) { list.textContent = 'Could not load false positives'; }
 }
 function closeFpModal() { closeModal('fp-modal'); fpModalFeed = null; }   // closeModal returns focus
+function openFeedInfo(name) {
+    const raw = document.getElementById('feed-meta-json');
+    let map = {};
+    try { map = raw ? JSON.parse(raw.textContent || '{}') : {}; } catch (e) { map = {}; }
+    const m = map[name] || {};
+    document.getElementById('feed-info-name').textContent = name;
+    document.getElementById('feed-info-summary').textContent = m.summary || 'No description available.';
+    const dl = document.getElementById('feed-info-details');
+    dl.textContent = '';
+    const comm = m.commercial_ok === true ? 'Allowed'
+        : m.commercial_ok === false ? 'Non-commercial / no redistribution'
+        : 'Check publisher terms';
+    const rows = [
+        ['Publisher', m.publisher || 'Unknown', m.homepage || ''],
+        ['Source type', m.source_type_label || m.source_type || 'Unknown', ''],
+        ['License', m.license || 'Unknown', ''],
+        ['Commercial use', comm, ''],
+    ];
+    if (m.attribution) rows.push(['Attribution', m.attribution, '']);
+    rows.forEach(([label, val, href]) => {
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        if (href) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = val;
+            dd.appendChild(a);
+        } else {
+            dd.textContent = val;
+        }
+        dl.appendChild(dt);
+        dl.appendChild(dd);
+    });
+    openModal('feed-info-modal');
+}
+function closeFeedInfoModal() { closeModal('feed-info-modal'); }
+async function previewFeedImpact(name, btn) {
+    document.getElementById('feed-preview-name').textContent = name;
+    const statusEl = document.getElementById('feed-preview-status');
+    const warnEl = document.getElementById('feed-preview-warnings');
+    const dl = document.getElementById('feed-preview-details');
+    statusEl.textContent = 'Fetching feed in memory and simulating scoring...';
+    warnEl.textContent = '';
+    dl.textContent = '';
+    const origText = btn ? btn.textContent : 'Preview';
+    if (btn) { btn.disabled = true; btn.textContent = 'Previewing...'; }
+    openModal('feed-preview-modal');
+    try {
+        const r = await apiFetch('/api/feeds/' + encodeURIComponent(name) + '/preview', {method: 'POST'});
+        const j = r ? await r.json().catch(() => ({})) : {};
+        if (!r || !r.ok) {
+            statusEl.textContent = 'Preview failed: ' + (detailText(j.detail) || (r ? r.status : 'server not answering'));
+            return;
+        }
+        statusEl.textContent = 'Read-only simulation complete (no database changes made).';
+        (j.warnings || []).forEach(w => {
+            const p = document.createElement('p');
+            p.className = 'hint warn-text';
+            p.textContent = w;
+            warnEl.appendChild(p);
+        });
+        const fmtDelta = d => (d > 0 ? '+' + Number(d).toLocaleString() : String(d));
+        const t = j.tiers || {};
+        const cur = t.current || {};
+        const del = t.delta || {};
+        const proj = t.projected || {};
+        const ov = (j.top_overlaps || []).map(o => o.pct + '% in ' + o.feed).join(', ') || 'none';
+        const rows = [
+            ['Parsed / Eligible', Number(j.parsed_count).toLocaleString() + ' / ' + Number(j.eligible_count).toLocaleString()],
+            ['Net-new (' + j.kind + ')', '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
+            ['High tier', Number(proj.high).toLocaleString() + ' (' + fmtDelta(del.high) + ' from ' + Number(cur.high).toLocaleString() + ')'],
+            ['Medium tier', Number(proj.medium).toLocaleString() + ' (' + fmtDelta(del.medium) + ' from ' + Number(cur.medium).toLocaleString() + ')'],
+            ['Everything tier', Number(proj.everything).toLocaleString() + ' (' + fmtDelta(del.everything) + ' from ' + Number(cur.everything).toLocaleString() + ')'],
+            ['Top overlaps', ov],
+            ['Suppressed', Number(j.ownership_guard_hits).toLocaleString() + ' Ownership Guard, ' + Number(j.never_block_hits).toLocaleString() + ' Never-Block, ' + Number(j.safety_excluded).toLocaleString() + ' Safety'],
+        ];
+        if (j.authoritative) {
+            rows.push(['Shared-platform guard', Number(j.shared_platform_guarded).toLocaleString() + ' held from force-High']);
+        }
+        rows.forEach(([label, val]) => {
+            const dt = document.createElement('dt');
+            dt.textContent = label;
+            const dd = document.createElement('dd');
+            dd.textContent = val;
+            dl.appendChild(dt);
+            dl.appendChild(dd);
+        });
+    } catch (e) {
+        statusEl.textContent = 'Preview failed: server not answering';
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+    }
+}
+function closeFeedPreviewModal() { closeModal('feed-preview-modal'); }
 async function clearOneFp(ip) {
     if (!fpModalFeed) return;
     const r = await apiFetch('/api/feeds/' + encodeURIComponent(fpModalFeed) +
@@ -844,10 +970,38 @@ async function confirmWlModal() {
 // showed "first fetch pending" for a full day on a tab opened during
 // container startup). Poll the cheap status endpoint and rewrite just this
 // card; the heavier cards refresh on natural page loads.
-function updateRefreshPulse() {
+let initialLastFinished = null;
+function updateHeaderHealthPill(h) {
+    const pill = document.getElementById('header-health-pill');
+    if (!pill || !h) return;
+    const failing = Array.isArray(h.failing) ? h.failing : [];
+    const pending = Array.isArray(h.pending) ? h.pending : [];
+    pill.classList.toggle('warn', failing.length > 0);
+    pill.classList.toggle('pending', failing.length === 0 && pending.length > 0);
+    if (failing.length > 0) {
+        pill.title = 'problem: ' + failing[0] + (failing.length > 1 ? ' +' + (failing.length - 1) + ' more' : '');
+    } else if (pending.length > 0) {
+        pill.title = pending.length + ' awaiting first fetch';
+    } else {
+        pill.title = 'all feeds reporting';
+    }
+    pill.textContent = '';
+    const dot = document.createElement('i');
+    dot.setAttribute('aria-hidden', 'true');
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode(h.healthy + ' of ' + h.total + ' enabled feeds healthy'));
+    if (failing.length > 0) {
+        const span = document.createElement('span');
+        span.className = 'health-name';
+        span.textContent = ': ' + failing[0] + (failing.length > 1 ? ' +' + (failing.length - 1) : '');
+        pill.appendChild(span);
+    }
+}
+function updateRefreshPulse(fromVisibility) {
     const card = document.getElementById('pulse-refresh');
     if (!card) return;
     fetch('/api/refresh/status').then(r => r.json()).then(j => {
+        if (j.health) updateHeaderHealthPill(j.health);
         const n = document.getElementById('pulse-refresh-n');
         const sub = document.getElementById('pulse-refresh-sub');
         // Plain words while a run is going: this is one line of inline text,
@@ -864,6 +1018,12 @@ function updateRefreshPulse() {
         // Idle: mascot reflects whether any enabled feed is failing right now.
         setBrandState((j.last_error || brandFailing(j, failedFeeds(j.last_result))) ? 'error' : '');
         if (!j.last_finished) return;  // still pre-first-fetch: leave as rendered
+        if (initialLastFinished === null) {
+            initialLastFinished = j.last_finished;
+        } else if (fromVisibility && j.last_finished !== initialLastFinished && !pageHasUnsavedWork()) {
+            reloadPage();
+            return;
+        }
         const ageMin = Math.max(0, Math.floor((Date.now() - Date.parse(j.last_finished)) / 60000));
         n.innerHTML = ageMin + 'm<small> ago</small>';
         // "next" is the soonest feed due (each runs on its own clock).
@@ -888,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRefreshPulse();
     setInterval(updateRefreshPulse, 30000);
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) updateRefreshPulse();
+        if (!document.hidden) updateRefreshPulse(true);
     });
 });
 
@@ -2028,18 +2188,21 @@ function ubRender(box) {
         presets.map(p => '<option value="' + p.id + '"' + (p.id === s.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>').join('') +
         '<option value="custom"' + (s.preset === 'custom' ? ' selected' : '') + '>Custom</option></select></div>';
     if (mode === 'app') {
-        html += ubSeg('kind-' + id, 'Entries', s.kind,
-                      [['', 'All'], ['ip', 'IPs'], ['domain', 'Domains'], ['url', 'URLs']]);
+        html += '<div class="ub-kind-opt">' + ubSeg('kind-' + id, 'Entries', s.kind,
+                      [['', 'All'], ['ip', 'IPs'], ['domain', 'Domains'], ['url', 'URLs']]) + '</div>';
     }
     if (mode !== 'domain') {
-        html += ubSeg('family-' + id, 'IP version', s.family, [['', 'Both'], ['4', 'IPv4'], ['6', 'IPv6']]);
-        html += '<label class="ub-check"><input type="checkbox" data-k="hosts"' + (s.hosts ? ' checked' : '') +
-            '> Single addresses only (leave out networks)</label>';
+        html += '<div class="ub-ip-opts">' +
+            '<div class="ub-family-opt">' +
+            ubSeg('family-' + id, 'IP version', s.family, [['', 'Both'], ['4', 'IPv4'], ['6', 'IPv6']]) +
+            '</div>' +
+            '<label class="ub-check ub-hosts-opt"><input type="checkbox" data-k="hosts"' + (s.hosts ? ' checked' : '') +
+            '> Single IPs only (skip CIDRs)</label></div>';
     }
     html += '<div class="ub-row2">';
     if (mode === 'app') {
-        html += '<div class="ub-field"><label for="ubw-' + id + '">Wildcards</label><select id="ubw-' + id + '" data-k="wildcards">' +
-            [['keep', 'Keep *.example.com entries'], ['drop', 'Leave them out']]
+        html += '<div class="ub-field ub-wild-opt"><label for="ubw-' + id + '">Wildcards</label><select id="ubw-' + id + '" data-k="wildcards">' +
+            [['keep', 'Keep *.domain'], ['drop', 'Skip *.domain']]
                 .map(([v, t]) => '<option value="' + v + '"' + (v === s.wildcards ? ' selected' : '') + '>' + t + '</option>').join('') +
             '</select></div>';
     }
@@ -2049,20 +2212,80 @@ function ubRender(box) {
         ['txt', 'csv', 'json'].map(f => '<option value="' + f + '"' + (f === s.fmt ? ' selected' : '') + '>.' + f + '</option>').join('') +
         '</select></div></div>';
     html += '<div class="url-row"><input class="url-box" type="text" readonly onclick="this.select()" aria-label="Built URL">' +
+        '<a class="open-btn" target="_blank" rel="noopener">Open</a>' +
         '<button class="copy-btn" type="button" onclick="copyUrl(this)">Copy</button></div>' +
         '<p class="ub-note" aria-live="polite"></p><p class="ub-where"></p>';
     box.querySelector('.ub-body').innerHTML = html;
     ubUpdate(box);
 }
 
+function ubApplyVisibility(box) {
+    const mode = box.dataset.ub;
+    const s = box._ub;
+    const ipOpts = box.querySelector('.ub-ip-opts');
+    const wildOpt = box.querySelector('.ub-wild-opt');
+    if (ipOpts) ipOpts.hidden = mode === 'app' && (s.kind === 'domain' || s.kind === 'url');
+    if (wildOpt) wildOpt.hidden = mode === 'app' && (s.kind === 'ip' || s.kind === 'url');
+    const sh = box._ubShape;
+    if (mode !== 'app' || !sh) return;
+    const ipTotal = (sh.ipv4 || 0) + (sh.ipv6 || 0);
+    const total = ipTotal + (sh.domains || 0) + (sh.urls || 0);
+    if (total === 0) return;
+
+    const hasIp = ipTotal > 0;
+    const kinds = (hasIp ? 1 : 0) + (sh.domains > 0 ? 1 : 0) + (sh.urls > 0 ? 1 : 0);
+    const kindOpt = box.querySelector('.ub-kind-opt');
+    if (kindOpt) {
+        kindOpt.hidden = kinds <= 1;
+        const hideChoice = (val, dis) => {
+            const el = kindOpt.querySelector('input[data-k="kind"][value="' + val + '"]');
+            if (el && el.parentElement) el.parentElement.hidden = dis;
+        };
+        hideChoice('ip', !hasIp);
+        hideChoice('domain', sh.domains === 0);
+        hideChoice('url', sh.urls === 0);
+    }
+
+    if (ipOpts) {
+        ipOpts.hidden = !hasIp || s.kind === 'domain' || s.kind === 'url';
+        const famOpt = ipOpts.querySelector('.ub-family-opt');
+        if (famOpt) famOpt.hidden = sh.ipv4 === 0 || sh.ipv6 === 0;
+        const hostsOpt = ipOpts.querySelector('.ub-hosts-opt');
+        if (hostsOpt) hostsOpt.hidden = sh.hosts === 0 || sh.cidrs === 0;
+    }
+
+    if (wildOpt) {
+        wildOpt.hidden = sh.wildcards === 0 || s.kind === 'ip' || s.kind === 'url';
+    }
+
+    const presetSel = box.querySelector('select[data-k="preset"]');
+    if (presetSel) {
+        const presets = UB_PRESETS.app;
+        for (const opt of presetSel.options) {
+            const p = presets.find(x => x.id === opt.value);
+            if (!p || !p.opts) continue;
+            const o = p.opts;
+            const inapplicable =
+                (o.kind === 'domain' && sh.domains === 0) ||
+                (o.kind === 'ip' && !hasIp) ||
+                (o.family === '4' && sh.ipv4 === 0) ||
+                (o.family === '6' && sh.ipv6 === 0);
+            opt.hidden = inapplicable;
+            opt.disabled = inapplicable;
+        }
+    }
+}
+
 function ubUrl(box, forCount) {
     const mode = box.dataset.ub;
     const s = box._ub;
     const q = new URLSearchParams();
+    const ipAllowed = !(mode === 'app' && (s.kind === 'domain' || s.kind === 'url'));
+    const wildAllowed = mode === 'app' && s.kind !== 'ip' && s.kind !== 'url';
     if (mode === 'app' && s.kind) q.set('kind', s.kind);
-    if (mode !== 'domain' && s.family) q.set('family', s.family);
-    if (mode !== 'domain' && s.hosts) q.set('hosts', '1');
-    if (mode === 'app' && s.wildcards !== 'keep') q.set('wildcards', s.wildcards);
+    if (mode !== 'domain' && ipAllowed && s.family) q.set('family', s.family);
+    if (mode !== 'domain' && ipAllowed && s.hosts) q.set('hosts', '1');
+    if (wildAllowed && s.wildcards !== 'keep') q.set('wildcards', s.wildcards);
     if (forCount) q.set('limit', '1');
     else if (s.limit) q.set('limit', s.limit);
     const qs = q.toString();
@@ -2070,7 +2293,14 @@ function ubUrl(box, forCount) {
 }
 
 function ubUpdate(box) {
-    box.querySelector('.url-box').value = ubUrl(box, false);
+    const built = ubUrl(box, false);
+    box.querySelector('.url-box').value = built;
+    const openBtn = box.querySelector('.open-btn');
+    if (openBtn) {
+        const u = new URL(built, location.href);
+        openBtn.href = u.pathname + u.search;
+    }
+    ubApplyVisibility(box);
     const preset = UB_PRESETS[box.dataset.ub].find(p => p.id === box._ub.preset);
     box.querySelector('.ub-where').textContent = preset && preset.where ? 'Goes in: ' + preset.where : '';
     clearTimeout(box._ubTimer);
@@ -2079,6 +2309,18 @@ function ubUpdate(box) {
 
 async function ubCount(box, preset) {
     const note = box.querySelector('.ub-note');
+    const openBtn = box.querySelector('.open-btn');
+    const setOpenDisabled = (dis) => {
+        if (!openBtn) return;
+        openBtn.classList.toggle('is-empty', dis);
+        if (dis) {
+            openBtn.setAttribute('aria-disabled', 'true');
+            openBtn.setAttribute('tabindex', '-1');
+        } else {
+            openBtn.removeAttribute('aria-disabled');
+            openBtn.removeAttribute('tabindex');
+        }
+    };
     const probe = ubUrl(box, true);
     // Same-origin path: the card's URL may name the LAN address while this
     // page was loaded by hostname, and a cross-origin probe would fail.
@@ -2087,19 +2329,47 @@ async function ubCount(box, preset) {
     try {
         const r = await fetch(u.pathname + u.search, {headers: {'X-TFM-Probe': '1'}});
         if (probe !== ubUrl(box, true)) return;          // options moved on meanwhile
+        const rawShape = r.headers.get('X-List-Shape');
+        if (rawShape) {
+            try { box._ubShape = JSON.parse(rawShape); } catch (e) {}
+            ubApplyVisibility(box);
+        }
         if (r.ok) n = parseInt(r.headers.get('X-Entry-Count'), 10);
-        else if (r.status === 404) { note.textContent = 'This list is not being served (unknown or switched off).'; note.className = 'ub-note warn'; return; }
+        else if (r.status === 404) {
+            note.textContent = 'This list is not being served (unknown or switched off).';
+            note.className = 'ub-note warn';
+            setOpenDisabled(true);
+            return;
+        }
     } catch (e) { /* offline: leave the count out, the URL is still right */ }
-    if (n === null || Number.isNaN(n)) { note.textContent = ''; return; }
+    if (n === null || Number.isNaN(n)) { note.textContent = ''; setOpenDisabled(false); return; }
+    setOpenDisabled(n === 0);
     const s = box._ub;
+    const sh = box._ubShape;
     const limit = s.limit ? parseInt(s.limit, 10) : 0;
     const app = box.dataset.ub === 'app';
-    let msg = 'This URL serves ' + n.toLocaleString() + ' entr' + (n === 1 ? 'y' : 'ies') + '.';
+    let msg = n.toLocaleString() + ' ' + (n === 1 ? 'entry' : 'entries') + '.';
     let warn = false;
     const filtered = s.kind || s.family || s.hosts || s.wildcards !== 'keep';
     if (n === 0) {
         // Only blame the options when there are some; an empty tier is just empty.
-        msg = filtered ? 'This URL serves no entries with these options.' : 'This list has no entries right now.';
+        if (!filtered) {
+            msg = 'This list has no entries right now.';
+        } else if (s.hosts && sh && sh.hosts === 0 && sh.cidrs > 0) {
+            msg = 'CIDR networks only; uncheck "Single IPs only".';
+        } else if (s.kind === 'domain' && sh && sh.domains === 0) {
+            msg = 'No domain entries in this list.';
+        } else if (s.kind === 'url' && sh && sh.urls === 0) {
+            msg = 'No URL entries in this list.';
+        } else if (s.kind === 'ip' && sh && (sh.ipv4 + sh.ipv6) === 0) {
+            msg = 'No IP entries in this list.';
+        } else if (s.family === '4' && sh && sh.ipv4 === 0) {
+            msg = 'No IPv4 entries in this list.';
+        } else if (s.family === '6' && sh && sh.ipv6 === 0) {
+            msg = 'No IPv6 entries in this list.';
+        } else {
+            msg = 'No entries match these options.';
+        }
         warn = !!filtered;
     } else if (limit && n > limit) {
         if (app) {

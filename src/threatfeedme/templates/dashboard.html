@@ -20,7 +20,7 @@
     <a class="notice" href="/#feeds" onclick="showPendingFeeds()"
        title="{{ catalog.pending|join(', ') }}: added to the feed catalog and waiting for you to Add or Dismiss them under Feeds">{{ catalog.pending|length }} new feed{{ 's' if catalog.pending|length != 1 }} available</a>
     {% endif %}
-    <a class="health{% if pulse.first_problem %} warn{% elif pulse.pending_count %} pending{% endif %}" href="/#feeds"
+    <a id="header-health-pill" class="health{% if pulse.first_problem %} warn{% elif pulse.pending_count %} pending{% endif %}" href="/#feeds"
        title="{% if pulse.first_problem %}problem: {{ pulse.first_problem }}{% if pulse.problem_count > 1 %} +{{ pulse.problem_count - 1 }} more{% endif %}{% elif pulse.pending_count %}{{ pulse.pending_count }} awaiting first fetch{% else %}all feeds reporting{% endif %}">
         <i aria-hidden="true"></i>{{ pulse.feeds_healthy }} of {{ pulse.feeds_total }} enabled feeds healthy{% if pulse.first_problem %}<span class="health-name">: {{ pulse.first_problem }}{% if pulse.problem_count > 1 %} +{{ pulse.problem_count - 1 }}{% endif %}</span>{% endif %}
     </a>
@@ -299,6 +299,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     </div>
     <div class="toolbar">
         <button class="mini-btn" onclick="restoreDefaults()">Restore default feeds</button>
+        <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Feed report</a>
         <span class="grow"></span>
         <a class="mini-btn" href="#system">Schedule and retention</a>
     </div>
@@ -326,7 +327,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             {% for row in feed_rows if row.kind == g.kind %}
             <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}>
                 <td>
-                    <b>{{ row.name }}</b>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
+                    <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
                     <div class="muted">{{ row.feed_type }} · {{ row.source_kind }} · w={{ row.weight }}{% if row.every %} · every {{ row.every }}{% if row.next_min is not none %} · <span class="next-fetch">{% if row.next_min < 1 %}due now{% else %}next in ~{{ row.next_min }}m{% endif %}</span>{% endif %}{% endif %}</div>
                 </td>
@@ -363,6 +364,10 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     <button class="mini-btn" title="API key is read from ${{ row.auth_env }}; saved keys go to the server's data-volume .env"
                         aria-label="Set API key for {{ row.name }}"
                         onclick='setApiKey({{ row.name|tojson }}, {{ row.auth_env|tojson }}, {{ row.taxii|tojson }})'>{% if row.key_configured %}Key ✓{% else %}Set key{% endif %}</button>
+                    {% endif %}
+                    {% if row.pending or not row.enabled %}
+                    <button type="button" class="mini-btn" aria-label="Preview impact of {{ row.name }}"
+                        onclick='previewFeedImpact({{ row.name|tojson }}, this)'>Preview</button>
                     {% endif %}
                     {% if row.pending %}
                     {# Catalog review queue (auto_add OFF): Add goes live,
@@ -672,8 +677,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                initial default. #}
             <div class="setting-row">
                 <label for="catalog-auto-add">Auto-add new catalog feeds</label>
-                <span class="interval-box"><input id="catalog-auto-add" type="checkbox"{% if catalog_auto_add %} checked{% endif %}
-                    aria-label="Automatically add new remote catalog feeds"></span>
+                <span class="switch"><input id="catalog-auto-add" type="checkbox"{% if catalog_auto_add %} checked{% endif %}
+                    aria-label="Automatically add new remote catalog feeds"><span></span></span>
                 <button class="mini-btn" onclick="saveCatalogAutoAdd(this)">Save</button>
                 {% if not catalog or catalog.enabled %}
                 <button type="button" class="mini-btn" onclick="checkCatalogNow(this)">Check now</button>
@@ -831,6 +836,29 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <div class="actions">
             <button class="cancel" onclick="closeFpModal()">Close</button>
             <button class="btn" onclick="clearAllFp()">Clear all</button>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="feed-meta-json">{{ feed_meta_map|tojson }}</script>
+<div class="modal-overlay" id="feed-info-modal" role="dialog" aria-modal="true" aria-labelledby="feed-info-title">
+    <div class="modal">
+        <h3 id="feed-info-title">Feed provenance: <span id="feed-info-name"></span></h3>
+        <p class="muted" id="feed-info-summary"></p>
+        <dl class="sysinfo" id="feed-info-details"></dl>
+        <div class="actions">
+            <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
+            <button class="cancel" onclick="closeFeedInfoModal()">Close</button>
+        </div>
+    </div>
+</div>
+<div class="modal-overlay" id="feed-preview-modal" role="dialog" aria-modal="true" aria-labelledby="feed-preview-title">
+    <div class="modal">
+        <h3 id="feed-preview-title">Blast radius preview: <span id="feed-preview-name"></span></h3>
+        <p class="muted" id="feed-preview-status">Simulating tier impact without modifying your corpus...</p>
+        <div id="feed-preview-warnings"></div>
+        <dl class="sysinfo" id="feed-preview-details"></dl>
+        <div class="actions">
+            <button class="cancel" onclick="closeFeedPreviewModal()">Close</button>
         </div>
     </div>
 </div>
