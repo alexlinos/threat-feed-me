@@ -392,16 +392,41 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
 }
 
 
+SOURCE_TYPE_LABELS: Dict[str, str] = {
+    "community_aggregator": "Community aggregator",
+    "community_sensor": "Community sensor",
+    "crowdsec_integration": "CrowdSec integration",
+    "curated_netblocks": "Curated netblocks",
+    "custom": "Custom",
+    "first_party_honeypot": "First-party honeypot",
+    "local_sample": "Local sample",
+    "national_cert": "National CERT",
+    "researcher_iocs": "Researcher IOCs",
+    "retired": "Retired",
+    "vendor_telemetry": "Vendor telemetry",
+}
+
+
+def format_source_type(source_type: str) -> str:
+    """Return a human-readable label for a feed's source_type key."""
+    if not source_type:
+        return "Unknown"
+    return SOURCE_TYPE_LABELS.get(source_type) or source_type.replace("_", " ").strip().capitalize()
+
+
 def get_feed_metadata(name: str) -> Dict[str, Any]:
     """Return catalog provenance metadata for ``name`` or a safe custom fallback."""
     meta = FEED_METADATA.get(name)
     if meta is not None:
-        return dict(meta)
-    return _entry(
-        "Operator / Custom",
-        "",
-        "custom",
-        "Custom",
-        "terms",
-        "Custom or operator-added feed not part of the shipped catalog.",
-    )
+        out = dict(meta)
+    else:
+        out = _entry(
+            "Operator / Custom",
+            "",
+            "custom",
+            "Custom",
+            "terms",
+            "Custom or operator-added feed not part of the shipped catalog.",
+        )
+    out["source_type_label"] = format_source_type(out["source_type"])
+    return out

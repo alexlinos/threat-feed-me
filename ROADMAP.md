@@ -5,57 +5,63 @@ already decided, so whoever builds it starts from them.
 
 ## 2.8.0
 
-**Landed on `main`:**
+**Shipped in 2.8.0:**
 
 - **Manual catalog check button.** *Check now* button next to *Auto-add new
   catalog feeds* under System (`POST /api/catalog/sync`) so an operator can
   pull a new `feed_catalog.yaml` version on demand instead of waiting up to
   24 hours for the scheduled poll.
-- **Catalog v6 & attribution updates.** Promoted `tweetfeed_ips` (default ON,
-  CC0 1.0) and added opt-in `trapline_ioc` and `netapi_nightwatch` (CC BY 4.0)
-  with full source attributions in `README.md`; retired `joewein_dom_bl` and
-  stopped Radar/Feed Scout from alerting on disabled 410 tombstones.
-
-**Planned:**
-
+- **Catalog v6 & v7 & attribution updates.** Promoted `tweetfeed_ips` (default
+  ON, CC0 1.0) and added opt-in `trapline_ioc` and `netapi_nightwatch`
+  (CC BY 4.0) with full source attributions in `README.md`; retired
+  `joewein_dom_bl` and `bbcan177`, and stopped Radar/Feed Scout from alerting
+  on disabled 410 tombstones.
 - **Unified Feed Governance & Provenance Report.** On-the-fly report
   (`/report/feeds` printable HTML with `@media print` for Save-as-PDF, plus
   `/api/report/feeds?format=md|json` for Markdown and JSON) triggered from
   the dashboard. Built 100% locally from `feed_telemetry(core.db)`, Ownership
-  Guard stats, and baked feed metadata:
+  Guard stats, and baked feed metadata (`src/threatfeedme/feed_metadata.py`):
   1. *Executive Posture:* TFM version, catalog version, enabled vs opt-in
      feeds, indicator counts by tier (`High` / `Medium` / `Everything`), and
      Ownership Guard protected prefixes / suppressed friendly-fire count.
-  2. *Source & License Register:* publisher, source type (first-party
-     honeypot, national CERT, researcher IOCs, community aggregator), license,
+  2. *Source & License Register:* publisher, humanized source type, license,
      commercial-use status, and copy-paste attribution text.
   3. *Signal Quality & Overlap:* per-feed entry count, unique contribution %,
      top overlapping feed, false-positive penalty factor, and fetch health /
      freshness.
   4. *Custom / Operator-Added Feeds:* separated from the shipped catalog for
      audit clarity.
-- **Per-feed detail card / popover.** Clicking an info icon or feed name in
-  the Feeds table shows the same per-feed provenance, license, live overlap,
-  and FP penalty without cluttering the table.
+- **Per-feed detail card / modal.** Clicking `info` in the Feeds table shows
+  per-feed provenance, license, live overlap, and FP penalty without
+  cluttering the table.
+- **Queued per-feed refresh buttons.** Keeps other rows' `Refresh` buttons
+  clickable while a feed is `Feeding`, flips clicked rows to `Queued`
+  (client-side FIFO queue that runs the next feed when the active refresh
+  completes, reloading once the queue drains), and adds `.mini-btn:disabled`
+  styling.
+- **Blast Radius Preview.** *Preview* action on disabled and awaiting-review
+  feeds that fetches into memory (without mutating the corpus), simulates
+  scoring + Ownership Guard + Never-Block + `authoritative_domain_feeds`
+  promotion, and shows projected cumulative tier deltas
+  (`High` / `Medium` / `Everything`) and overlap before toggling on.
+- **Silent-Zombie Detector (content-hash freshness).** Tracks a `sha256`
+  content hash and `last_content_change_at` per feed in SQLite and daily
+  `radar.json`. Feeds returning `200 OK` with byte-identical content for
+  14-30+ days are badged `stale` on the dashboard and flagged in Feed Scout.
+- **Domain High-tier & rescore optimization.** Added
+  `scoring.tiering.domain_high_threshold: 1.85` and promoted keyless primary
+  curators (`openphish_community`, `phishunt`, `drb_ra_c2`) to
+  `authoritative_domain_feeds`, and raised scorer `_differs` `eps` to `0.005`
+  to cut recency-decay SQLite rewrites by ~95%.
+- **Context-aware Application URL Builder.** Probes list entry shape via
+  `X-List-Shape`, hides inapplicable controls and presets per list, adds a
+  same-origin `Open` button beside `Copy`, and explains 0-entry filters.
+
+**Still open (2.9.0+):**
+
 - **Optional AI Abuse list.** Evaluate curated AI-infrastructure / LLMjacking
   feeds (such as Trapline's `feeds/ai-infra.txt` and peers) as a dedicated
   opt-in list.
-- **Queued per-feed refresh buttons.** Keep other rows' `Refresh` buttons
-  clickable while a feed is `Feeding`, flip clicked rows to `Queued`
-  (client-side FIFO queue that runs the next feed when the active refresh
-  completes, reloading once the queue drains), and add `.mini-btn:disabled`
-  styling.
-- **Blast Radius Preview.** A *Preview impact* action on any disabled or
-  awaiting-review feed that fetches it in memory (without mutating the
-  corpus), simulates scoring + Ownership Guard + Never-Block +
-  `authoritative_domain_feeds` promotion, and shows projected tier deltas
-  (`High` / `Medium` / `Everything`), overlap with enabled feeds, and any
-  authoritative-curator direct-to-`High` warning before toggling it on.
-- **Silent-Zombie Detector (content-hash freshness).** Track a `sha256`
-  content hash and `last_content_change_at` per feed in SQLite and daily
-  `radar.json`. If a feed returns `200 OK` with byte-identical content for
-  14-30+ days (even when `Last-Modified` is missing, like GitHub gists),
-  badge it `stale` on the dashboard and flag it automatically in Feed Scout.
 
 **Decided constraints**
 

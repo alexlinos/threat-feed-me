@@ -15,6 +15,7 @@ from threatfeedme import __version__, catalog_sync, ownership_guard
 from threatfeedme.feed_metadata import (
     FEED_METADATA,
     RETIRED_CATALOG_FEEDS,
+    format_source_type,
     get_feed_metadata,
 )
 from threatfeedme.ownership_guard import OwnershipGuard
@@ -91,6 +92,7 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "publisher": meta["publisher"],
             "homepage": meta["homepage"],
             "source_type": meta["source_type"],
+            "source_type_label": meta.get("source_type_label") or format_source_type(meta["source_type"]),
             "license": meta["license"],
             "commercial_ok": meta["commercial_ok"],
             "attribution": meta["attribution"],
@@ -241,7 +243,8 @@ def render_feed_report_markdown(report: Dict[str, Any]) -> str:
     ])
     for r in enabled:
         lines.append(
-            f"| `{r['name']}` | {r['kind']} | {r['publisher']} | {r['source_type']} | "
+            f"| `{r['name']}` | {r['kind']} | {r['publisher']} | "
+            f"{r.get('source_type_label') or r['source_type']} | "
             f"{r['license']} | {_commercial_label(r['commercial_ok'])} | "
             f"{'Key' if r['requires_auth'] else 'Keyless'} |"
         )

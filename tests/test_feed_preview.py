@@ -66,6 +66,8 @@ def test_preview_authoritative_domain_feed_shows_direct_to_high_jump(db: Databas
     assert res["already_present"] == 2
     assert res["tiers"]["delta"]["high"] == 3
     assert res["tiers"]["projected"]["high"] == 3
+    assert res["tiers"]["delta"]["medium"] == 3
+    assert res["tiers"]["projected"]["medium"] == 3
     assert res["top_overlaps"][0]["feed"] == "phishing_army"
     assert any("Authoritative domain feed" in w for w in res["warnings"])
     # Read-only guarantee: live DB corpus untouched
@@ -128,8 +130,10 @@ def test_preview_ip_feed_ownership_guard_never_block_and_promotions(db: Database
     assert res["never_block_hits"] == 1
     assert res["eligible_count"] == 3
     assert res["net_new"] == 1
+    assert res["tiers"]["current"]["medium"] == 1
     assert res["tiers"]["delta"]["high"] == 1
-    assert res["tiers"]["delta"]["medium"] == 0  # +1 promoted from low, -1 moved to high
+    assert res["tiers"]["delta"]["medium"] == 1  # cumulative Medium: +1 low->medium; medium->high stays in Medium
+    assert res["tiers"]["projected"]["medium"] == 2
     assert res["tiers"]["delta"]["everything"] == 1
     assert db.get_stats_summary()["total"] == 2
 

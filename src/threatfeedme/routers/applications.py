@@ -19,7 +19,7 @@ import hashlib
 import io
 import json
 import logging
-from typing import Annotated, Optional
+from typing import Annotated, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
@@ -123,8 +123,9 @@ def _served(request: Request, name: str, ext: str, limit: Optional[int],
         # A switched-off list (catalog toggle, issue #28) is not served:
         # its URL 404s exactly like an unknown list's.
         raise HTTPException(status_code=404, detail="Unknown application list")
+    raw_entries = core.db.get_entries(name)
     entries = applications.select_entries(
-        core.db.get_entries(name), kind=kind, family=int(family) if family else None,
+        raw_entries, kind=kind, family=int(family) if family else None,
         hosts=bool(hosts), wildcards=wildcards or "keep")
     total = len(entries)
     if limit is not None:
@@ -132,18 +133,29 @@ def _served(request: Request, name: str, ext: str, limit: Optional[int],
     if not request.headers.get("x-tfm-probe"):   # the URL builder's count probe
         from threatfeedme import polls
         polls.record(core.db, f"lists/{name}.{ext}", request.headers.get("user-agent", ""))
-    return entries, total, row
+    return entries, total, row, raw_entries
 
 
-def _respond(request: Request, body: str, media_type: str, total: int) -> Response:
+def _respond(request: Request, body: str, media_type: str, total: int,
+             extra_headers: Optional[Dict[str, str]] = None) -> Response:
     """Every format gets an ETag (from the body, so each option combination
     has its own) and X-Entry-Count, the size before ?limit: ?limit=1 reads a
     list's size without downloading it."""
     etag = '"' + hashlib.sha256(body.encode()).hexdigest() + '"'
     headers = {"Cache-Control": "no-cache", "ETag": etag, "X-Entry-Count": str(total)}
+    if extra_headers:
+        headers.update(extra_headers)
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers=headers)
     return Response(body, media_type=media_type, headers=headers)
+
+
+def _probe_headers(request: Request, raw_entries: List[str]) -> Optional[Dict[str, str]]:
+    """Return X-List-Shape only for dashboard URL builder probes."""
+    if not request.headers.get("x-tfm-probe"):
+        return None
+    shape = applications.list_shape(raw_entries)
+    return {"X-List-Shape": json.dumps(shape, separators=(",", ":"))}
 
 
 @router.get("/lists/index.json")
@@ -174,21 +186,21 @@ def list_index(request: Request):
 def list_txt(name: str, request: Request, limit: Optional[int] = _LIMIT,
              kind: _Kind = None, family: _Family = None, hosts: _Hosts = None,
              wildcards: _Wildcards = None):
-    entries, total, _row = _served(request, name, "txt", limit, kind, family, hosts, wildcards)
+    entries, total, _row, raw = _served(request, name, "txt", limit, kind, family, hosts, wildcards)
     body = "\n".join(entries) + ("\n" if entries else "")
-    return _respond(request, body, "text/plain; charset=utf-8", total)
+    return _respond(request, body, "text/plain; charset=utf-8", total, _probe_headers(request, raw))
 
 
 @router.get("/lists/{name}.csv")
 def list_csv(name: str, request: Request, limit: Optional[int] = _LIMIT,
              kind: _Kind = None, family: _Family = None, hosts: _Hosts = None,
              wildcards: _Wildcards = None):
-    entries, total, _row = _served(request, name, "csv", limit, kind, family, hosts, wildcards)
+    entries, total, _row, raw = _served(request, name, "csv", limit, kind, family, hosts, wildcards)
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\r\n")
     for e in entries:
         writer.writerow([e])
-    return _respond(request, buf.getvalue(), "text/csv; charset=utf-8", total)
+    return _respond(request, buf.getvalue(), "text/csv; charset=utf-8", total, _probe_headers(request, raw))
 
 
 @router.get("/lists/{name}.json")
@@ -202,13 +214,13 @@ def list_json(name: str, request: Request, limit: Optional[int] = _LIMIT,
     `version` and `checksum` describe the whole stored list (the same values
     /lists/index.json reports), whatever options this URL carries; `entries`
     and the per-kind arrays are what this URL serves after its options."""
-    entries, total, row = _served(request, name, "json", limit, kind, family, hosts, wildcards)
+    entries, total, row, raw = _served(request, name, "json", limit, kind, family, hosts, wildcards)
     summary = applications.list_summary(core.db, row)
     history = core.db.get_history(name, limit=1)
     doc = {"name": name, "version": summary["version"], "checksum": summary["checksum"],
            "changed_at": history[0]["refreshed_at"] if history else None,
            "entries": entries, **applications.split_entries(entries)}
-    return _respond(request, json.dumps(doc), "application/json", total)
+    return _respond(request, json.dumps(doc), "application/json", total, _probe_headers(request, raw))
 
 
 # ------------------------------------------------------------------- API --

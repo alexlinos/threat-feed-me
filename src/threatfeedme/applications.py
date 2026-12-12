@@ -222,6 +222,27 @@ def select_entries(entries: List[str], kind: Optional[str] = None,
     return out
 
 
+def list_shape(entries: List[str]) -> Dict[str, int]:
+    """Counts of each entry kind and sub-kind for the URL builder UI probe."""
+    shape = {
+        "ipv4": 0, "ipv6": 0, "domains": 0, "urls": 0,
+        "hosts": 0, "cidrs": 0, "wildcards": 0,
+    }
+    for e in entries:
+        k = entry_kind(e)
+        if k == "ip":
+            net = ipaddress.ip_network(e, strict=False)
+            shape["ipv4" if net.version == 4 else "ipv6"] += 1
+            shape["hosts" if net.prefixlen == net.max_prefixlen else "cidrs"] += 1
+        elif k == "domain":
+            shape["domains"] += 1
+            if e.startswith("*."):
+                shape["wildcards"] += 1
+        else:
+            shape["urls"] += 1
+    return shape
+
+
 def split_entries(entries: List[str]) -> Dict[str, List[str]]:
     """Entries by the kinds firewall object models keep apart (issue #39):
     an address group cannot mix IP versions, and names are separate objects.

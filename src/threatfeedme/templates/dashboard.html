@@ -677,8 +677,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                initial default. #}
             <div class="setting-row">
                 <label for="catalog-auto-add">Auto-add new catalog feeds</label>
-                <span class="interval-box"><input id="catalog-auto-add" type="checkbox"{% if catalog_auto_add %} checked{% endif %}
-                    aria-label="Automatically add new remote catalog feeds"></span>
+                <span class="switch"><input id="catalog-auto-add" type="checkbox"{% if catalog_auto_add %} checked{% endif %}
+                    aria-label="Automatically add new remote catalog feeds"><span></span></span>
                 <button class="mini-btn" onclick="saveCatalogAutoAdd(this)">Save</button>
                 {% if not catalog or catalog.enabled %}
                 <button type="button" class="mini-btn" onclick="checkCatalogNow(this)">Check now</button>

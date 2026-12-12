@@ -559,6 +559,11 @@ scoring:
     method: effective_votes
     medium_floor: 1.1
     high_floor: 2.0
+    # Domains have fewer independent feeds and heavy aggregator overlap, so
+    # two low-overlap domain feeds (>= 1.85 effective votes) qualify for High
+    # while correlated aggregator pairs (~1.57) remain Medium. IP tiering
+    # keeps high_floor: 2.0.
+    domain_high_threshold: 1.85
 
   # A feed votes for an indicator while it lists it, and for vote_grace_days
   # after it drops it. Before v2.5.0 a vote lasted until retention aged the
@@ -582,17 +587,16 @@ scoring:
     # uploads, local lists, or manual adds tops out at medium.
     require_threat_intel: true
     # Domain HIGH is provenance-first: a domain reported by any feed listed
-    # here is high-confidence on that feed's word alone. Domain blocklists
-    # aggregate each other, so the overlap-discounted vote count collapses
-    # their consensus toward one witness and votes alone can't reach HIGH;
+    # here is high-confidence on that feed's word alone (still gated by
+    # shared_platform_domains below). Domain blocklists aggregate each other,
+    # so the overlap-discounted vote count collapses toward one witness;
     # WHO reported a domain is the honest signal. List only primary curators
-    # (not aggregators): urlhaus_keyed is abuse.ch's curated
-    # malware-distribution list (keyed, ships disabled — enable it and set
-    # URLHAUS_AUTH_KEY to restore the roster's authoritative domain source);
-    # cert_pl is a national CERT (ships disabled — listing it here
-    # simply takes effect if you enable it). A tier-scoped whitelist entry
-    # excludes a false positive from HIGH without dropping it entirely.
+    # (not aggregators): openphish_community, phishunt, and drb_ra_c2 are the
+    # keyless default curators; urlhaus_keyed and cert_pl are opt-in.
     authoritative_domain_feeds:
+      - openphish_community
+      - phishunt
+      - drb_ra_c2
       - urlhaus_keyed
       - cert_pl
     # Shared-hosting guard for the provenance path above. A domain under one

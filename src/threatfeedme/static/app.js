@@ -805,7 +805,7 @@ function openFeedInfo(name) {
         : 'Check publisher terms';
     const rows = [
         ['Publisher', m.publisher || 'Unknown', m.homepage || ''],
-        ['Source type', m.source_type || 'unknown', ''],
+        ['Source type', m.source_type_label || m.source_type || 'Unknown', ''],
         ['License', m.license || 'Unknown', ''],
         ['Commercial use', comm, ''],
     ];
@@ -2188,18 +2188,21 @@ function ubRender(box) {
         presets.map(p => '<option value="' + p.id + '"' + (p.id === s.preset ? ' selected' : '') + '>' + esc(p.label) + '</option>').join('') +
         '<option value="custom"' + (s.preset === 'custom' ? ' selected' : '') + '>Custom</option></select></div>';
     if (mode === 'app') {
-        html += ubSeg('kind-' + id, 'Entries', s.kind,
-                      [['', 'All'], ['ip', 'IPs'], ['domain', 'Domains'], ['url', 'URLs']]);
+        html += '<div class="ub-kind-opt">' + ubSeg('kind-' + id, 'Entries', s.kind,
+                      [['', 'All'], ['ip', 'IPs'], ['domain', 'Domains'], ['url', 'URLs']]) + '</div>';
     }
     if (mode !== 'domain') {
-        html += ubSeg('family-' + id, 'IP version', s.family, [['', 'Both'], ['4', 'IPv4'], ['6', 'IPv6']]);
-        html += '<label class="ub-check"><input type="checkbox" data-k="hosts"' + (s.hosts ? ' checked' : '') +
-            '> Single addresses only (leave out networks)</label>';
+        html += '<div class="ub-ip-opts">' +
+            '<div class="ub-family-opt">' +
+            ubSeg('family-' + id, 'IP version', s.family, [['', 'Both'], ['4', 'IPv4'], ['6', 'IPv6']]) +
+            '</div>' +
+            '<label class="ub-check ub-hosts-opt"><input type="checkbox" data-k="hosts"' + (s.hosts ? ' checked' : '') +
+            '> Single IPs only (skip CIDRs)</label></div>';
     }
     html += '<div class="ub-row2">';
     if (mode === 'app') {
-        html += '<div class="ub-field"><label for="ubw-' + id + '">Wildcards</label><select id="ubw-' + id + '" data-k="wildcards">' +
-            [['keep', 'Keep *.example.com entries'], ['drop', 'Leave them out']]
+        html += '<div class="ub-field ub-wild-opt"><label for="ubw-' + id + '">Wildcards</label><select id="ubw-' + id + '" data-k="wildcards">' +
+            [['keep', 'Keep *.domain'], ['drop', 'Skip *.domain']]
                 .map(([v, t]) => '<option value="' + v + '"' + (v === s.wildcards ? ' selected' : '') + '>' + t + '</option>').join('') +
             '</select></div>';
     }
@@ -2209,20 +2212,80 @@ function ubRender(box) {
         ['txt', 'csv', 'json'].map(f => '<option value="' + f + '"' + (f === s.fmt ? ' selected' : '') + '>.' + f + '</option>').join('') +
         '</select></div></div>';
     html += '<div class="url-row"><input class="url-box" type="text" readonly onclick="this.select()" aria-label="Built URL">' +
+        '<a class="open-btn" target="_blank" rel="noopener">Open</a>' +
         '<button class="copy-btn" type="button" onclick="copyUrl(this)">Copy</button></div>' +
         '<p class="ub-note" aria-live="polite"></p><p class="ub-where"></p>';
     box.querySelector('.ub-body').innerHTML = html;
     ubUpdate(box);
 }
 
+function ubApplyVisibility(box) {
+    const mode = box.dataset.ub;
+    const s = box._ub;
+    const ipOpts = box.querySelector('.ub-ip-opts');
+    const wildOpt = box.querySelector('.ub-wild-opt');
+    if (ipOpts) ipOpts.hidden = mode === 'app' && (s.kind === 'domain' || s.kind === 'url');
+    if (wildOpt) wildOpt.hidden = mode === 'app' && (s.kind === 'ip' || s.kind === 'url');
+    const sh = box._ubShape;
+    if (mode !== 'app' || !sh) return;
+    const ipTotal = (sh.ipv4 || 0) + (sh.ipv6 || 0);
+    const total = ipTotal + (sh.domains || 0) + (sh.urls || 0);
+    if (total === 0) return;
+
+    const hasIp = ipTotal > 0;
+    const kinds = (hasIp ? 1 : 0) + (sh.domains > 0 ? 1 : 0) + (sh.urls > 0 ? 1 : 0);
+    const kindOpt = box.querySelector('.ub-kind-opt');
+    if (kindOpt) {
+        kindOpt.hidden = kinds <= 1;
+        const hideChoice = (val, dis) => {
+            const el = kindOpt.querySelector('input[data-k="kind"][value="' + val + '"]');
+            if (el && el.parentElement) el.parentElement.hidden = dis;
+        };
+        hideChoice('ip', !hasIp);
+        hideChoice('domain', sh.domains === 0);
+        hideChoice('url', sh.urls === 0);
+    }
+
+    if (ipOpts) {
+        ipOpts.hidden = !hasIp || s.kind === 'domain' || s.kind === 'url';
+        const famOpt = ipOpts.querySelector('.ub-family-opt');
+        if (famOpt) famOpt.hidden = sh.ipv4 === 0 || sh.ipv6 === 0;
+        const hostsOpt = ipOpts.querySelector('.ub-hosts-opt');
+        if (hostsOpt) hostsOpt.hidden = sh.hosts === 0 || sh.cidrs === 0;
+    }
+
+    if (wildOpt) {
+        wildOpt.hidden = sh.wildcards === 0 || s.kind === 'ip' || s.kind === 'url';
+    }
+
+    const presetSel = box.querySelector('select[data-k="preset"]');
+    if (presetSel) {
+        const presets = UB_PRESETS.app;
+        for (const opt of presetSel.options) {
+            const p = presets.find(x => x.id === opt.value);
+            if (!p || !p.opts) continue;
+            const o = p.opts;
+            const inapplicable =
+                (o.kind === 'domain' && sh.domains === 0) ||
+                (o.kind === 'ip' && !hasIp) ||
+                (o.family === '4' && sh.ipv4 === 0) ||
+                (o.family === '6' && sh.ipv6 === 0);
+            opt.hidden = inapplicable;
+            opt.disabled = inapplicable;
+        }
+    }
+}
+
 function ubUrl(box, forCount) {
     const mode = box.dataset.ub;
     const s = box._ub;
     const q = new URLSearchParams();
+    const ipAllowed = !(mode === 'app' && (s.kind === 'domain' || s.kind === 'url'));
+    const wildAllowed = mode === 'app' && s.kind !== 'ip' && s.kind !== 'url';
     if (mode === 'app' && s.kind) q.set('kind', s.kind);
-    if (mode !== 'domain' && s.family) q.set('family', s.family);
-    if (mode !== 'domain' && s.hosts) q.set('hosts', '1');
-    if (mode === 'app' && s.wildcards !== 'keep') q.set('wildcards', s.wildcards);
+    if (mode !== 'domain' && ipAllowed && s.family) q.set('family', s.family);
+    if (mode !== 'domain' && ipAllowed && s.hosts) q.set('hosts', '1');
+    if (wildAllowed && s.wildcards !== 'keep') q.set('wildcards', s.wildcards);
     if (forCount) q.set('limit', '1');
     else if (s.limit) q.set('limit', s.limit);
     const qs = q.toString();
@@ -2230,7 +2293,14 @@ function ubUrl(box, forCount) {
 }
 
 function ubUpdate(box) {
-    box.querySelector('.url-box').value = ubUrl(box, false);
+    const built = ubUrl(box, false);
+    box.querySelector('.url-box').value = built;
+    const openBtn = box.querySelector('.open-btn');
+    if (openBtn) {
+        const u = new URL(built, location.href);
+        openBtn.href = u.pathname + u.search;
+    }
+    ubApplyVisibility(box);
     const preset = UB_PRESETS[box.dataset.ub].find(p => p.id === box._ub.preset);
     box.querySelector('.ub-where').textContent = preset && preset.where ? 'Goes in: ' + preset.where : '';
     clearTimeout(box._ubTimer);
@@ -2239,6 +2309,18 @@ function ubUpdate(box) {
 
 async function ubCount(box, preset) {
     const note = box.querySelector('.ub-note');
+    const openBtn = box.querySelector('.open-btn');
+    const setOpenDisabled = (dis) => {
+        if (!openBtn) return;
+        openBtn.classList.toggle('is-empty', dis);
+        if (dis) {
+            openBtn.setAttribute('aria-disabled', 'true');
+            openBtn.setAttribute('tabindex', '-1');
+        } else {
+            openBtn.removeAttribute('aria-disabled');
+            openBtn.removeAttribute('tabindex');
+        }
+    };
     const probe = ubUrl(box, true);
     // Same-origin path: the card's URL may name the LAN address while this
     // page was loaded by hostname, and a cross-origin probe would fail.
@@ -2247,19 +2329,47 @@ async function ubCount(box, preset) {
     try {
         const r = await fetch(u.pathname + u.search, {headers: {'X-TFM-Probe': '1'}});
         if (probe !== ubUrl(box, true)) return;          // options moved on meanwhile
+        const rawShape = r.headers.get('X-List-Shape');
+        if (rawShape) {
+            try { box._ubShape = JSON.parse(rawShape); } catch (e) {}
+            ubApplyVisibility(box);
+        }
         if (r.ok) n = parseInt(r.headers.get('X-Entry-Count'), 10);
-        else if (r.status === 404) { note.textContent = 'This list is not being served (unknown or switched off).'; note.className = 'ub-note warn'; return; }
+        else if (r.status === 404) {
+            note.textContent = 'This list is not being served (unknown or switched off).';
+            note.className = 'ub-note warn';
+            setOpenDisabled(true);
+            return;
+        }
     } catch (e) { /* offline: leave the count out, the URL is still right */ }
-    if (n === null || Number.isNaN(n)) { note.textContent = ''; return; }
+    if (n === null || Number.isNaN(n)) { note.textContent = ''; setOpenDisabled(false); return; }
+    setOpenDisabled(n === 0);
     const s = box._ub;
+    const sh = box._ubShape;
     const limit = s.limit ? parseInt(s.limit, 10) : 0;
     const app = box.dataset.ub === 'app';
-    let msg = 'This URL serves ' + n.toLocaleString() + ' entr' + (n === 1 ? 'y' : 'ies') + '.';
+    let msg = n.toLocaleString() + ' ' + (n === 1 ? 'entry' : 'entries') + '.';
     let warn = false;
     const filtered = s.kind || s.family || s.hosts || s.wildcards !== 'keep';
     if (n === 0) {
         // Only blame the options when there are some; an empty tier is just empty.
-        msg = filtered ? 'This URL serves no entries with these options.' : 'This list has no entries right now.';
+        if (!filtered) {
+            msg = 'This list has no entries right now.';
+        } else if (s.hosts && sh && sh.hosts === 0 && sh.cidrs > 0) {
+            msg = 'CIDR networks only; uncheck "Single IPs only".';
+        } else if (s.kind === 'domain' && sh && sh.domains === 0) {
+            msg = 'No domain entries in this list.';
+        } else if (s.kind === 'url' && sh && sh.urls === 0) {
+            msg = 'No URL entries in this list.';
+        } else if (s.kind === 'ip' && sh && (sh.ipv4 + sh.ipv6) === 0) {
+            msg = 'No IP entries in this list.';
+        } else if (s.family === '4' && sh && sh.ipv4 === 0) {
+            msg = 'No IPv4 entries in this list.';
+        } else if (s.family === '6' && sh && sh.ipv6 === 0) {
+            msg = 'No IPv6 entries in this list.';
+        } else {
+            msg = 'No entries match these options.';
+        }
         warn = !!filtered;
     } else if (limit && n > limit) {
         if (app) {

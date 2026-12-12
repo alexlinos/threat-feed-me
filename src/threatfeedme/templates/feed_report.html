@@ -202,7 +202,7 @@
         <td>
           {% if r.homepage %}<a href="{{ r.homepage }}" target="_blank" rel="noopener">{{ r.publisher }}</a>{% else %}{{ r.publisher }}{% endif %}
         </td>
-        <td>{{ r.source_type }}</td>
+        <td>{{ r.source_type_label or r.source_type }}</td>
         <td>{{ r.license }}</td>
         <td>
           {% if r.commercial_ok is sameas true %}Yes

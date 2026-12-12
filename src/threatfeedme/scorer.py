@@ -196,6 +196,8 @@ class ConfidenceScorer:
         self.tier_method = str(tiering.get('method', 'effective_votes'))
         self.medium_floor = float(tiering.get('medium_floor', 1.1))
         self.high_floor = float(tiering.get('high_floor', 2.0))
+        raw_dht = tiering.get('domain_high_threshold')
+        self.domain_high_threshold = float(raw_dht) if raw_dht is not None else None
         # Overlap ratios and per-source sizes are loaded once per rescore
         # (and lazily for single-IP scoring); (a, b) keys are stored both ways.
         self._overlap = None
@@ -322,8 +324,7 @@ class ConfidenceScorer:
             tier = self._determine_tier(score, len(sources or []), sources)
         else:
             med_b, high_b = self._stored_breaks(kind=indicator.kind)
-            med_b = max(med_b, self.medium_floor)
-            high_b = max(high_b, self.high_floor, med_b)
+            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=indicator.kind)
             tier = self._tier_from_votes(votes, sources, med_b, high_b,
                                          kind=indicator.kind,
                                          value=indicator.ip)
@@ -373,7 +374,8 @@ class ConfidenceScorer:
             dom_votes = [votes for _ip, _s, votes, sources, kind in evidence
                         if kind == 'domain' and sources]
             ip_med, ip_high = self.medium_floor, self.high_floor
-            dom_med, dom_high = self.medium_floor, self.high_floor
+            dom_med, dom_high = self._clamp_breaks(
+                self.medium_floor, self.high_floor, kind='domain')
             # A kind with no population keeps (or never gains) its stored
             # breaks: persisting floor breaks for an EMPTY kind would mark it
             # "already tiered" (the dashboard's Processing gate reads exactly
@@ -564,6 +566,16 @@ class ConfidenceScorer:
     TIER_FINGERPRINT_KEY = 'tier_breaks_fingerprint'
     TIER_FINGERPRINT_KEY_DOMAINS = 'tier_breaks_fingerprint_domains'
 
+    def _clamp_breaks(self, med_b: float, high_b: float,
+                      kind: str = 'ip') -> tuple[float, float]:
+        """Apply floor minimums, and optional domain_high_threshold cap/override."""
+        med_b = max(med_b, self.medium_floor)
+        if kind == 'domain' and self.domain_high_threshold is not None:
+            high_b = max(self.domain_high_threshold, med_b + 1e-9)
+        else:
+            high_b = max(high_b, self.high_floor, med_b)
+        return med_b, high_b
+
     def _breaks_for_votes(self, votes: List[float], kind: str = 'ip') -> tuple[float, float]:
         """Tier boundaries, held stable between rescores unless the vote
         distribution actually moves.
@@ -583,20 +595,20 @@ class ConfidenceScorer:
         fingerprint = self._load_fingerprint(kind=kind)
         if fingerprint is None:
             med_b, high_b = self._natural_breaks(votes)
+            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=kind)
             self._persist_fingerprint(votes, kind=kind)
             return med_b, high_b
 
         if self._fingerprint_moved(votes, fingerprint, kind=kind):
             med_b, high_b = self._natural_breaks(votes)
+            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=kind)
             self._persist_fingerprint(votes, kind=kind)
             return med_b, high_b
 
         # Distribution unchanged -> keep the stable boundaries, while still
         # enforcing configured floors as hard minimums if an operator raised them.
         med_b, high_b = self._stored_breaks(kind=kind)
-        med_b = max(med_b, self.medium_floor)
-        high_b = max(high_b, self.high_floor, med_b)
-        return med_b, high_b
+        return self._clamp_breaks(med_b, high_b, kind=kind)
 
     def _load_fingerprint(self, kind: str = 'ip') -> Optional[dict]:
         key = self.TIER_FINGERPRINT_KEY_DOMAINS if kind == 'domain' \

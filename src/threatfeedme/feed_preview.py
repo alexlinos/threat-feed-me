@@ -149,8 +149,7 @@ def preview_feed_impact(
 
     scorer = ConfidenceScorer(db, cfg)
     med_b, high_b = scorer._stored_breaks(kind=kind)
-    med_b = max(med_b, scorer.medium_floor)
-    high_b = max(high_b, scorer.high_floor, med_b)
+    med_b, high_b = scorer._clamp_breaks(med_b, high_b, kind=kind)
 
     hc_cfg = ((cfg.get("scoring") or {}).get("high_confidence") or {})
     auth_domains = set(hc_cfg.get("authoritative_domain_feeds") or [])
@@ -199,8 +198,10 @@ def preview_feed_impact(
             f"Ownership Guard will suppress {guard_hits} protected cloud/SaaS entries automatically."
         )
 
+    current_medium_cum = current_high + current_medium
+    delta_medium_cum = promoted_high + promoted_medium
     proj_high = current_high + promoted_high
-    proj_medium = max(0, current_medium + promoted_medium)
+    proj_medium_cum = max(0, current_medium_cum + delta_medium_cum)
     proj_everything = current_everything + net_new
 
     return {
@@ -218,9 +219,9 @@ def preview_feed_impact(
         "shared_platform_guarded": shared_platform_guarded,
         "top_overlaps": top_overlaps,
         "tiers": {
-            "current": {"high": current_high, "medium": current_medium, "everything": current_everything},
-            "delta": {"high": promoted_high, "medium": promoted_medium, "everything": net_new},
-            "projected": {"high": proj_high, "medium": proj_medium, "everything": proj_everything},
+            "current": {"high": current_high, "medium": current_medium_cum, "everything": current_everything},
+            "delta": {"high": promoted_high, "medium": delta_medium_cum, "everything": net_new},
+            "projected": {"high": proj_high, "medium": proj_medium_cum, "everything": proj_everything},
         },
         "warnings": warnings,
     }

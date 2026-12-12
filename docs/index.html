@@ -238,11 +238,11 @@
            poster downloads until the visitor presses play. -->
       <figure class="shot tour">
         <video controls playsinline preload="none" width="1920" height="1080" poster="assets/tour-poster.jpg"
-               aria-label="A 42-second tour of Threat Feed Me: how it works, then the Guide, Lists, Feeds and Connect views">
+               aria-label="A 48-second tour of Threat Feed Me v2.8: Guide, Lists, Apps, Feeds, Governance Reports, and Connect">
           <source src="assets/tour.mp4" type="video/mp4">
         </video>
       </figure>
-      <p class="tour-cap">The tour in 42 seconds (no sound).</p>
+      <p class="tour-cap">The tour in 48 seconds (with sound).</p>
       <div class="steps">
         <div class="step">
           <div class="step-text"><span class="step-num">01 · GUIDE</span>
@@ -261,16 +261,32 @@
           <div class="shot"><img src="assets/screens/lists.png" width="1440" height="1000" loading="lazy" alt="The Lists view"></div>
         </div>
         <div class="step">
-          <div class="step-text"><span class="step-num">03 · FEEDS</span>
+          <div class="step-text"><span class="step-num">03 · APPS</span>
+            <h3>Vendor allow-lists with an adaptive URL builder</h3>
+            <p>Switch on built-in vendor ranges for Microsoft 365, AWS, Azure, Cloudflare, Zoom, GitHub and more,
+              kept separate from threat scoring. The URL builder hides options that do not apply to the chosen list
+              and shows the live entry count before you paste.</p></div>
+          <div class="shot"><img src="assets/screens/apps.png" width="1440" height="1000" loading="lazy" alt="The Applications view with the adaptive firewall URL builder"></div>
+        </div>
+        <div class="step">
+          <div class="step-text"><span class="step-num">04 · FEEDS</span>
             <h3>See what every feed is worth</h3>
             <p>Per feed: entries, the share nobody else reports, how often it saw a threat first, what's new, health
               and false-positive flags, plus <b>Blast Radius Preview</b> before you enable an opt-in feed,
-              per-feed license cards, content-hash zombie detection, and one-click printable <b>Feed Governance
-              Reports</b>. Problems float to the top; overlap map, country heatmap and problem TLDs sit underneath.</p></div>
+              per-feed license cards, and content-hash zombie detection. Problems float to the top; overlap map,
+              country heatmap and problem TLDs sit underneath.</p></div>
           <div class="shot"><img src="assets/screens/feeds.png" width="1440" height="1000" loading="lazy" alt="The Feeds view"></div>
         </div>
         <div class="step">
-          <div class="step-text"><span class="step-num">04 · CONNECT</span>
+          <div class="step-text"><span class="step-num">05 · GOVERNANCE</span>
+            <h3>One-click Feed Governance Reports</h3>
+            <p>Export a printable HTML, Markdown or JSON governance report showing active tier counts, per-feed
+              publishers, source types, licenses, commercial-use flags, overlap metrics, and Ownership Guard
+              coverage.</p></div>
+          <div class="shot"><img src="assets/screens/report.png" width="1440" height="1000" loading="lazy" alt="The Feed Governance and Provenance Report"></div>
+        </div>
+        <div class="step">
+          <div class="step-text"><span class="step-num">06 · CONNECT</span>
             <h3>Firewalls, DNS filters, SIEMs, bouncers</h3>
             <p>Step-by-step placement for eleven firewalls and DNS filters, the TAXII 2.1 URL for your SIEM, and
               CrowdSec and UniFi panels that push after every refresh.</p></div>
