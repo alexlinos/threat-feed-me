@@ -1,21 +1,21 @@
 {
- "fetched_at": "2026-12-16 02:26 UTC",
+ "fetched_at": "2026-12-16 17:22 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17961,
+   "count": 17973,
    "baseline": false,
-   "added": 9,
+   "added": 12,
    "removed": 0,
    "added_sample": [
-    "v4|ap-southeast-1|AMAZON|56.10.210.0/23",
-    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
-    "v4|ap-southeast-3|EC2|1.178.86.0/24",
-    "v4|eu-central-1|AMAZON|3.33.3.0/24",
-    "v4|eu-central-1|AMAZON|69.107.13.192/29"
+    "v4|ap-south-2|AMAZON|16.113.212.0/23",
+    "v4|eu-west-1|AMAZON|3.33.4.0/24",
+    "v4|eu-west-1|AMAZON|35.34.107.0/24",
+    "v4|eu-west-1|AMAZON|35.34.108.0/24",
+    "v4|eu-west-1|AMAZON|69.107.13.208/29"
    ],
    "removed_sample": [],
-   "pct_change": 0.05,
+   "pct_change": 0.07,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -81,17 +81,11 @@
    "status": "ok",
    "count": 1169,
    "baseline": false,
-   "added": 6,
+   "added": 0,
    "removed": 0,
-   "added_sample": [
-    "v4|us-central1|Google Cloud|34.183.192.0/20",
-    "v4|us-central1|Google Cloud|34.184.192.0/20",
-    "v4|us-east1|Google Cloud|34.183.178.0/24",
-    "v4|us-east1|Google Cloud|34.184.177.0/24",
-    "v4|us-east5|Google Cloud|34.183.184.0/21"
-   ],
+   "added_sample": [],
    "removed_sample": [],
-   "pct_change": 0.52,
+   "pct_change": 0.0,
    "min_v4_prefix": 14,
    "min_v6_prefix": 44,
    "alert": false,
@@ -113,16 +107,16 @@
   },
   "azure_service_tags": {
    "status": "ok",
-   "count": 104009,
+   "count": 100883,
    "baseline": false,
-   "added": 3623,
-   "removed": 12194,
+   "added": 968,
+   "removed": 12665,
    "added_sample": [
+    "cidr|AzureCloud.australiacentral2|australiacentral2|23.103.173.96/27",
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404::/47",
+    "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1061:13f4:400::/56",
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1061:1600:c010::/60",
-    "cidr|AzureCloud.australiacentral|australiacentral|2603:1010:304::/47",
-    "cidr|AzureCloud.australiacentral|australiacentral|2603:1061:1600:c000::/60",
-    "cidr|AzureCloud.australiaeast|australiaeast|172.146.0.0/17"
+    "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1063:2001:c010::/60"
    ],
    "removed_sample": [
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:1000::/52",
@@ -131,12 +125,12 @@
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
    ],
-   "pct_change": 14.05,
+   "pct_change": 12.11,
    "min_v4_prefix": 10,
    "min_v6_prefix": 36,
    "alert": true,
    "alert_reasons": [
-    "changed 14.0% of entries (threshold 10%)"
+    "changed 12.1% of entries (threshold 10%)"
    ]
   },
   "cloudflare_ips": {
@@ -199,15 +193,11 @@
    "status": "ok",
    "count": 978,
    "baseline": false,
-   "added": 3,
+   "added": 0,
    "removed": 0,
-   "added_sample": [
-    "atlassian|github-for-jira|egress|2401:1d80:321c:3::/64",
-    "atlassian|github-for-jira|egress|2401:1d80:321c:4::/64",
-    "atlassian|github-for-jira|egress|2401:1d80:321c:5::/64"
-   ],
+   "added_sample": [],
    "removed_sample": [],
-   "pct_change": 0.31,
+   "pct_change": 0.0,
    "min_v4_prefix": 17,
    "min_v6_prefix": 36,
    "alert": false,
@@ -215,25 +205,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3213,
+   "count": 3211,
    "baseline": false,
-   "added": 117,
-   "removed": 114,
+   "added": 80,
+   "removed": 82,
    "added_sample": [
-    "okta|apac|core|13.112.95.21/32",
-    "okta|apac|core|13.159.80.246/32",
-    "okta|apac|core|3.104.132.223/32",
-    "okta|apac|core|54.178.107.30/32",
-    "okta|apac|workflows|13.112.95.21/32"
+    "okta|apac|core|15.168.200.181/32",
+    "okta|apac|core|52.192.65.26/32",
+    "okta|apac|core|52.62.57.67/32",
+    "okta|apac|workflows|15.168.200.181/32",
+    "okta|apac|workflows|52.192.65.26/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.158.172.177/32",
-    "okta|apac|core|3.106.8.75/32",
-    "okta|apac|core|52.196.248.182/32",
-    "okta|apac|core|57.181.220.171/32",
-    "okta|apac|workflows|13.158.172.177/32"
+    "okta|apac|core|13.208.83.114/32",
+    "okta|apac|core|13.231.61.119/32",
+    "okta|apac|core|52.65.107.226/32",
+    "okta|apac|workflows|13.208.83.114/32",
+    "okta|apac|workflows|13.231.61.119/32"
    ],
-   "pct_change": 7.2,
+   "pct_change": 5.04,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,

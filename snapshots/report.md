@@ -1,45 +1,38 @@
-# Infra list watch — 2026-12-16 02:26 UTC
+# Infra list watch — 2026-12-16 17:22 UTC
 
 | source | entries | +added | -removed | %change | status |
 |---|---|---|---|---|---|
-| aws_ip_ranges | 17961 | 9 | 0 | 0.05 | ok |
+| aws_ip_ranges | 17973 | 12 | 0 | 0.07 | ok |
 | m365_endpoints | 303 | 0 | 0 | 0.0 | ok |
 | m365_gcc_high | 127 | 0 | 0 | 0.0 | ok |
 | m365_dod | 121 | 0 | 0 | 0.0 | ok |
 | m365_china | 135 | 0 | 0 | 0.0 | ok |
-| gcp_cloud | 1169 | 6 | 0 | 0.52 | ok |
+| gcp_cloud | 1169 | 0 | 0 | 0.0 | ok |
 | gcp_goog | 148 | 0 | 0 | 0.0 | ok |
-| azure_service_tags | 104009 | 3623 | 12194 | 14.05 | ALERT: changed 14.0% of entries (threshold 10%) |
+| azure_service_tags | 100883 | 968 | 12665 | 12.11 | ALERT: changed 12.1% of entries (threshold 10%) |
 | cloudflare_ips | 22 | 0 | 0 | 0.0 | ok |
 | github_meta | 7672 | 465 | 1340 | 21.12 | ALERT: changed 21.1% of entries (threshold 10%) |
 | zoom_ips | 136 | 0 | 0 | 0.0 | ok |
-| atlassian_ips | 978 | 3 | 0 | 0.31 | ok |
-| okta_ips | 3213 | 117 | 114 | 7.2 | ok |
+| atlassian_ips | 978 | 0 | 0 | 0.0 | ok |
+| okta_ips | 3211 | 80 | 82 | 5.04 | ok |
 | fastly_ips | 24 | 0 | 0 | 0.0 | ok |
 | oci_ips | 1189 | 0 | 0 | 0.0 | ok |
 | digitalocean_ips | 1246 | 0 | 0 | 0.0 | ok |
 | stripe_ips | 177 | 0 | 0 | 0.0 | ok |
 
 ## aws_ip_ranges
-- added: `v4|ap-southeast-1|AMAZON|56.10.210.0/23`
-- added: `v4|ap-southeast-3|AMAZON|1.178.86.0/24`
-- added: `v4|ap-southeast-3|EC2|1.178.86.0/24`
-- added: `v4|eu-central-1|AMAZON|3.33.3.0/24`
-- added: `v4|eu-central-1|AMAZON|69.107.13.192/29`
-
-## gcp_cloud
-- added: `v4|us-central1|Google Cloud|34.183.192.0/20`
-- added: `v4|us-central1|Google Cloud|34.184.192.0/20`
-- added: `v4|us-east1|Google Cloud|34.183.178.0/24`
-- added: `v4|us-east1|Google Cloud|34.184.177.0/24`
-- added: `v4|us-east5|Google Cloud|34.183.184.0/21`
+- added: `v4|ap-south-2|AMAZON|16.113.212.0/23`
+- added: `v4|eu-west-1|AMAZON|3.33.4.0/24`
+- added: `v4|eu-west-1|AMAZON|35.34.107.0/24`
+- added: `v4|eu-west-1|AMAZON|35.34.108.0/24`
+- added: `v4|eu-west-1|AMAZON|69.107.13.208/29`
 
 ## azure_service_tags
+- added: `cidr|AzureCloud.australiacentral2|australiacentral2|23.103.173.96/27`
 - added: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404::/47`
+- added: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1061:13f4:400::/56`
 - added: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1061:1600:c010::/60`
-- added: `cidr|AzureCloud.australiacentral|australiacentral|2603:1010:304::/47`
-- added: `cidr|AzureCloud.australiacentral|australiacentral|2603:1061:1600:c000::/60`
-- added: `cidr|AzureCloud.australiaeast|australiaeast|172.146.0.0/17`
+- added: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1063:2001:c010::/60`
 - removed: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:1000::/52`
 - removed: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:100::/56`
 - removed: `cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60`
@@ -58,19 +51,14 @@
 - removed: `meta|actions|130.107.32.0/19`
 - removed: `meta|actions|130.107.4.0/23`
 
-## atlassian_ips
-- added: `atlassian|github-for-jira|egress|2401:1d80:321c:3::/64`
-- added: `atlassian|github-for-jira|egress|2401:1d80:321c:4::/64`
-- added: `atlassian|github-for-jira|egress|2401:1d80:321c:5::/64`
-
 ## okta_ips
-- added: `okta|apac|core|13.112.95.21/32`
-- added: `okta|apac|core|13.159.80.246/32`
-- added: `okta|apac|core|3.104.132.223/32`
-- added: `okta|apac|core|54.178.107.30/32`
-- added: `okta|apac|workflows|13.112.95.21/32`
-- removed: `okta|apac|core|13.158.172.177/32`
-- removed: `okta|apac|core|3.106.8.75/32`
-- removed: `okta|apac|core|52.196.248.182/32`
-- removed: `okta|apac|core|57.181.220.171/32`
-- removed: `okta|apac|workflows|13.158.172.177/32`
+- added: `okta|apac|core|15.168.200.181/32`
+- added: `okta|apac|core|52.192.65.26/32`
+- added: `okta|apac|core|52.62.57.67/32`
+- added: `okta|apac|workflows|15.168.200.181/32`
+- added: `okta|apac|workflows|52.192.65.26/32`
+- removed: `okta|apac|core|13.208.83.114/32`
+- removed: `okta|apac|core|13.231.61.119/32`
+- removed: `okta|apac|core|52.65.107.226/32`
+- removed: `okta|apac|workflows|13.208.83.114/32`
+- removed: `okta|apac|workflows|13.231.61.119/32`
