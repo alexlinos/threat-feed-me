@@ -14,7 +14,7 @@ from threatfeedme import pipeline
 from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme import core
 from threatfeedme import catalog_sync
-from threatfeedme.exporter import is_included
+from threatfeedme.exporter import is_included, row_included
 from threatfeedme.feed_helpers import TIER_FEEDS, _feed_base
 from threatfeedme.feed_metadata import get_feed_metadata
 from threatfeedme.feed_report import build_feed_report, render_feed_report_markdown
@@ -184,28 +184,40 @@ _OUTPUTS_CONTAINING = {t: tuple(out for out, members in CUMULATIVE_TIERS.items()
                        for t in ConfidenceTier}
 
 
-_COUNTS_TTL_S = 300
-_counts_cache = {"key": None, "at": 0.0, "value": None}
+_counts_cache = {"key": None, "value": None}
+_counts_lock = threading.Lock()
 
 
 def _served_counts_cached(db, wl_map):
     """_served_counts keyed on serve_fingerprint (rows, the rescore stamp, the
-    whitelist): it moves exactly when a served list can. ~1.6 s per dashboard
-    view at 890k indicators before this. The TTL covers whitelist entries that
-    expire by the clock without changing the fingerprint."""
+    live whitelist): it moves exactly when a served list can, an entry
+    expiring by the clock included, so there is no time limit on top. A
+    5-minute one re-ran the count on every later view between refreshes, and
+    with a never-block entry that count is the exact walk: minutes per page
+    at 900k rows, once per open tab. One builder at a time; the rest wait
+    for its result instead of starting their own."""
     import copy
-    import time
     from threatfeedme.telemetry import refresh_running
     key = (getattr(db, "db_path", None), db.serve_fingerprint())
-    now = time.monotonic()
     c = _counts_cache
-    fresh = c["key"] == key and now - c["at"] < _COUNTS_TTL_S
-    # mid-refresh: last numbers, no rebuild (see telemetry.refresh_running)
-    if c["value"] is not None and c["key"][0] == key[0] and (fresh or refresh_running()):
-        return copy.deepcopy(c["value"])
-    value = _served_counts(db, wl_map)
-    c.update(key=key, at=now, value=value)
-    return copy.deepcopy(value)
+
+    def cached():
+        # mid-refresh: last numbers, no rebuild (see telemetry.refresh_running)
+        if c["value"] is not None and c["key"][0] == key[0] and (
+                c["key"] == key or refresh_running()):
+            return copy.deepcopy(c["value"])
+        return None
+
+    hit = cached()
+    if hit is not None:
+        return hit
+    with _counts_lock:
+        hit = cached()
+        if hit is not None:
+            return hit
+        value = _served_counts(db, wl_map)
+        c.update(key=key, value=value)
+        return copy.deepcopy(value)
 
 
 def _served_counts(db, wl_map):
@@ -289,20 +301,24 @@ def _served_counts(db, wl_map):
 
 
 def _served_counts_walk(db, wl_map):
-    """Exact full walk (the original path); kept for CIDR whitelist rules
-    and as the parity oracle for the fast path."""
+    """Exact count for rules the fast path cannot correct for (CIDR and
+    wildcard whitelist entries, any never-block entry), and the parity
+    oracle for the fast path. Reads the lean row stream the list URLs
+    serve from: building a model per row took about 13x as long (178 s
+    against 13 s at 900k rows) and hung the dashboard behind it."""
     served = {k: {t.value: 0 for t in ConfidenceTier} for k in ("ip", "domain")}
     served["ip"]["all"] = served["domain"]["all"] = 0
     total_inds = {"ip": 0, "domain": 0}
-    for i in db.iter_indicators_by_tiers(tuple(ConfidenceTier)):
-        kind = i.kind if i.kind in served else "ip"
-        total_inds[kind] += 1
-        if not is_included(i, wl_map):
-            continue
-        served[kind]["all"] += 1
-        for out in _OUTPUTS_CONTAINING[i.tier]:
-            if is_included(i, wl_map, tier=out):
-                served[kind][out.value] += 1
+    for kind in served:
+        for ip, cidr, sources, _score, tier, _first, _last in db.iter_served_rows(
+                kind, tuple(ConfidenceTier)):
+            total_inds[kind] += 1
+            if not row_included(ip, sources, wl_map, cidr=cidr):
+                continue
+            served[kind]["all"] += 1
+            for out in _OUTPUTS_CONTAINING[ConfidenceTier(tier)]:
+                if row_included(ip, sources, wl_map, tier=out, cidr=cidr):
+                    served[kind][out.value] += 1
     return served, total_inds
 
 
