@@ -367,6 +367,9 @@
   "atlassian|github-for-jira|egress|104.192.136.0/21",
   "atlassian|github-for-jira|egress|104.192.142.0/24",
   "atlassian|github-for-jira|egress|104.192.142.240/28",
+  "atlassian|github-for-jira|egress|2401:1d80:321c:3::/64",
+  "atlassian|github-for-jira|egress|2401:1d80:321c:4::/64",
+  "atlassian|github-for-jira|egress|2401:1d80:321c:5::/64",
   "atlassian|github-for-jira|ingress|104.192.136.0/21",
   "atlassian|github-for-jira|ingress|104.192.142.0/24",
   "atlassian|halp|egress|104.192.136.0/21",
@@ -976,6 +979,6 @@
   "atlassian|trello|ingress|2401:1d80:32ff::/48",
   "atlassian|trello|ingress|43.202.69.0/25"
  ],
- "fetched_at": "2026-11-21T14:50:04Z",
+ "fetched_at": "2026-12-16T02:26:38Z",
  "source": "atlassian_ips"
 }
