@@ -16,6 +16,7 @@ from threatfeedme import (
     catalog_sync,
     core,
     crowdsec,
+    feed_cache,
     feed_ingestor as fi,
     middleware as mw,
     predictor,
@@ -410,6 +411,72 @@ def test_served_counts_matches_walk_with_never_block(db):
     db.add_never_block("198.51.100.1", "ip", reason="critical")
     wl_map = db.get_whitelist_map()
     assert sys_router._served_counts(db, wl_map) == sys_router._served_counts_walk(db, wl_map)
+
+
+def _seed_tiered(db):
+    db.add_indicators_bulk([("198.51.100.%d" % n, {}) for n in range(1, 7)], source="feed_a")
+    db.add_indicators_bulk([("203.0.113.0", {"cidr": "203.0.113.0/24"})], source="feed_a")
+    db.add_indicators_bulk([("bad%d.example.net" % n, {}) for n in range(3)],
+                           source="feed_d", kind="domain")
+    for value, tier in (("198.51.100.1", "high"), ("198.51.100.2", "high"),
+                        ("198.51.100.3", "medium"), ("203.0.113.0", "medium"),
+                        ("bad0.example.net", "high")):
+        db.set_indicator_score(value, 0.9, tier)
+
+
+def test_exact_walk_counts_what_the_list_urls_serve(db):
+    """The dashboard's exact count reads the list URLs' own row stream, so
+    with a never-block range, a tier-scoped whitelist entry, a stored
+    netblock and both kinds it has to match each URL line for line."""
+    _seed_tiered(db)
+    db.add_never_block("203.0.113.0/26", "ip", reason="ours")     # overlaps the /24 row
+    db.add_never_block("bad1.example.net", "domain", reason="ours")
+    db.add_to_whitelist("198.51.100.1", "fp", "test", feed_name="tier:high")
+    wl_map = db.get_whitelist_map()
+    assert wl_map.never_block
+    served, total = sys_router._served_counts_walk(db, wl_map)
+    assert total == {"ip": 7, "domain": 3}
+    for kind in ("ip", "domain"):
+        for name in ("high", "medium", "low"):
+            assert served[kind][name] == sum(1 for _ in feed_cache.iter_rows(db, name, kind)), (kind, name)
+    assert served["ip"] == {"high": 1, "medium": 3, "low": 6, "all": 6}
+    assert served["domain"] == {"high": 1, "medium": 1, "low": 2, "all": 2}
+
+
+def test_dashboard_counts_are_built_once_and_kept_until_a_list_can_change(db, monkeypatch):
+    """One never-block entry made every dashboard view re-run a minutes-long
+    count: after five minutes, and once per tab opened meanwhile. The count
+    now lasts until the served lists can change, and views that arrive
+    while it is being built wait for that one build."""
+    import threading
+    _seed_tiered(db)
+    built, release = [], threading.Event()
+    real = sys_router._served_counts
+
+    def slow(d, wl):
+        built.append(1)
+        release.wait(5)
+        return real(d, wl)
+
+    monkeypatch.setitem(sys_router.__dict__, "_served_counts", slow)
+    monkeypatch.setitem(sys_router.__dict__, "_counts_cache", {"key": None, "value": None})
+    results = []
+    views = [threading.Thread(target=lambda: results.append(
+        sys_router._served_counts_cached(db, db.get_whitelist_map()))) for _ in range(4)]
+    for t in views:
+        t.start()
+    release.set()
+    for t in views:
+        t.join(10)
+    assert len(built) == 1 and len(results) == 4
+    assert all(r == results[0] for r in results)
+
+    sys_router._served_counts_cached(db, db.get_whitelist_map())    # nothing changed
+    assert len(built) == 1
+    db.add_never_block("198.51.100.6", "ip", reason="ours")         # a list can change
+    db.touch_serve_stamp()                                            # as the endpoint does
+    after, _ = sys_router._served_counts_cached(db, db.get_whitelist_map())
+    assert len(built) == 2 and after["ip"]["low"] == results[0][0]["ip"]["low"] - 1
 
 
 def test_whitelist_expires_at_normalized_to_utc(db):
