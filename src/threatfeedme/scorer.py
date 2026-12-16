@@ -244,6 +244,8 @@ class ConfidenceScorer:
         # same-named feed in config.feeds — same URL, and not an upload.
         high_conf_cfg = (scoring.get('high_confidence') or {})
         auth_cfg = set(high_conf_cfg.get('authoritative_domain_feeds') or [])
+        med_conf_cfg = (scoring.get('medium_confidence') or {})
+        auth_ip_cfg = set(med_conf_cfg.get('authoritative_ip_feeds') or [])
         # pipeline.scorer_config passes the configured URLs explicitly (its
         # 'feeds' list is rebuilt from the DB, without URLs); direct callers
         # pass a config whose 'feeds' carry them.
@@ -253,6 +255,7 @@ class ConfidenceScorer:
         # No DB (unit tests): trust config; with a DB, fail closed until
         # provenance is verified against the stored feed rows below.
         self.authoritative_sources = set() if self.db is not None else set(auth_cfg)
+        self.authoritative_ip_sources = set() if self.db is not None else set(auth_ip_cfg)
         # Shared-platform guard (see DEFAULT_SHARED_PLATFORMS). Config may
         # override the curated list; an explicit empty list disables it.
         shared = resolve_shared_platforms(config)
@@ -262,19 +265,32 @@ class ConfidenceScorer:
         if self.db is not None:
             try:
                 verified = set()
-                for feed in self.db.get_feed_sources():
+                verified_ip = set()
+                feeds = self.db.get_feed_sources()
+                stored_by_name = {f.name: f for f in feeds}
+                for feed in feeds:
                     self.source_types[feed.name] = feed.feed_type.value
                     if not feed.enabled:
                         self.disabled_sources.add(feed.name)
                     if (feed.name in auth_cfg and not feed.local_file
                             and config_urls.get(feed.name) == feed.url):
                         verified.add(feed.name)
+                    if (feed.name in auth_ip_cfg and not feed.local_file
+                            and config_urls.get(feed.name) == feed.url):
+                        verified_ip.add(feed.name)
                 for name in sorted(auth_cfg - verified):
                     logger.warning(
                         f"[score] {name} is listed as authoritative but its stored "
                         f"feed no longer matches the configured one (URL changed, "
                         f"an upload, or not configured); it gets no force-HIGH")
+                for name in sorted(auth_ip_cfg - verified_ip):
+                    if name in stored_by_name and stored_by_name[name].enabled:
+                        logger.warning(
+                            f"[score] {name} is listed in authoritative_ip_feeds but its stored "
+                            f"feed no longer matches the configured one (URL changed, "
+                            f"an upload, or not configured); it gets no fast-track MEDIUM")
                 self.authoritative_sources = verified
+                self.authoritative_ip_sources = verified_ip
             except Exception:
                 logger.exception("[score] could not load the feed roster; "
                                  "feed types and enabled state unknown this rescore; "
@@ -794,6 +810,13 @@ class ConfidenceScorer:
             return ConfidenceTier.HIGH
         if votes > med_b:
             return ConfidenceTier.MEDIUM
+        if kind == 'ip':
+            auth_ip_feeds = self.authoritative_ip_sources
+            if (intel_ok and auth_ip_feeds and any(
+                    s in auth_ip_feeds
+                    and self.feed_penalty.get(s, 1.0) >= FP_DEGRADED_FACTOR
+                    for s in sources)):
+                return ConfidenceTier.MEDIUM
         return ConfidenceTier.LOW
 
     def _persist_breaks(self, med_b: float, high_b: float, kind: str = 'ip') -> None:

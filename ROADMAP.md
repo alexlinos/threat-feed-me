@@ -72,6 +72,46 @@ already decided, so whoever builds it starts from them.
 - 100% local and instant at render time (no external network calls, no heavy
   PDF library dependencies).
 
+## 2.8.1 & 2.9.0+: Rapid Web-Exploit & Perimeter Coverage
+
+Driven by real-world web-exploit waves where disposable hosting IPs hit exposed
+servers for seconds or hours before multi-source consensus catches up.
+
+**2.8.1 candidates (low-risk, fast wins):**
+
+- **Inbound vs. outbound list guidance in the UI.** Clarify in the Guide and
+  Lists views that `medium.txt` is the balanced default for general outbound
+  egress, while `all.txt` (or `medium.txt` paired with `crowdsec_local`) is
+  recommended for inbound rules protecting exposed public servers where
+  catching single-source day-0 exploiters matters more than multi-feed
+  consensus.
+- **Authoritative / fast-track IP feeds (`authoritative_ip_feeds`).** Mirror
+  `authoritative_domain_feeds` with a configurable fast-track list (starting
+  with operator-owned sensors like `crowdsec_local` and `honeydb_mydata`, plus
+  opt-in high-precision exploit feeds) that promotes directly to `Medium`
+  without waiting for a second independent witness. Still gated by Ownership
+  Guard and Never-Block.
+- **Faster web-exploit & honeypot IP feeds (catalog update).** Rebalance the
+  IP roster beyond SSH/SMTP brute-force and 12h-24h feeds by evaluating and
+  adding hourly first-party web/honeypot sources (such as Carpathian Threat
+  Intelligence, CC BY 4.0, and reviewing `netapi_nightwatch` for default-on
+  readiness).
+
+**2.9.0+ candidates:**
+
+- **CVE & active-exploitation sensor integrations.** Add dedicated scrapers
+  for rapid web-exploit and CVE-tagged feeds (such as GreyNoise community/CVE
+  feeds and CrowdSec CVE blocklists) so active exploitation campaigns surface
+  within minutes.
+- **Opt-in Datacenter / VPS / Anonymous Proxy blocklists.** Provide optional
+  hosting, VPS, and anonymous-proxy lists for human-only or mobile-app
+  endpoints where geo-blocking fails against domestic VPS exploiters. Follows
+  the Application Lists "policy, not intel" constraint: served on its own
+  endpoints and never mixed into the threat-scoring corpus or vote engine.
+- **Closed-loop multi-tenant detection sharing.** In Multi-Tenant / MSP Mode,
+  allow local sensor detections (`crowdsec_local`, `honeydb_mydata`) on one
+  tenant's perimeter to optionally feed rapid blocks across the shared fleet.
+
 ## Application lists (shipped in 2.7; what is left)
 
 **What shipped.** Allow-lists for SaaS and cloud ranges, one of MineMeld's

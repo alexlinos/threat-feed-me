@@ -338,12 +338,12 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 │  ├── Emerging Threats (compromised + block IPs)            │
 │  ├── Blocklist.de, CINS Army, GreenSnow                    │
 │  ├── DataPlane, BruteForceBlocker, Turris, BinaryDefense   │
-│  ├── ThreatFox mirror & TweetFeed (malware C2)             │
+│  ├── ThreatFox, TweetFeed & NetAPI Nightwatch              │
 │  ├── AbuseIPDB top-reported (community abuse reports)      │
 │  ├── Domains: OpenPhish, PhishingArmy, HaGeZi,             │
 │  │            Phishunt, DRB-Ra C2, CyberHost               │
 │  ├── Optional: OTX, HoneyDB, CERT.PL, ThreatView,          │
-│  │             Trapline IOC, NetAPI Nightwatch             │
+│  │             Trapline IOC, Carpathian TI                 │
 │  └── Custom Feeds (user-defined, e.g. local honeypot)      │
 ├─────────────────────────────────────────────────────────────┤
 │  Processing Engine                                          │
@@ -1059,9 +1059,12 @@ bundled into the image, the repository, or the test fixtures, so nothing
 licensed is redistributed here. Attribution applies to any redistribution
 of the list itself or of a compilation derived from it.
 
-- **[NetAPI Nightwatch](https://netapi.com/compromised-ips/)** (opt-in):
+- **[NetAPI Nightwatch](https://netapi.com/compromised-ips/)** (default on new installs; existing installs can enable it in Feeds):
   licensed under **CC BY 4.0**; polled at runtime from
   `https://netapi.com/api2/netapi-compromised-ips.txt` (no copy bundled).
+- **[Carpathian Threat Intelligence](https://carpathian.ai/threat-intelligence)** (opt-in):
+  licensed under **CC BY 4.0** (Attribution: Carpathian, LLC); polled at runtime from
+  `https://api.carpathian.ai/public/threat-intel/blocklist.txt` (no copy bundled).
 - **[Trapline IOC feed](https://github.com/Zikmadol/trapline-ioc)** (opt-in):
   licensed under **CC BY 4.0**; polled at runtime from
   `https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt`

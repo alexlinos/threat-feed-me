@@ -317,6 +317,15 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
         "First-party honeypot network tracking attacking IPs over a rolling 48-hour window.",
         attribution="NetAPI Nightwatch (https://netapi.com/compromised-ips/), CC BY 4.0",
     ),
+    "carpathian_ti": _entry(
+        "Carpathian, LLC",
+        "https://carpathian.ai/threat-intelligence",
+        "first_party_honeypot",
+        "CC BY 4.0",
+        True,
+        "Hourly first-party blocklist of attacking IPs observed on Carpathian infrastructure.",
+        attribution="Carpathian, LLC (https://carpathian.ai/threat-intelligence), CC BY 4.0",
+    ),
     "abuse_ch_threatfox": _entry(
         "abuse.ch ThreatFox",
         "https://threatfox.abuse.ch/",

@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 7
+catalog_version: 8
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -177,6 +177,10 @@ feeds:
   enabled: false
 - name: netapi_nightwatch
   url: https://netapi.com/api2/netapi-compromised-ips.txt
+  feed_type: threat_intel
+  update_interval: 3600
+- name: carpathian_ti
+  url: https://api.carpathian.ai/public/threat-intel/blocklist.txt
   feed_type: threat_intel
   update_interval: 3600
   enabled: false
