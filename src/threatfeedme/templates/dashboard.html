@@ -69,7 +69,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             {% if guide.medium %}{% set m = guide.medium.ip %}
             <p class="lede">The <b>Medium</b> list:
                 {% if m.processing or first_run %}it fills in as the first fetch finishes (usually one to three minutes).
-                {% else %}{{ '{:,}'.format(m.count) }} IPs that more than one independent source agrees on.{% endif %}
+                {% else %}{{ '{:,}'.format(m.count) }} IPs that more than one independent source agrees on (best default for outbound egress; for exposed inbound servers, see <b>Everything</b> under <a href="#lists">Lists</a>).{% endif %}
                 Each feed refreshes on its own schedule (OpenPhish every 15 minutes, most hourly, Talos daily).</p>
             <div class="url-row url-row-big">
                 <input class="url-box" type="text" readonly value="{{ feed_base }}{{ m.path }}.txt"
@@ -230,7 +230,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     </div>
     <p class="hint lists-hint">IP lists go to your firewall's address or threat-feed setting, domain lists to your
         DNS filter. Lists are cumulative (Medium includes High), whitelisted entries are removed, and an IP list
-        never contains a domain. Start with <b>Medium</b>. <a href="#integrations">Step-by-step for your firewall →</a></p>
+        never contains a domain. Use <b>Medium</b> for general outbound egress; for inbound rules protecting exposed
+        public servers, consider <b>Everything</b> (or <b>Medium</b> plus <code>crowdsec_local</code> via <a href="#integrations">Connect</a>) to catch
+        single-source day-0 exploiters. <a href="#integrations">Step-by-step for your firewall →</a></p>
 </section>
 
 {# ======================= APPLICATIONS (vendor allow-lists) ============= #}

@@ -14,7 +14,7 @@ from threatfeedme.feed_ingestor import FeedIngestor
 from threatfeedme.models import ConfidenceTier, FeedSource
 from threatfeedme.ownership_guard import OwnershipGuard
 from threatfeedme.safety import SafetyFilter
-from threatfeedme.scorer import ConfidenceScorer
+from threatfeedme.scorer import ConfidenceScorer, FP_DEGRADED_FACTOR
 
 
 class _NoCacheDB:
@@ -151,9 +151,14 @@ def preview_feed_impact(
     med_b, high_b = scorer._stored_breaks(kind=kind)
     med_b, high_b = scorer._clamp_breaks(med_b, high_b, kind=kind)
 
+    fp_ok = scorer.feed_penalty.get(feed.name, 1.0) >= FP_DEGRADED_FACTOR
     hc_cfg = ((cfg.get("scoring") or {}).get("high_confidence") or {})
     auth_domains = set(hc_cfg.get("authoritative_domain_feeds") or [])
-    is_authoritative = kind == "domain" and feed.name in auth_domains
+    is_authoritative = kind == "domain" and feed.name in auth_domains and fp_ok
+
+    med_cfg = ((cfg.get("scoring") or {}).get("medium_confidence") or {})
+    auth_ips = set(med_cfg.get("authoritative_ip_feeds") or [])
+    is_authoritative_ip = kind == "ip" and feed.name in auth_ips and fp_ok
 
     shared_platform_guarded = 0
     promoted_high = 0
@@ -169,6 +174,22 @@ def preview_feed_impact(
                 promoted_high += 1
                 if cur_tier == ConfidenceTier.MEDIUM.value:
                     promoted_medium -= 1
+    elif is_authoritative_ip:
+        added_vote = max(0.15, 1.0 - max_overlap_ratio)
+        for val in eligible:
+            if val in existing:
+                cur_tier, cur_votes = existing[val]
+                new_votes = cur_votes + added_vote
+                if cur_tier == ConfidenceTier.LOW.value:
+                    if new_votes > high_b:
+                        promoted_high += 1
+                    else:
+                        promoted_medium += 1
+                elif cur_tier == ConfidenceTier.MEDIUM.value and new_votes > high_b:
+                    promoted_high += 1
+                    promoted_medium -= 1
+            else:
+                promoted_medium += 1
     else:
         added_vote = max(0.15, 1.0 - max_overlap_ratio)
         for val in overlap_vals:
@@ -188,6 +209,10 @@ def preview_feed_impact(
     if is_authoritative:
         warnings.append(
             "Authoritative domain feed: non-shared-platform entries promote directly to High on 1 vote."
+        )
+    elif is_authoritative_ip:
+        warnings.append(
+            "Authoritative IP feed: entries promote directly to Medium on 1 sighting (still gated by Ownership Guard and Never-Block)."
         )
     if top_overlaps and top_overlaps[0]["pct"] >= 80.0:
         warnings.append(
@@ -215,7 +240,7 @@ def preview_feed_impact(
         "ownership_guard_hits": guard_hits,
         "ownership_guard_vendors": dict(guard_vendors),
         "never_block_hits": never_block_hits,
-        "authoritative": is_authoritative,
+        "authoritative": is_authoritative or is_authoritative_ip,
         "shared_platform_guarded": shared_platform_guarded,
         "top_overlaps": top_overlaps,
         "tiers": {

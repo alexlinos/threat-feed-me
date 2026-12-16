@@ -32,7 +32,7 @@ TIER_FEEDS = [
         "key": "medium",
         "label": "Medium Confidence",
         "description": ("Corroborated by more than one independent source; includes High. "
-                        "The right default for most firewalls"),
+                        "The right default for outbound egress and general firewall rules"),
         "recommended": True,
     },
     {
@@ -47,7 +47,9 @@ TIER_FEEDS = [
     {
         "key": "all",
         "label": "Everything",
-        "description": "Every indicator with any evidence: low.txt serves the same list",
+        "description": ("Every indicator with any evidence (low.txt serves the same list). "
+                        "Recommended for inbound rules protecting exposed public servers to "
+                        "catch single-source day-0 exploiters"),
         "recommended": False,
     },
 ]

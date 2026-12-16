@@ -365,12 +365,20 @@ feeds:
     update_interval: 3600
     enabled: false
 
-  # --- NetAPI Nightwatch Compromised IPs (opt-in, CC BY 4.0) -------------
+  # --- NetAPI Nightwatch Compromised IPs (CC BY 4.0) ----------------------
   # First-party honeypot network tracking attacking IPs over a rolling
   # 48-hour window, rebuilt hourly. Attribution: NetAPI Nightwatch
   # (https://netapi.com/compromised-ips/), CC BY 4.0.
   - name: netapi_nightwatch
     url: https://netapi.com/api2/netapi-compromised-ips.txt
+    feed_type: "threat_intel"
+    update_interval: 3600
+
+  # --- Carpathian Threat Intelligence (opt-in, CC BY 4.0) ----------------
+  # Hourly first-party blocklist from Carpathian infrastructure (~2.7k IPs).
+  # Attribution: Carpathian, LLC (https://carpathian.ai/threat-intelligence), CC BY 4.0.
+  - name: carpathian_ti
+    url: https://api.carpathian.ai/public/threat-intel/blocklist.txt
     feed_type: "threat_intel"
     update_interval: 3600
     enabled: false
@@ -615,6 +623,17 @@ scoring:
   medium_confidence:
     min_sources: 2
     min_score: 0.5
+    # Operator-owned URL feeds (and any opt-in high-precision exploit feeds)
+    # that promote an IP straight to Medium on a single sighting without
+    # waiting for a second independent witness. Applies under
+    # tiering.method: effective_votes (inert in legacy mode), requires a
+    # URL-backed feed matching config.feeds (local_file uploads never
+    # fast-track), honors require_threat_intel, and revokes automatically if
+    # the feed's FP penalty drops below FP_DEGRADED_FACTOR. Still gated by
+    # Ownership Guard and Never-Block.
+    authoritative_ip_feeds:
+      - crowdsec_local
+      - honeydb_mydata
 
   low_confidence:
     min_sources: 1
