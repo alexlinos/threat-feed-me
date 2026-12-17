@@ -1,21 +1,24 @@
 {
- "fetched_at": "2026-12-16 17:22 UTC",
+ "fetched_at": "2026-12-17 13:20 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17973,
+   "count": 17977,
    "baseline": false,
-   "added": 12,
-   "removed": 0,
+   "added": 6,
+   "removed": 2,
    "added_sample": [
-    "v4|ap-south-2|AMAZON|16.113.212.0/23",
-    "v4|eu-west-1|AMAZON|3.33.4.0/24",
-    "v4|eu-west-1|AMAZON|35.34.107.0/24",
-    "v4|eu-west-1|AMAZON|35.34.108.0/24",
-    "v4|eu-west-1|AMAZON|69.107.13.208/29"
+    "v4|eu-central-2|AMAZON|16.18.246.0/23",
+    "v4|sa-west-1|AMAZON|83.161.62.0/23",
+    "v4|us-south-1|AMAZON|15.248.192.6/32",
+    "v4|us-south-1|AMAZON|15.248.192.7/32",
+    "v4|us-south-1|AMAZON|15.248.192.8/32"
    ],
-   "removed_sample": [],
-   "pct_change": 0.07,
+   "removed_sample": [
+    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
+    "v4|ap-southeast-3|EC2|1.178.86.0/24"
+   ],
+   "pct_change": 0.04,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -205,25 +208,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3211,
+   "count": 3219,
    "baseline": false,
-   "added": 80,
-   "removed": 82,
+   "added": 102,
+   "removed": 94,
    "added_sample": [
-    "okta|apac|core|15.168.200.181/32",
-    "okta|apac|core|52.192.65.26/32",
-    "okta|apac|core|52.62.57.67/32",
-    "okta|apac|workflows|15.168.200.181/32",
-    "okta|apac|workflows|52.192.65.26/32"
+    "okta|apac|core|13.114.234.227/32",
+    "okta|apac|core|32.236.51.198/32",
+    "okta|apac|pam|18.143.8.75/32",
+    "okta|apac|pam|56.155.72.116/32",
+    "okta|apac|workflows|13.114.234.227/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.208.83.114/32",
-    "okta|apac|core|13.231.61.119/32",
-    "okta|apac|core|52.65.107.226/32",
-    "okta|apac|workflows|13.208.83.114/32",
-    "okta|apac|workflows|13.231.61.119/32"
+    "okta|apac|core|13.239.167.127/32",
+    "okta|apac|core|175.41.239.179/32",
+    "okta|apac|pam|15.168.129.20/32",
+    "okta|apac|pam|54.251.187.20/32",
+    "okta|apac|workflows|13.239.167.127/32"
    ],
-   "pct_change": 5.04,
+   "pct_change": 6.1,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
