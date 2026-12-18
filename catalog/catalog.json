@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T13:20:26Z",
+ "generated_at": "2026-12-18T12:56:37Z",
  "vendors": {
   "AWS": {
    "description": "Amazon Web Services address ranges per service, across all regions. AMAZON and EC2 are rentable space. These ranges also host other customers' workloads, so allowing them lets anything running there through.",
@@ -78,8 +78,8 @@
    "group": "All regions",
    "description": "Amazon Web Services AMAZON ranges, all regions.",
    "format": "list",
-   "entries": 9483,
-   "bytes": 163053,
+   "entries": 9486,
+   "bytes": 163096,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-amazon.txt"
   },
   {
@@ -221,8 +221,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EC2 ranges, all regions.",
    "format": "list",
-   "entries": 4520,
-   "bytes": 80662,
+   "entries": 4521,
+   "bytes": 80675,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-ec2.txt"
   },
   {
@@ -2784,8 +2784,8 @@
    "group": "All regions",
    "description": "All Okta production and preview cell IP ranges.",
    "format": "list",
-   "entries": 2350,
-   "bytes": 39365,
+   "entries": 2349,
+   "bytes": 39362,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-all.txt"
   },
   {
@@ -2796,7 +2796,7 @@
    "description": "Okta APAC cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 276,
-   "bytes": 4558,
+   "bytes": 4565,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-apac.txt"
   },
   {
@@ -2818,7 +2818,7 @@
    "description": "Okta EMEA cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 567,
-   "bytes": 9545,
+   "bytes": 9547,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-emea.txt"
   },
   {
@@ -2828,8 +2828,8 @@
    "group": "By region",
    "description": "Okta India cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
-   "entries": 103,
-   "bytes": 1739,
+   "entries": 104,
+   "bytes": 1752,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-in.txt"
   },
   {
@@ -2840,7 +2840,7 @@
    "description": "Okta Preview cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 310,
-   "bytes": 5196,
+   "bytes": 5191,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-preview.txt"
   },
   {
@@ -2850,8 +2850,8 @@
    "group": "By region",
    "description": "Okta US cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
-   "entries": 1285,
-   "bytes": 21585,
+   "entries": 1283,
+   "bytes": 21565,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-us.txt"
   },
   {
@@ -2861,8 +2861,8 @@
    "group": "By service",
    "description": "Okta Core IP ranges across all regions.",
    "format": "list",
-   "entries": 2200,
-   "bytes": 36877,
+   "entries": 2198,
+   "bytes": 36854,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-core.txt"
   },
   {
@@ -2872,8 +2872,8 @@
    "group": "By service",
    "description": "Okta Privileged Access (PAM) IP ranges across all regions.",
    "format": "list",
-   "entries": 150,
-   "bytes": 2488,
+   "entries": 151,
+   "bytes": 2508,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-pam.txt"
   },
   {
@@ -2883,8 +2883,8 @@
    "group": "By service",
    "description": "Okta Workflows IP ranges across all regions.",
    "format": "list",
-   "entries": 571,
-   "bytes": 9521,
+   "entries": 568,
+   "bytes": 9483,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-workflows.txt"
   },
   {
