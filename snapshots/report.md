@@ -1,8 +1,8 @@
-# Infra list watch — 2026-12-18 12:56 UTC
+# Infra list watch — 2026-12-19 12:25 UTC
 
 | source | entries | +added | -removed | %change | status |
 |---|---|---|---|---|---|
-| aws_ip_ranges | 17981 | 6 | 2 | 0.04 | ok |
+| aws_ip_ranges | 17987 | 6 | 0 | 0.03 | ok |
 | m365_endpoints | 303 | 22 | 22 | 14.52 | ALERT: changed 14.5% of entries (threshold 10%) |
 | m365_gcc_high | 127 | 14 | 14 | 22.05 | ALERT: changed 22.0% of entries (threshold 10%) |
 | m365_dod | 121 | 10 | 10 | 16.53 | ALERT: changed 16.5% of entries (threshold 10%) |
@@ -14,20 +14,18 @@
 | github_meta | 7674 | 467 | 1340 | 21.14 | ALERT: changed 21.1% of entries (threshold 10%) |
 | zoom_ips | 136 | 0 | 0 | 0.0 | ok |
 | atlassian_ips | 978 | 0 | 0 | 0.0 | ok |
-| okta_ips | 3215 | 135 | 139 | 8.51 | ok |
+| okta_ips | 3213 | 126 | 128 | 7.9 | ok |
 | fastly_ips | 24 | 0 | 0 | 0.0 | ok |
 | oci_ips | 1189 | 0 | 0 | 0.0 | ok |
 | digitalocean_ips | 1246 | 0 | 0 | 0.0 | ok |
 | stripe_ips | 177 | 0 | 0 | 0.0 | ok |
 
 ## aws_ip_ranges
-- added: `v4|ap-southeast-5|AMAZON|56.70.108.0/23`
-- added: `v4|us-east-1|AMAZON|32.203.36.0/23`
-- added: `v4|us-west-2|AMAZON|64.27.10.0/24`
-- added: `v4|us-west-2|AMAZON|64.27.3.0/24`
-- added: `v4|us-west-2|EC2|64.27.10.0/24`
-- removed: `v4|us-east-2|AMAZON|103.14.4.0/23`
-- removed: `v4|us-east-2|EC2|103.14.4.0/23`
+- added: `v4|ap-south-1|AMAZON|16.4.204.0/23`
+- added: `v4|eusc-de-east-1|AMAZON|51.151.0.0/18`
+- added: `v4|eusc-de-east-1|EC2|51.151.0.0/18`
+- added: `v4|us-south-1|AMAZON|15.248.167.28/31`
+- added: `v6|eusc-de-east-1|AMAZON|2001:3fc1:6000::/36`
 
 ## m365_endpoints
 - added: `ip|MicrosoftTeams|Allow|2603:1027::/48`
@@ -102,13 +100,13 @@
 - removed: `meta|actions|130.107.4.0/23`
 
 ## okta_ips
-- added: `okta|apac|core|13.112.60.156/32`
-- added: `okta|apac|core|13.236.176.238/32`
-- added: `okta|apac|core|13.238.238.44/32`
-- added: `okta|apac|core|15.134.244.116/32`
-- added: `okta|apac|core|18.177.215.150/32`
-- removed: `okta|apac|core|13.197.52.12/32`
-- removed: `okta|apac|core|18.177.57.162/32`
-- removed: `okta|apac|core|3.106.35.235/32`
-- removed: `okta|apac|core|3.107.127.145/32`
-- removed: `okta|apac|core|35.74.96.141/32`
+- added: `okta|apac|core|13.158.162.209/32`
+- added: `okta|apac|core|13.197.122.150/32`
+- added: `okta|apac|core|15.168.23.198/32`
+- added: `okta|apac|core|3.114.215.158/32`
+- added: `okta|apac|core|32.237.2.229/32`
+- removed: `okta|apac|core|13.192.105.206/32`
+- removed: `okta|apac|core|16.208.170.35/32`
+- removed: `okta|apac|core|3.104.239.101/32`
+- removed: `okta|apac|core|3.113.196.207/32`
+- removed: `okta|apac|core|35.74.191.239/32`

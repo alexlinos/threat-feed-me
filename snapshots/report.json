@@ -1,24 +1,21 @@
 {
- "fetched_at": "2026-12-18 12:56 UTC",
+ "fetched_at": "2026-12-19 12:25 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17981,
+   "count": 17987,
    "baseline": false,
    "added": 6,
-   "removed": 2,
+   "removed": 0,
    "added_sample": [
-    "v4|ap-southeast-5|AMAZON|56.70.108.0/23",
-    "v4|us-east-1|AMAZON|32.203.36.0/23",
-    "v4|us-west-2|AMAZON|64.27.10.0/24",
-    "v4|us-west-2|AMAZON|64.27.3.0/24",
-    "v4|us-west-2|EC2|64.27.10.0/24"
+    "v4|ap-south-1|AMAZON|16.4.204.0/23",
+    "v4|eusc-de-east-1|AMAZON|51.151.0.0/18",
+    "v4|eusc-de-east-1|EC2|51.151.0.0/18",
+    "v4|us-south-1|AMAZON|15.248.167.28/31",
+    "v6|eusc-de-east-1|AMAZON|2001:3fc1:6000::/36"
    ],
-   "removed_sample": [
-    "v4|us-east-2|AMAZON|103.14.4.0/23",
-    "v4|us-east-2|EC2|103.14.4.0/23"
-   ],
-   "pct_change": 0.04,
+   "removed_sample": [],
+   "pct_change": 0.03,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -264,25 +261,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3215,
+   "count": 3213,
    "baseline": false,
-   "added": 135,
-   "removed": 139,
+   "added": 126,
+   "removed": 128,
    "added_sample": [
-    "okta|apac|core|13.112.60.156/32",
-    "okta|apac|core|13.236.176.238/32",
-    "okta|apac|core|13.238.238.44/32",
-    "okta|apac|core|15.134.244.116/32",
-    "okta|apac|core|18.177.215.150/32"
+    "okta|apac|core|13.158.162.209/32",
+    "okta|apac|core|13.197.122.150/32",
+    "okta|apac|core|15.168.23.198/32",
+    "okta|apac|core|3.114.215.158/32",
+    "okta|apac|core|32.237.2.229/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.197.52.12/32",
-    "okta|apac|core|18.177.57.162/32",
-    "okta|apac|core|3.106.35.235/32",
-    "okta|apac|core|3.107.127.145/32",
-    "okta|apac|core|35.74.96.141/32"
+    "okta|apac|core|13.192.105.206/32",
+    "okta|apac|core|16.208.170.35/32",
+    "okta|apac|core|3.104.239.101/32",
+    "okta|apac|core|3.113.196.207/32",
+    "okta|apac|core|35.74.191.239/32"
    ],
-   "pct_change": 8.51,
+   "pct_change": 7.9,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
