@@ -3226,6 +3226,7 @@
   "v4|ap-southeast-6|AMAZON|16.12.82.0/23",
   "v4|ap-southeast-6|AMAZON|16.15.8.0/22",
   "v4|ap-southeast-6|AMAZON|182.24.0.0/14",
+  "v4|ap-southeast-6|AMAZON|182.24.66.0/23",
   "v4|ap-southeast-6|AMAZON|23.254.8.0/21",
   "v4|ap-southeast-6|AMAZON|3.102.0.0/15",
   "v4|ap-southeast-6|AMAZON|3.102.47.0/24",
@@ -3305,6 +3306,7 @@
   "v4|ap-southeast-7|AMAZON|43.210.0.0/15",
   "v4|ap-southeast-7|AMAZON|43.210.10.0/23",
   "v4|ap-southeast-7|AMAZON|43.210.12.0/23",
+  "v4|ap-southeast-7|AMAZON|43.211.168.0/23",
   "v4|ap-southeast-7|AMAZON|52.94.250.112/28",
   "v4|ap-southeast-7|AMAZON|64.66.150.0/24",
   "v4|ap-southeast-7|AMAZON|65.178.0.0/15",
@@ -6850,6 +6852,7 @@
   "v4|mx-central-1|AMAZON|78.13.88.0/23",
   "v4|mx-central-1|AMAZON|78.14.0.0/15",
   "v4|mx-central-1|AMAZON|78.14.116.0/23",
+  "v4|mx-central-1|AMAZON|78.15.26.0/23",
   "v4|mx-central-1|API_GATEWAY|78.12.16.0/24",
   "v4|mx-central-1|DYNAMODB|13.248.76.0/24",
   "v4|mx-central-1|DYNAMODB|35.71.125.0/24",
@@ -17988,6 +17991,6 @@
   "v6|us-west-2|WORKSPACES_GATEWAYS|2600:1f24:34::/48",
   "v6|us-west-2|WORKSPACES_GATEWAYS|2600:1f32:4000::/39"
  ],
- "fetched_at": "2026-12-19T12:25:20Z",
+ "fetched_at": "2026-12-20T12:31:52Z",
  "source": "aws_ip_ranges"
 }
