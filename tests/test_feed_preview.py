@@ -84,6 +84,12 @@ def test_preview_ip_feed_ownership_guard_never_block_and_promotions(db: Database
         feed_type=FeedType.THREAT_INTEL,
         enabled=True,
     ))
+    db.add_feed(FeedSource(
+        name="blocklist_de",
+        url="https://example.org/blocklist.txt",
+        feed_type=FeedType.THREAT_INTEL,
+        enabled=True,
+    ))
     candidate = FeedSource(
         name="trapline_ioc",
         url="https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt",
@@ -94,12 +100,23 @@ def test_preview_ip_feed_ownership_guard_never_block_and_promotions(db: Database
 
     db.add_indicators_bulk([
         ("45.86.202.10", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
-        ("45.86.202.20", {"tier": ConfidenceTier.MEDIUM.value, "effective_votes": 1.6}),
+        ("45.86.202.20", {"tier": ConfidenceTier.MEDIUM.value, "effective_votes": 1.75}),
+        ("45.86.202.97", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
+        ("45.86.202.99", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
     ], source="abuseipdb_s100_3d", kind="ip")
+    db.add_indicators_bulk([
+        ("45.86.202.20", {"tier": ConfidenceTier.MEDIUM.value, "effective_votes": 1.75}),
+        ("45.86.202.95", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
+        ("45.86.202.96", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
+        ("45.86.202.98", {"tier": ConfidenceTier.LOW.value, "effective_votes": 1.0}),
+    ], source="blocklist_de", kind="ip")
     # Force tier/votes in DB to match deterministic starting state
     with db._cursor() as cur:
-        cur.execute("UPDATE indicators SET tier = 'low', effective_votes = 1.0 WHERE ip = '45.86.202.10'")
-        cur.execute("UPDATE indicators SET tier = 'medium', effective_votes = 1.8 WHERE ip = '45.86.202.20'")
+        cur.execute(
+            "UPDATE indicators SET tier = 'low', effective_votes = 1.0 "
+            "WHERE ip IN ('45.86.202.10', '45.86.202.95', '45.86.202.96', '45.86.202.97', '45.86.202.98', '45.86.202.99')"
+        )
+        cur.execute("UPDATE indicators SET tier = 'medium', effective_votes = 1.75 WHERE ip = '45.86.202.20'")
 
     db.add_never_block("91.192.240.99", kind="ip", reason="partner")
 
@@ -135,7 +152,7 @@ def test_preview_ip_feed_ownership_guard_never_block_and_promotions(db: Database
     assert res["tiers"]["delta"]["medium"] == 1  # cumulative Medium: +1 low->medium; medium->high stays in Medium
     assert res["tiers"]["projected"]["medium"] == 2
     assert res["tiers"]["delta"]["everything"] == 1
-    assert db.get_stats_summary()["total"] == 2
+    assert db.get_stats_summary()["total"] == 7
 
     serialized = json.dumps(res)
     for raw_ip in ("45.86.202.10", "45.86.202.20", "45.86.202.30", "172.70.188.103", "91.192.240.99"):

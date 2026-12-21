@@ -10,9 +10,11 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Callable, Dict, List, Optional
 
-from threatfeedme.feed_ingestor import FeedIngestor
+from threatfeedme.database import CURRENT_ATTRIBUTION_SQL
+from threatfeedme.feed_ingestor import NOT_MODIFIED
 from threatfeedme.models import ConfidenceTier, FeedSource
 from threatfeedme.ownership_guard import OwnershipGuard
+from threatfeedme.pipeline import build_ingestor
 from threatfeedme.safety import SafetyFilter
 from threatfeedme.scorer import ConfidenceScorer, FP_DEGRADED_FACTOR
 
@@ -40,12 +42,15 @@ def preview_feed_impact(
     kind = getattr(feed, "indicator_kind", "ip") or "ip"
 
     if fetch_fn is not None:
-        raw_items = fetch_fn(feed) or []
+        raw_items = fetch_fn(feed)
     else:
-        ing = FeedIngestor(_NoCacheDB(), cfg)
+        ing = build_ingestor(db, cfg, fetch_db=_NoCacheDB())
         orig_fetch_url = ing._fetch_url
         ing._fetch_url = lambda f, _t=timeout: orig_fetch_url(f, timeout=_t)
-        raw_items = ing.fetch_feed(feed) or []
+        raw_items = ing.fetch_feed(feed)
+
+    if raw_items is NOT_MODIFIED or raw_items is None:
+        raw_items = []
 
     parsed_map: Dict[str, str] = {}
     for item in raw_items:
@@ -59,11 +64,7 @@ def preview_feed_impact(
 
     safety = SafetyFilter.from_config(cfg)
     guard = OwnershipGuard.from_config(cfg, db=db) if kind == "ip" else None
-    never_block = {
-        n.value.strip().lower()
-        for n in (db.get_never_block() if hasattr(db, "get_never_block") else [])
-        if (n.kind or "ip") == kind
-    }
+    nb_matcher = db.get_never_block_matcher() if hasattr(db, "get_never_block_matcher") else None
 
     safety_excluded = 0
     guard_vendors: Counter[str] = Counter()
@@ -79,7 +80,8 @@ def preview_feed_impact(
             if vendor:
                 guard_vendors[vendor] += 1
                 continue
-        if db_key.lower() in never_block or check_val.lower() in never_block:
+        if nb_matcher and (nb_matcher.matches(check_val)
+                           or (db_key != check_val and nb_matcher.matches(db_key))):
             never_block_hits += 1
             continue
         eligible.add(db_key)
@@ -120,24 +122,34 @@ def preview_feed_impact(
     net_new = len(eligible) - len(overlap_vals)
     already_present = len(overlap_vals)
 
-    # Compute exact overlap against enabled feeds in chunks of 500.
+    scorer = ConfidenceScorer(db, cfg)
+    med_b, high_b = scorer._stored_breaks(kind=kind)
+    med_b, high_b = scorer._clamp_breaks(med_b, high_b, kind=kind)
+
+    # Compute exact overlap and active existing sources per indicator in chunks of 500.
     overlap_counts: Counter[str] = Counter()
+    existing_sources: Dict[str, set[str]] = {}
+    current_sql = f" AND {CURRENT_ATTRIBUTION_SQL}" if scorer.current_votes else ""
     if overlap_vals:
         with db._cursor() as cur:
             for i in range(0, len(overlap_vals), 500):
                 chunk = overlap_vals[i:i + 500]
                 placeholders = ",".join("?" for _ in chunk)
                 cur.execute(
-                    f"SELECT s.source_name, COUNT(DISTINCT i.ip) AS cnt "
+                    f"SELECT i.ip, s.source_name "
                     f"FROM indicator_sources s "
                     f"JOIN indicators i ON i.id = s.indicator_id "
-                    f"WHERE i.kind = ? AND i.ip IN ({placeholders}) "
-                    f"GROUP BY s.source_name",
+                    f"WHERE i.kind = ? AND i.ip IN ({placeholders}){current_sql}",
                     [kind, *chunk],
                 )
                 for row in cur.fetchall():
-                    if row["source_name"] != feed.name:
-                        overlap_counts[row["source_name"]] += int(row["cnt"] or 0)
+                    src = row["source_name"]
+                    if src != feed.name and src not in scorer.disabled_sources:
+                        ip_val = row["ip"]
+                        srcs = existing_sources.setdefault(ip_val, set())
+                        if src not in srcs:
+                            srcs.add(src)
+                            overlap_counts[src] += 1
 
     denom = len(eligible) or 1
     top_overlaps: List[Dict[str, Any]] = [
@@ -145,64 +157,64 @@ def preview_feed_impact(
         for fname, cnt in overlap_counts.most_common(3)
         if cnt > 0
     ]
-    max_overlap_ratio = (top_overlaps[0]["pct"] / 100.0) if top_overlaps else 0.0
 
-    scorer = ConfidenceScorer(db, cfg)
-    med_b, high_b = scorer._stored_breaks(kind=kind)
-    med_b, high_b = scorer._clamp_breaks(med_b, high_b, kind=kind)
+    # Seed the throwaway scorer instance with this candidate feed's overlap
+    # and type so promotion math reuses the exact production vote and tier logic.
+    overlap_map = dict(scorer._load_overlap())
+    scorer._source_sizes = dict(scorer._source_sizes)
+    scorer._source_sizes[feed.name] = len(eligible)
+    for fname, cnt in overlap_counts.items():
+        smaller = min(len(eligible), scorer._source_sizes.get(fname, len(eligible)))
+        if smaller:
+            ratio = min(1.0, cnt / smaller)
+            overlap_map[(feed.name, fname)] = overlap_map[(fname, feed.name)] = ratio
+    scorer._overlap = overlap_map
+    scorer.source_types[feed.name] = feed.feed_type.value
 
     fp_ok = scorer.feed_penalty.get(feed.name, 1.0) >= FP_DEGRADED_FACTOR
+    config_urls = cfg.get("config_feed_urls") or {
+        f.get("name"): f.get("url")
+        for f in cfg.get("feeds", []) or []
+        if isinstance(f, dict)
+    }
+    prov_ok = not getattr(feed, "local_file", False) and (
+        not config_urls or config_urls.get(feed.name) == feed.url
+    )
+
     hc_cfg = ((cfg.get("scoring") or {}).get("high_confidence") or {})
     auth_domains = set(hc_cfg.get("authoritative_domain_feeds") or [])
-    is_authoritative = kind == "domain" and feed.name in auth_domains and fp_ok
+    is_authoritative = kind == "domain" and feed.name in auth_domains and fp_ok and prov_ok
 
     med_cfg = ((cfg.get("scoring") or {}).get("medium_confidence") or {})
     auth_ips = set(med_cfg.get("authoritative_ip_feeds") or [])
-    is_authoritative_ip = kind == "ip" and feed.name in auth_ips and fp_ok
+    is_authoritative_ip = kind == "ip" and feed.name in auth_ips and fp_ok and prov_ok
+
+    if is_authoritative:
+        scorer.authoritative_sources = set(scorer.authoritative_sources) | {feed.name}
+    if is_authoritative_ip:
+        scorer.authoritative_ip_sources = set(scorer.authoritative_ip_sources) | {feed.name}
 
     shared_platform_guarded = 0
     promoted_high = 0
     promoted_medium = 0
 
-    if is_authoritative:
-        for val in eligible:
-            if scorer._is_shared_platform(val):
-                shared_platform_guarded += 1
-                continue
-            cur_tier = existing.get(val, (ConfidenceTier.LOW.value, 0.0))[0]
-            if cur_tier != ConfidenceTier.HIGH.value:
+    for val in eligible:
+        cur_tier = existing.get(val, (ConfidenceTier.LOW.value, 0.0))[0]
+        if is_authoritative and scorer._is_shared_platform(val):
+            shared_platform_guarded += 1
+        new_sources = sorted(existing_sources.get(val, set()) | {feed.name})
+        new_votes = scorer._effective_votes(new_sources)
+        new_tier = scorer._tier_from_votes(
+            new_votes, new_sources, med_b, high_b, kind=kind, value=val
+        ).value
+        if cur_tier == ConfidenceTier.LOW.value:
+            if new_tier == ConfidenceTier.HIGH.value:
                 promoted_high += 1
-                if cur_tier == ConfidenceTier.MEDIUM.value:
-                    promoted_medium -= 1
-    elif is_authoritative_ip:
-        added_vote = max(0.15, 1.0 - max_overlap_ratio)
-        for val in eligible:
-            if val in existing:
-                cur_tier, cur_votes = existing[val]
-                new_votes = cur_votes + added_vote
-                if cur_tier == ConfidenceTier.LOW.value:
-                    if new_votes > high_b:
-                        promoted_high += 1
-                    else:
-                        promoted_medium += 1
-                elif cur_tier == ConfidenceTier.MEDIUM.value and new_votes > high_b:
-                    promoted_high += 1
-                    promoted_medium -= 1
-            else:
+            elif new_tier == ConfidenceTier.MEDIUM.value:
                 promoted_medium += 1
-    else:
-        added_vote = max(0.15, 1.0 - max_overlap_ratio)
-        for val in overlap_vals:
-            cur_tier, cur_votes = existing[val]
-            new_votes = cur_votes + added_vote
-            if cur_tier == ConfidenceTier.LOW.value:
-                if new_votes >= high_b:
-                    promoted_high += 1
-                elif new_votes >= med_b:
-                    promoted_medium += 1
-            elif cur_tier == ConfidenceTier.MEDIUM.value and new_votes >= high_b:
-                promoted_high += 1
-                promoted_medium -= 1
+        elif cur_tier == ConfidenceTier.MEDIUM.value and new_tier == ConfidenceTier.HIGH.value:
+            promoted_high += 1
+            promoted_medium -= 1
 
     guard_hits = sum(guard_vendors.values())
     warnings: List[str] = []

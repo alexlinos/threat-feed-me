@@ -656,10 +656,14 @@ class Database:
         now = _utcnow_iso()
         meta_json = json.dumps(metadata or {})
         with self._cursor() as cur:
-            cur.execute("SELECT id, kind FROM indicators WHERE ip = ?", (ip,))
+            cur.execute(
+                "SELECT id, kind, json_extract(metadata, '$.cidr') FROM indicators WHERE ip = ?",
+                (ip,),
+            )
             row = cur.fetchone()
             if row:
                 indicator_id = row[0]
+                old_cidr = row[2]
                 # Preserve the existing row's kind on update: an IP row stays
                 # an IP row, a domain row stays a domain row. The value in the
                 # `ip` column is the indicator value either way.
@@ -667,6 +671,12 @@ class Database:
                     "UPDATE indicators SET last_seen = ?, metadata = json_patch(COALESCE(metadata, '{}'), ?), kind = ? WHERE ip = ?",
                     (now, meta_json, row[1], ip),
                 )
+                if (isinstance(metadata, dict) and "cidr" in metadata
+                        and metadata.get("cidr") != old_cidr):
+                    cur.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('serve_stamp', ?)",
+                        (now,),
+                    )
             else:
                 cur.execute(
                     "INSERT INTO indicators (ip, first_seen, last_seen, metadata, kind) VALUES (?, ?, ?, ?, ?)",
@@ -699,8 +709,30 @@ class Database:
         conn = self._get_connection()
         try:
             cur = conn.cursor()
+            cidr_changed = False
             for start in range(0, len(rows), self.BULK_CHUNK):
                 chunk = rows[start:start + self.BULK_CHUNK]
+                if not cidr_changed:
+                    cidr_updates = {
+                        ip: meta["cidr"]
+                        for ip, meta in chunk
+                        if isinstance(meta, dict) and meta.get("cidr")
+                    }
+                    if cidr_updates:
+                        keys = list(cidr_updates.keys())
+                        for i in range(0, len(keys), 500):
+                            sub = keys[i:i + 500]
+                            marks = ",".join("?" * len(sub))
+                            cur.execute(
+                                f"SELECT ip, json_extract(metadata, '$.cidr') FROM indicators WHERE ip IN ({marks})",
+                                sub,
+                            )
+                            for r_ip, old_cidr in cur.fetchall():
+                                if old_cidr != cidr_updates[r_ip]:
+                                    cidr_changed = True
+                                    break
+                            if cidr_changed:
+                                break
                 # Kind is set on INSERT only — the update arm deliberately
                 # leaves it alone, matching add_indicator: an existing row's
                 # kind never flips. Without this, a value both parsers accept
@@ -717,6 +749,12 @@ class Database:
                     "INSERT OR IGNORE INTO indicator_sources (indicator_id, source_name, reported_at) "
                     "SELECT id, ?, ? FROM indicators WHERE ip = ?",
                     [(source, now, ip) for ip, _meta in chunk],
+                )
+                conn.commit()
+            if cidr_changed:
+                cur.execute(
+                    "INSERT OR REPLACE INTO settings (key, value) VALUES ('serve_stamp', ?)",
+                    (_utcnow_iso(),),
                 )
                 conn.commit()
             return len(rows)
@@ -1156,6 +1194,32 @@ class Database:
 
         with self._cursor() as cur:
             if not has_global_range:
+                # A global bare-IP whitelist entry (addr_rules) can overlap a
+                # CIDR indicator stored under its network address. Check only
+                # the small set of CIDR indicators before counting/paging so
+                # total and LIMIT/OFFSET stay exact without putting 800k-row
+                # searches on the Python slow path.
+                if matcher is not None and any(ALL_FEEDS in feeds for _addr, feeds in matcher.addr_rules):
+                    cur.execute(
+                        "SELECT i.ip, json_extract(i.metadata, '$.cidr') AS cidr "
+                        "FROM indicators i WHERE i.kind = 'ip' "
+                        "AND json_extract(i.metadata, '$.cidr') IS NOT NULL"
+                    )
+                    excluded_cidr_ips = [
+                        r['ip'] for r in cur.fetchall()
+                        if ALL_FEEDS in matcher.scoped_feeds(r['cidr'])
+                    ]
+                    if excluded_cidr_ips:
+                        where.append(f"i.ip NOT IN ({','.join('?' * len(excluded_cidr_ips))})")
+                        params.extend(excluded_cidr_ips)
+                        where_sql = " WHERE " + " AND ".join(where)
+                        select_sql = f"""
+                            SELECT i.ip, i.confidence_score, i.tier, i.metadata, i.effective_votes,
+                                   (SELECT GROUP_CONCAT(source_name) FROM indicator_sources
+                                    WHERE indicator_id = i.id) AS sources_str
+                            FROM indicators i{where_sql}
+                            ORDER BY i.confidence_score DESC, i.ip
+                        """
                 cur.execute(f"SELECT COUNT(*) FROM indicators i{where_sql}", params)
                 total = cur.fetchone()[0]
                 cur.execute(select_sql + " LIMIT ? OFFSET ?", params + [limit, offset])
