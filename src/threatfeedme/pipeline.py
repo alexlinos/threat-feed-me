@@ -130,22 +130,18 @@ def resolve_ingest_ipv6(config) -> bool:
     return False
 
 
-def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
-                collect_values: Optional[Dict] = None) -> Dict:
-    """Fetch and ingest enabled feeds (optionally a subset by name).
+def build_ingestor(db: Database, config: Dict, *, fetch_db=None) -> FeedIngestor:
+    """Construct a FeedIngestor using the full production policy and settings.
 
-    `collect_values`, when given, is filled with {feed_name: set(values)} for
-    every feed whose fetch fully succeeded with fresh content (not-modified
-    and errored feeds leave no entry) — the churn log's clean-snapshot input.
-    Kept out of the returned results dict on purpose: that dict is stored as
-    refresh status and serialized to the dashboard, where a half-million-value
-    set has no business being."""
-    safety_cfg = config.get('safety', {}) or {}
+    ``fetch_db`` allows read-only callers (such as Blast Radius Preview) to
+    supply a stateless cache stub while reading CrowdSec settings from ``db``.
+    """
+    safety_cfg = (config or {}).get('safety', {}) or {}
     from threatfeedme.credentials import KeyPolicy
     from threatfeedme import crowdsec
     from threatfeedme.scorer import resolve_shared_platforms
-    ingestor = FeedIngestor(
-        db,
+    return FeedIngestor(
+        fetch_db if fetch_db is not None else db,
         safety=SafetyFilter.from_config(config),
         allow_private_urls=bool(safety_cfg.get('allow_private_feed_urls', False)),
         key_policy=KeyPolicy.from_config(config),
@@ -157,6 +153,19 @@ def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
         retain_submitted_url=resolve_retain_submitted_url(config),
         ingest_ipv6=resolve_ingest_ipv6(config),
     )
+
+
+def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
+                collect_values: Optional[Dict] = None) -> Dict:
+    """Fetch and ingest enabled feeds (optionally a subset by name).
+
+    `collect_values`, when given, is filled with {feed_name: set(values)} for
+    every feed whose fetch fully succeeded with fresh content (not-modified
+    and errored feeds leave no entry) — the churn log's clean-snapshot input.
+    Kept out of the returned results dict on purpose: that dict is stored as
+    refresh status and serialized to the dashboard, where a half-million-value
+    set has no business being."""
+    ingestor = build_ingestor(db, config)
     feeds = db.get_feed_sources(enabled_only=True)
     if only is not None:
         wanted = set(only)
