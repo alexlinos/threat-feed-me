@@ -1,72 +1,28 @@
-# Infra list watch — 2026-12-21 15:40 UTC
+# Infra list watch — 2026-12-22 14:15 UTC
 
 | source | entries | +added | -removed | %change | status |
 |---|---|---|---|---|---|
-| aws_ip_ranges | 17990 | 0 | 0 | 0.0 | ok |
-| m365_endpoints | 303 | 22 | 22 | 14.52 | ALERT: changed 14.5% of entries (threshold 10%) |
-| m365_gcc_high | 127 | 14 | 14 | 22.05 | ALERT: changed 22.0% of entries (threshold 10%) |
-| m365_dod | 121 | 10 | 10 | 16.53 | ALERT: changed 16.5% of entries (threshold 10%) |
-| m365_china | 135 | 19 | 19 | 28.15 | ALERT: changed 28.1% of entries (threshold 10%) |
+| aws_ip_ranges | 17992 | 2 | 0 | 0.01 | ok |
+| m365_endpoints | 303 | 0 | 0 | 0.0 | ok |
+| m365_gcc_high | 127 | 0 | 0 | 0.0 | ok |
+| m365_dod | 121 | 0 | 0 | 0.0 | ok |
+| m365_china | 135 | 0 | 0 | 0.0 | ok |
 | gcp_cloud | 1169 | 0 | 0 | 0.0 | ok |
 | gcp_goog | 148 | 0 | 0 | 0.0 | ok |
-| azure_service_tags | 100883 | 968 | 12665 | 12.11 | ALERT: changed 12.1% of entries (threshold 10%) |
+| azure_service_tags | 100978 | 1074 | 12676 | 12.21 | ALERT: changed 12.2% of entries (threshold 10%) |
 | cloudflare_ips | 22 | 0 | 0 | 0.0 | ok |
 | github_meta | 7674 | 467 | 1340 | 21.14 | ALERT: changed 21.1% of entries (threshold 10%) |
 | zoom_ips | 136 | 0 | 0 | 0.0 | ok |
 | atlassian_ips | 978 | 0 | 0 | 0.0 | ok |
-| okta_ips | 3215 | 111 | 111 | 6.91 | ok |
+| okta_ips | 3221 | 72 | 66 | 4.29 | ok |
 | fastly_ips | 24 | 0 | 0 | 0.0 | ok |
 | oci_ips | 1189 | 0 | 0 | 0.0 | ok |
 | digitalocean_ips | 1246 | 0 | 0 | 0.0 | ok |
 | stripe_ips | 177 | 0 | 0 | 0.0 | ok |
 
-## m365_endpoints
-- added: `ip|MicrosoftTeams|Allow|2603:1027::/48`
-- added: `ip|MicrosoftTeams|Allow|2603:1037::/48`
-- added: `ip|MicrosoftTeams|Allow|2603:1047::/48`
-- added: `ip|MicrosoftTeams|Allow|2603:1057::/48`
-- added: `ip|MicrosoftTeams|Allow|2603:1063::/38`
-- removed: `ip|Skype|Allow|2603:1027::/48`
-- removed: `ip|Skype|Allow|2603:1037::/48`
-- removed: `ip|Skype|Allow|2603:1047::/48`
-- removed: `ip|Skype|Allow|2603:1057::/48`
-- removed: `ip|Skype|Allow|2603:1063::/38`
-
-## m365_gcc_high
-- added: `ip|MicrosoftTeams|Allow|104.212.44.0/22`
-- added: `ip|MicrosoftTeams|Allow|13.72.144.0/20`
-- added: `ip|MicrosoftTeams|Allow|2001:489a:2240::/44`
-- added: `ip|MicrosoftTeams|Allow|52.127.88.0/21`
-- added: `ip|MicrosoftTeams|Allow|57.16.0.0/17`
-- removed: `ip|Skype|Allow|104.212.44.0/22`
-- removed: `ip|Skype|Allow|13.72.144.0/20`
-- removed: `ip|Skype|Allow|2001:489a:2240::/44`
-- removed: `ip|Skype|Allow|52.127.88.0/21`
-- removed: `ip|Skype|Allow|57.16.0.0/17`
-
-## m365_dod
-- added: `ip|MicrosoftTeams|Optimize|104.212.32.0/22`
-- added: `ip|MicrosoftTeams|Optimize|13.72.128.0/20`
-- added: `ip|MicrosoftTeams|Optimize|195.134.240.0/22`
-- added: `ip|MicrosoftTeams|Optimize|2001:489a:2250::/44`
-- added: `ip|MicrosoftTeams|Optimize|52.127.64.0/21`
-- removed: `ip|Skype|Optimize|104.212.32.0/22`
-- removed: `ip|Skype|Optimize|13.72.128.0/20`
-- removed: `ip|Skype|Optimize|195.134.240.0/22`
-- removed: `ip|Skype|Optimize|2001:489a:2250::/44`
-- removed: `ip|Skype|Optimize|52.127.64.0/21`
-
-## m365_china
-- added: `ip|MicrosoftTeams|Allow|159.27.160.0/21`
-- added: `ip|MicrosoftTeams|Allow|2406:e500:4a00::/39`
-- added: `ip|MicrosoftTeams|Allow|40.72.124.128/28`
-- added: `ip|MicrosoftTeams|Allow|42.159.162.32/27`
-- added: `ip|MicrosoftTeams|Allow|42.159.162.64/27`
-- removed: `ip|Skype|Allow|159.27.160.0/21`
-- removed: `ip|Skype|Allow|2406:e500:4a00::/39`
-- removed: `ip|Skype|Allow|40.72.124.128/28`
-- removed: `ip|Skype|Allow|42.159.162.32/27`
-- removed: `ip|Skype|Allow|42.159.162.64/27`
+## aws_ip_ranges
+- added: `v4|ap-southeast-3|AMAZON|1.178.86.0/24`
+- added: `v4|ap-southeast-3|EC2|1.178.86.0/24`
 
 ## azure_service_tags
 - added: `cidr|AzureCloud.australiacentral2|australiacentral2|23.103.173.96/27`
@@ -93,13 +49,13 @@
 - removed: `meta|actions|130.107.4.0/23`
 
 ## okta_ips
-- added: `okta|apac|core|13.197.39.84/32`
-- added: `okta|apac|core|13.210.93.213/32`
-- added: `okta|apac|core|13.230.0.198/32`
-- added: `okta|apac|core|13.238.64.197/32`
-- added: `okta|apac|core|13.55.66.127/32`
-- removed: `okta|apac|core|13.54.221.89/32`
-- removed: `okta|apac|core|13.55.155.165/32`
-- removed: `okta|apac|core|176.34.43.70/32`
-- removed: `okta|apac|core|35.78.36.222/32`
-- removed: `okta|apac|core|52.64.70.243/32`
+- added: `okta|apac|core|13.193.98.253/32`
+- added: `okta|apac|core|18.180.126.250/32`
+- added: `okta|apac|core|3.24.44.56/32`
+- added: `okta|apac|core|54.66.228.29/32`
+- added: `okta|apac|pam|13.196.82.250/32`
+- removed: `okta|apac|core|13.197.90.248/32`
+- removed: `okta|apac|core|3.106.6.128/32`
+- removed: `okta|apac|core|32.237.66.127/32`
+- removed: `okta|apac|core|54.238.140.160/32`
+- removed: `okta|apac|pam|13.192.226.236/32`

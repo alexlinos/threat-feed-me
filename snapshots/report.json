@@ -1,15 +1,18 @@
 {
- "fetched_at": "2026-12-21 15:40 UTC",
+ "fetched_at": "2026-12-22 14:15 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17990,
+   "count": 17992,
    "baseline": false,
-   "added": 0,
+   "added": 2,
    "removed": 0,
-   "added_sample": [],
+   "added_sample": [
+    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
+    "v4|ap-southeast-3|EC2|1.178.86.0/24"
+   ],
    "removed_sample": [],
-   "pct_change": 0.0,
+   "pct_change": 0.01,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -19,113 +22,57 @@
    "status": "ok",
    "count": 303,
    "baseline": false,
-   "added": 22,
-   "removed": 22,
-   "added_sample": [
-    "ip|MicrosoftTeams|Allow|2603:1027::/48",
-    "ip|MicrosoftTeams|Allow|2603:1037::/48",
-    "ip|MicrosoftTeams|Allow|2603:1047::/48",
-    "ip|MicrosoftTeams|Allow|2603:1057::/48",
-    "ip|MicrosoftTeams|Allow|2603:1063::/38"
-   ],
-   "removed_sample": [
-    "ip|Skype|Allow|2603:1027::/48",
-    "ip|Skype|Allow|2603:1037::/48",
-    "ip|Skype|Allow|2603:1047::/48",
-    "ip|Skype|Allow|2603:1057::/48",
-    "ip|Skype|Allow|2603:1063::/38"
-   ],
-   "pct_change": 14.52,
+   "added": 0,
+   "removed": 0,
+   "added_sample": [],
+   "removed_sample": [],
+   "pct_change": 0.0,
    "min_v4_prefix": 13,
    "min_v6_prefix": 35,
-   "alert": true,
-   "alert_reasons": [
-    "changed 14.5% of entries (threshold 10%)"
-   ]
+   "alert": false,
+   "alert_reasons": []
   },
   "m365_gcc_high": {
    "status": "ok",
    "count": 127,
    "baseline": false,
-   "added": 14,
-   "removed": 14,
-   "added_sample": [
-    "ip|MicrosoftTeams|Allow|104.212.44.0/22",
-    "ip|MicrosoftTeams|Allow|13.72.144.0/20",
-    "ip|MicrosoftTeams|Allow|2001:489a:2240::/44",
-    "ip|MicrosoftTeams|Allow|52.127.88.0/21",
-    "ip|MicrosoftTeams|Allow|57.16.0.0/17"
-   ],
-   "removed_sample": [
-    "ip|Skype|Allow|104.212.44.0/22",
-    "ip|Skype|Allow|13.72.144.0/20",
-    "ip|Skype|Allow|2001:489a:2240::/44",
-    "ip|Skype|Allow|52.127.88.0/21",
-    "ip|Skype|Allow|57.16.0.0/17"
-   ],
-   "pct_change": 22.05,
+   "added": 0,
+   "removed": 0,
+   "added_sample": [],
+   "removed_sample": [],
+   "pct_change": 0.0,
    "min_v4_prefix": 17,
    "min_v6_prefix": 44,
-   "alert": true,
-   "alert_reasons": [
-    "changed 22.0% of entries (threshold 10%)"
-   ]
+   "alert": false,
+   "alert_reasons": []
   },
   "m365_dod": {
    "status": "ok",
    "count": 121,
    "baseline": false,
-   "added": 10,
-   "removed": 10,
-   "added_sample": [
-    "ip|MicrosoftTeams|Optimize|104.212.32.0/22",
-    "ip|MicrosoftTeams|Optimize|13.72.128.0/20",
-    "ip|MicrosoftTeams|Optimize|195.134.240.0/22",
-    "ip|MicrosoftTeams|Optimize|2001:489a:2250::/44",
-    "ip|MicrosoftTeams|Optimize|52.127.64.0/21"
-   ],
-   "removed_sample": [
-    "ip|Skype|Optimize|104.212.32.0/22",
-    "ip|Skype|Optimize|13.72.128.0/20",
-    "ip|Skype|Optimize|195.134.240.0/22",
-    "ip|Skype|Optimize|2001:489a:2250::/44",
-    "ip|Skype|Optimize|52.127.64.0/21"
-   ],
-   "pct_change": 16.53,
+   "added": 0,
+   "removed": 0,
+   "added_sample": [],
+   "removed_sample": [],
+   "pct_change": 0.0,
    "min_v4_prefix": 17,
    "min_v6_prefix": 44,
-   "alert": true,
-   "alert_reasons": [
-    "changed 16.5% of entries (threshold 10%)"
-   ]
+   "alert": false,
+   "alert_reasons": []
   },
   "m365_china": {
    "status": "ok",
    "count": 135,
    "baseline": false,
-   "added": 19,
-   "removed": 19,
-   "added_sample": [
-    "ip|MicrosoftTeams|Allow|159.27.160.0/21",
-    "ip|MicrosoftTeams|Allow|2406:e500:4a00::/39",
-    "ip|MicrosoftTeams|Allow|40.72.124.128/28",
-    "ip|MicrosoftTeams|Allow|42.159.162.32/27",
-    "ip|MicrosoftTeams|Allow|42.159.162.64/27"
-   ],
-   "removed_sample": [
-    "ip|Skype|Allow|159.27.160.0/21",
-    "ip|Skype|Allow|2406:e500:4a00::/39",
-    "ip|Skype|Allow|40.72.124.128/28",
-    "ip|Skype|Allow|42.159.162.32/27",
-    "ip|Skype|Allow|42.159.162.64/27"
-   ],
-   "pct_change": 28.15,
+   "added": 0,
+   "removed": 0,
+   "added_sample": [],
+   "removed_sample": [],
+   "pct_change": 0.0,
    "min_v4_prefix": 21,
    "min_v6_prefix": 39,
-   "alert": true,
-   "alert_reasons": [
-    "changed 28.1% of entries (threshold 10%)"
-   ]
+   "alert": false,
+   "alert_reasons": []
   },
   "gcp_cloud": {
    "status": "ok",
@@ -157,10 +104,10 @@
   },
   "azure_service_tags": {
    "status": "ok",
-   "count": 100883,
+   "count": 100978,
    "baseline": false,
-   "added": 968,
-   "removed": 12665,
+   "added": 1074,
+   "removed": 12676,
    "added_sample": [
     "cidr|AzureCloud.australiacentral2|australiacentral2|23.103.173.96/27",
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404::/47",
@@ -175,12 +122,12 @@
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
     "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
    ],
-   "pct_change": 12.11,
+   "pct_change": 12.21,
    "min_v4_prefix": 10,
    "min_v6_prefix": 36,
    "alert": true,
    "alert_reasons": [
-    "changed 12.1% of entries (threshold 10%)"
+    "changed 12.2% of entries (threshold 10%)"
    ]
   },
   "cloudflare_ips": {
@@ -255,25 +202,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3215,
+   "count": 3221,
    "baseline": false,
-   "added": 111,
-   "removed": 111,
+   "added": 72,
+   "removed": 66,
    "added_sample": [
-    "okta|apac|core|13.197.39.84/32",
-    "okta|apac|core|13.210.93.213/32",
-    "okta|apac|core|13.230.0.198/32",
-    "okta|apac|core|13.238.64.197/32",
-    "okta|apac|core|13.55.66.127/32"
+    "okta|apac|core|13.193.98.253/32",
+    "okta|apac|core|18.180.126.250/32",
+    "okta|apac|core|3.24.44.56/32",
+    "okta|apac|core|54.66.228.29/32",
+    "okta|apac|pam|13.196.82.250/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.54.221.89/32",
-    "okta|apac|core|13.55.155.165/32",
-    "okta|apac|core|176.34.43.70/32",
-    "okta|apac|core|35.78.36.222/32",
-    "okta|apac|core|52.64.70.243/32"
+    "okta|apac|core|13.197.90.248/32",
+    "okta|apac|core|3.106.6.128/32",
+    "okta|apac|core|32.237.66.127/32",
+    "okta|apac|core|54.238.140.160/32",
+    "okta|apac|pam|13.192.226.236/32"
    ],
-   "pct_change": 6.91,
+   "pct_change": 4.29,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
