@@ -297,6 +297,17 @@ def _served_counts(db, wl_map):
             if ind.ip not in seen:
                 seen.add(ind.ip)
                 _adjust(ind)
+
+    # The ownership guard withholds vendor addresses from every list URL, so
+    # the counts must leave them out too (2.7.8-2.8.3 showed them).
+    guard = getattr(wl_map, "ownership_guard", None)
+    if guard is not None:
+        for ip in db.guarded_ips(guard):
+            if ip not in seen:
+                seen.add(ip)
+                ind = db.get_indicator(ip)
+                if ind is not None:
+                    _adjust(ind)
     return served, total_inds
 
 
@@ -519,13 +530,11 @@ def dashboard(request: Request, _=Depends(require_auth)):
     # that is just pending; after one, the feed had its chance and has
     # nothing, which is a problem (it used to count as healthy, so a feed
     # failing since day one sat inside "all feeds reporting").
-    never = [r for r in enabled_tele if r["health"]["state"] == "never run"]
-    problem_rows = [r for r in enabled_tele if r["health"]["state"] in ("error", "stale")]
-    pending_rows = []
-    if last_fin and not _refresh_state.get("running"):
-        problem_rows += never
-    else:
-        pending_rows = never
+    # The rule lives in telemetry: /api/refresh/status answers with the same one.
+    from threatfeedme.telemetry import split_feed_health
+    problem_names, pending_names = split_feed_health(
+        [(r["name"], r["health"]["state"]) for r in enabled_tele],
+        settled=bool(last_fin) and not _refresh_state.get("running"))
     interval_min = _refresh_interval_minutes()
     refresh_age_min = refresh_next_min = None
     refresh_overdue = False
@@ -580,10 +589,10 @@ def dashboard(request: Request, _=Depends(require_auth)):
         (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat())
     pulse = {
         "feeds_total": len(enabled_tele),
-        "feeds_healthy": len(enabled_tele) - len(problem_rows) - len(pending_rows),
-        "first_problem": problem_rows[0]["name"] if problem_rows else None,
-        "problem_count": len(problem_rows),
-        "pending_count": len(pending_rows),
+        "feeds_healthy": len(enabled_tele) - len(problem_names) - len(pending_names),
+        "first_problem": problem_names[0] if problem_names else None,
+        "problem_count": len(problem_names),
+        "pending_count": len(pending_names),
         "refresh_age_min": refresh_age_min,
         "refresh_next_min": refresh_next_min,
         "refresh_next_feed": next_feed,

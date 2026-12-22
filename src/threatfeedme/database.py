@@ -613,6 +613,33 @@ class Database:
             # The pulse row's "new in 24h" range count. first_seen is written
             # on insert only, so upserts of existing rows never touch it.
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_indicators_first_seen ON indicators(first_seen)")
+            # Which network each source lists an address as. The row holds one
+            # `cidr`, and whichever feed was fetched last used to set it, so
+            # two feeds listing 45.90.0.0 as /16 and /24 flipped the served
+            # network on every refresh, and it was never taken back once no
+            # feed listed a network (2.8.4). See _resolve_cidrs.
+            had_cidrs = cursor.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+                "AND name = 'source_cidrs'").fetchone()
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS source_cidrs (
+                    source_name TEXT NOT NULL,
+                    ip TEXT NOT NULL,
+                    cidr TEXT NOT NULL,
+                    PRIMARY KEY (source_name, ip)
+                ) WITHOUT ROWID
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_source_cidrs_ip ON source_cidrs(ip)")
+            if not had_cidrs:
+                # Credit the stored network to every source on the row; each
+                # one's next full fetch corrects its own claim. (A feed that
+                # answers 304 for weeks must not lose its networks meanwhile.)
+                cursor.execute(
+                    "INSERT OR IGNORE INTO source_cidrs (source_name, ip, cidr) "
+                    "SELECT s.source_name, i.ip, json_extract(i.metadata, '$.cidr') "
+                    "FROM indicators i JOIN indicator_sources s ON s.indicator_id = i.id "
+                    "WHERE i.kind = 'ip' AND json_extract(i.metadata, '$.cidr') IS NOT NULL")
+
             # Per-fetch metadata (v2.5.0): feed_type, feed_weight and
             # fetched_at were rewritten into every row on every fetch and read
             # by nothing (94 MB on prod). Strip them once; the VACUUM below
@@ -657,26 +684,19 @@ class Database:
         meta_json = json.dumps(metadata or {})
         with self._cursor() as cur:
             cur.execute(
-                "SELECT id, kind, json_extract(metadata, '$.cidr') FROM indicators WHERE ip = ?",
+                "SELECT id, kind FROM indicators WHERE ip = ?",
                 (ip,),
             )
             row = cur.fetchone()
             if row:
                 indicator_id = row[0]
-                old_cidr = row[2]
                 # Preserve the existing row's kind on update: an IP row stays
                 # an IP row, a domain row stays a domain row. The value in the
                 # `ip` column is the indicator value either way.
                 cur.execute(
-                    "UPDATE indicators SET last_seen = ?, metadata = json_patch(COALESCE(metadata, '{}'), ?), kind = ? WHERE ip = ?",
+                    "UPDATE indicators SET last_seen = ?, metadata = json_patch(COALESCE(metadata, '{}'), json_remove(?, '$.cidr')), kind = ? WHERE ip = ?",
                     (now, meta_json, row[1], ip),
                 )
-                if (isinstance(metadata, dict) and "cidr" in metadata
-                        and metadata.get("cidr") != old_cidr):
-                    cur.execute(
-                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('serve_stamp', ?)",
-                        (now,),
-                    )
             else:
                 cur.execute(
                     "INSERT INTO indicators (ip, first_seen, last_seen, metadata, kind) VALUES (?, ?, ?, ?, ?)",
@@ -687,7 +707,106 @@ class Database:
                 "INSERT OR IGNORE INTO indicator_sources (indicator_id, source_name, reported_at) VALUES (?, ?, ?)",
                 (indicator_id, source, now),
             )
+            if (row[1] if row else kind) == "ip":
+                self._record_cidrs(cur, source, [(ip, metadata)])
             return indicator_id
+
+    def _record_cidrs(self, cur, source: str, rows) -> None:
+        """Store what `source` lists these addresses as (a network or a bare
+        address) and settle the served network of each one affected."""
+        listed = {ip: (m or {}).get("cidr") for ip, m in rows}
+        # A feed's networks are few (a few thousand at most); its rows aren't.
+        known = {ip: c for ip, c in cur.execute(
+            "SELECT ip, cidr FROM source_cidrs WHERE source_name = ?", (source,)).fetchall()
+            if ip in listed}
+        now_bare = [ip for ip in known if not listed[ip]]
+        nets = {ip: c for ip, c in listed.items() if c}
+        cur.executemany("DELETE FROM source_cidrs WHERE source_name = ? AND ip = ?",
+                        [(source, ip) for ip in now_bare])
+        cur.executemany(
+            "INSERT OR REPLACE INTO source_cidrs (source_name, ip, cidr) VALUES (?, ?, ?)",
+            [(source, ip, c) for ip, c in nets.items() if known.get(ip) != c])
+        touched = now_bare + list(nets)
+        if touched:
+            self._resolve_cidrs(cur, touched)
+
+    def _resolve_cidrs(self, cur, ips: Optional[List[str]] = None) -> int:
+        """Set each row's served network from what the enabled sources list:
+        the widest one, so the result doesn't depend on fetch order and no
+        feed's coverage is lost; the bare address when none lists a network.
+        A change moves the served lists and the netblock votes, so it bumps
+        both stamps. `ips` limits it to those rows; None settles them all."""
+        claims_sql = (
+            "SELECT ip, cidr FROM source_cidrs WHERE source_name NOT IN "
+            "(SELECT name FROM feeds WHERE enabled = 0)")
+        stored_sql = ("SELECT ip, json_extract(metadata, '$.cidr') AS cidr FROM indicators "
+                      "WHERE kind = 'ip' AND json_extract(metadata, '$.cidr') IS NOT NULL")
+        want: Dict[str, str] = {}
+        stored: Dict[str, str] = {}
+
+        def _collect(where: str, params: list) -> None:
+            for ip, cidr in cur.execute(claims_sql + where, params).fetchall():
+                best = want.get(ip)
+                if best is None or int(cidr.rsplit("/", 1)[1]) < int(best.rsplit("/", 1)[1]):
+                    want[ip] = cidr
+            stored.update(tuple(r) for r in cur.execute(stored_sql + where, params).fetchall())
+
+        if ips is None:
+            _collect("", [])
+        else:
+            for i in range(0, len(ips), 500):
+                sub = ips[i:i + 500]
+                _collect(f" AND ip IN ({','.join('?' * len(sub))})", sub)
+        changed = 0
+        for ip in want.keys() | stored.keys():
+            cidr = want.get(ip)
+            if cidr == stored.get(ip):
+                continue
+            if cidr:
+                cur.execute("UPDATE indicators SET metadata = json_set(COALESCE(metadata, '{}'), "
+                            "'$.cidr', ?) WHERE ip = ? AND kind = 'ip'", (cidr, ip))
+            else:
+                cur.execute("UPDATE indicators SET metadata = json_remove(metadata, '$.cidr') "
+                            "WHERE ip = ?", (ip,))
+            changed += cur.rowcount
+        if changed:
+            cur.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('serve_stamp', ?)",
+                        (_utcnow_iso(),))
+            self._bump_membership_stamp(cur)
+        return changed
+
+    def settle_cidrs(self) -> int:
+        """Drop network claims that no longer stand (the row is gone, or the
+        source stopped listing it and its vote grace is over), then settle
+        every served network. Run once per refresh, after the leaves."""
+        with self._cursor() as cur:
+            cur.execute(
+                "DELETE FROM source_cidrs WHERE ip NOT IN (SELECT ip FROM indicators) OR ("
+                "EXISTS (SELECT 1 FROM source_seeded sd WHERE sd.source_name = source_cidrs.source_name) "
+                "AND NOT EXISTS (SELECT 1 FROM source_state ss WHERE "
+                "ss.source_name = source_cidrs.source_name AND ss.ip = source_cidrs.ip) "
+                "AND NOT EXISTS (SELECT 1 FROM source_left sl WHERE "
+                "sl.source_name = source_cidrs.source_name AND sl.ip = source_cidrs.ip))")
+            return self._resolve_cidrs(cur)
+
+    def guarded_ips(self, guard) -> List[str]:
+        """Stored IP rows the ownership guard withholds, found through the ip
+        index by address prefix (~1k range lookups) rather than by testing
+        every row: this runs for the dashboard's counts."""
+        if not guard.enabled:
+            return []
+        found: Dict[str, Optional[str]] = {}
+        base = ("SELECT ip, json_extract(metadata, '$.cidr') AS cidr FROM indicators "
+                "WHERE kind = 'ip' AND ")
+        with self._cursor() as cur:
+            for prefix in guard.v4_text_prefixes():
+                # '/' sorts right after '.', closing the prefix range
+                found.update(tuple(r) for r in cur.execute(
+                    base + "ip >= ? AND ip < ?", (prefix, prefix[:-1] + "/")).fetchall())
+            # IPv6 rows are few; a network can start outside the prefix it covers
+            found.update(tuple(r) for r in cur.execute(
+                base + "(ip GLOB '*:*' OR json_extract(metadata, '$.cidr') IS NOT NULL)").fetchall())
+        return [ip for ip, cidr in found.items() if guard.match(cidr or ip) is not None]
 
     # Chunk size for bulk ingest commits: large enough that a 90k-row feed
     # costs ~9 fsyncs instead of 90k, small enough to bound WAL growth and
@@ -709,30 +828,8 @@ class Database:
         conn = self._get_connection()
         try:
             cur = conn.cursor()
-            cidr_changed = False
             for start in range(0, len(rows), self.BULK_CHUNK):
                 chunk = rows[start:start + self.BULK_CHUNK]
-                if not cidr_changed:
-                    cidr_updates = {
-                        ip: meta["cidr"]
-                        for ip, meta in chunk
-                        if isinstance(meta, dict) and meta.get("cidr")
-                    }
-                    if cidr_updates:
-                        keys = list(cidr_updates.keys())
-                        for i in range(0, len(keys), 500):
-                            sub = keys[i:i + 500]
-                            marks = ",".join("?" * len(sub))
-                            cur.execute(
-                                f"SELECT ip, json_extract(metadata, '$.cidr') FROM indicators WHERE ip IN ({marks})",
-                                sub,
-                            )
-                            for r_ip, old_cidr in cur.fetchall():
-                                if old_cidr != cidr_updates[r_ip]:
-                                    cidr_changed = True
-                                    break
-                            if cidr_changed:
-                                break
                 # Kind is set on INSERT only — the update arm deliberately
                 # leaves it alone, matching add_indicator: an existing row's
                 # kind never flips. Without this, a value both parsers accept
@@ -742,7 +839,7 @@ class Database:
                 cur.executemany(
                     "INSERT INTO indicators (ip, first_seen, last_seen, metadata, kind) VALUES (?, ?, ?, ?, ?) "
                     "ON CONFLICT(ip) DO UPDATE SET last_seen = excluded.last_seen, "
-                    "metadata = json_patch(COALESCE(metadata, '{}'), excluded.metadata)",
+                    "metadata = json_patch(COALESCE(metadata, '{}'), json_remove(excluded.metadata, '$.cidr'))",
                     [(ip, now, now, json.dumps(meta or {}), kind) for ip, meta in chunk],
                 )
                 cur.executemany(
@@ -750,12 +847,8 @@ class Database:
                     "SELECT id, ?, ? FROM indicators WHERE ip = ?",
                     [(source, now, ip) for ip, _meta in chunk],
                 )
-                conn.commit()
-            if cidr_changed:
-                cur.execute(
-                    "INSERT OR REPLACE INTO settings (key, value) VALUES ('serve_stamp', ?)",
-                    (_utcnow_iso(),),
-                )
+                if kind == "ip":
+                    self._record_cidrs(cur, source, chunk)
                 conn.commit()
             return len(rows)
         finally:
@@ -2197,6 +2290,7 @@ class Database:
         cur.execute("DELETE FROM source_state WHERE source_name = ?", (feed_name,))
         cur.execute("DELETE FROM source_seeded WHERE source_name = ?", (feed_name,))
         cur.execute("DELETE FROM source_left WHERE source_name = ?", (feed_name,))
+        cur.execute("DELETE FROM source_cidrs WHERE source_name = ?", (feed_name,))
         cur.execute(
             "DELETE FROM settings WHERE key IN (?, ?)",
             (SHRINK_STREAK_KEY.format(feed_name), SHRINK_ACCEPTED_KEY.format(feed_name)),
@@ -2415,6 +2509,7 @@ class Database:
             cur.execute("DELETE FROM source_state WHERE source_name = ?", (name,))
             cur.execute("DELETE FROM source_seeded WHERE source_name = ?", (name,))
             cur.execute("DELETE FROM source_left WHERE source_name = ?", (name,))
+            cur.execute("DELETE FROM source_cidrs WHERE source_name = ?", (name,))
             # The shrink guard's streak and accepted-collapse flag too: a feed
             # re-added under the same name must not inherit them.
             cur.execute("DELETE FROM settings WHERE key IN (?, ?)",

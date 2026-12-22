@@ -63,6 +63,27 @@ def _parse(ts) -> Optional[datetime]:
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
+def split_feed_health(states, settled: bool):
+    """(problem names, pending names) from (name, health state) pairs of the
+    ENABLED feeds. One rule for the page's header and the status poll that
+    redraws it: the poll used to count fetch errors only, so it turned a
+    "stale" warning into "healthy" a moment after the page loaded.
+
+    "never run" is pending until a refresh has settled, and a problem after:
+    the feed had its chance and has nothing."""
+    problems = [n for n, s in states if s in ("error", "stale")]
+    never = [n for n, s in states if s == "never run"]
+    return (problems + never, []) if settled else (problems, never)
+
+
+def feed_states(db: Database):
+    """(name, state) per enabled feed from the feed rows alone, cheap enough
+    for a status poll: new_count only separates "ok" from "no new"."""
+    stats = {s.feed_name: s for s in db.get_feed_stats()}
+    return [(f.name, _health(f, stats.get(f.name), 1)["state"])
+            for f in db.get_feed_sources(enabled_only=True)]
+
+
 def _health(feed, stat, new_count: int, *, refreshing: bool = False) -> Dict[str, Any]:
     """Classify a feed's operational state.
 
@@ -91,7 +112,9 @@ def _health(feed, stat, new_count: int, *, refreshing: bool = False) -> Dict[str
         hours = int(age_s // 3600)
         return {"state": "stale", "level": "warn",
                 "detail": f"no successful run in {hours}h (interval {interval // 3600 or 1}h)"}
-    changed_at = _parse(getattr(stat, "last_content_change_at", None))
+    # An uploaded list only changes when the operator uploads a new one.
+    changed_at = None if feed.local_file else _parse(
+        getattr(stat, "last_content_change_at", None))
     if changed_at is not None:
         unchanged_s = (datetime.now(timezone.utc) - changed_at).total_seconds()
         if unchanged_s > ZOMBIE_UNCHANGED_DAYS * 86400:
