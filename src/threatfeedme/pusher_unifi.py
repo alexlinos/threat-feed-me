@@ -12,7 +12,7 @@ groups); membership then updates itself every refresh.
 Design constraints, learned from the community's scar tissue:
   - Firewall groups cap out around ~10k members on UniFi OS, so the set is
     CHUNKED across groups named {prefix}-{tier}-1..N (default 5k/group) and
-    the default tier is medium — never "Everything" (100k+ would wedge
+    the default tier is high, never "Everything" (100k+ would wedge
     provisioning).
   - Stale chunk groups are EMPTIED, not deleted: UniFi refuses to delete a
     group referenced by a firewall rule, and an empty group matches nothing.
@@ -100,7 +100,28 @@ _VALID_TIERS = ("high", "medium", "low")
 # once and stays complete: unused trailing lists sit empty until the corpus
 # grows into them. Implied per-tier entry cap = count x max_per_group,
 # strongest-kept truncation beyond it.
+# The operator can change a tier's count (settings `list_counts`): High was
+# fixed at one list, which left 9,100 of 14,100 High addresses unenforced on a
+# live gateway. It only ever changes by the operator's hand, because each
+# added list blocks nothing until they give it a policy.
 TIER_LIST_COUNTS = {"high": 1, "medium": 4, "low": 10}
+MAX_LIST_COUNT = 10
+
+
+def list_counts(block: Optional[Dict]) -> Dict[str, int]:
+    """Lists per tier: the shipped counts with the operator's laid over them.
+    An unusable value (hand-edited config) keeps the shipped count."""
+    counts = dict(TIER_LIST_COUNTS)
+    saved = (block or {}).get("list_counts")
+    for tier, value in (saved.items() if isinstance(saved, dict) else ()):
+        if tier not in counts:
+            continue
+        if type(value) is int and 1 <= value <= MAX_LIST_COUNT:
+            counts[tier] = value
+        else:
+            logger.warning("[unifi] list_counts.%s must be a whole number from 1 to %d; using %d",
+                           tier, MAX_LIST_COUNT, counts[tier])
+    return counts
 
 # Which destination field a policy must reference to actually act on the
 # pushed groups (issue #21). A policy can point at a look-alike object the
@@ -164,7 +185,8 @@ class UniFiPusher:
                  max_per_group: int = DEFAULT_MAX_PER_GROUP,
                  ip_policy_id: str = "",
                  timeout: int = 20, session=None, cert_sha256: str = None,
-                 ownership_guard=None):
+                 ownership_guard=None, tier_list_counts: Optional[Dict[str, int]] = None):
+        self.list_counts = dict(tier_list_counts or TIER_LIST_COUNTS)
         self._last_groups: Optional[Dict] = None
         self.ownership_guard = ownership_guard
         host = (host or "").strip()
@@ -251,6 +273,7 @@ class UniFiPusher:
             max_per_group=cfg.get('max_per_group', DEFAULT_MAX_PER_GROUP),
             ip_policy_id=cfg.get('ip_policy_id', ''),
             cert_sha256=cfg.get('cert_sha256'),
+            tier_list_counts=list_counts(cfg),
         )
 
     @classmethod
@@ -580,7 +603,7 @@ class UniFiPusher:
             logger.warning(
                 "[unifi] %s tier has %d entries; enforcing the strongest %d "
                 "(cap %d) and withholding %d - consider a higher tier, or raise "
-                "max_entries / the list count",
+                "the number of lists in the UniFi panel (one policy per list)",
                 tier_value, total, cap, cap, total - cap)
         return Selection(values=kept, withheld=withheld, cap=cap, total=total,
                          score_cutoff=score_cutoff, kept_floor=kept_floor,
@@ -593,7 +616,7 @@ class UniFiPusher:
         """A tier's selection with the fixed list-count cap applied — exactly
         what the push writes, and what the coverage API reports. An unknown
         tier selects nothing. Only kind 'ip' is ever pushed."""
-        return self._select(db, kind, tier_value, TIER_LIST_COUNTS.get(tier_value))
+        return self._select(db, kind, tier_value, self.list_counts.get(tier_value))
 
     def collect(self, db) -> List[str]:
         """The tier's IPv4/CIDR values, whitelist-applied, in deterministic
@@ -849,7 +872,7 @@ def _push_to_unifi(db, config: Dict) -> Optional[Dict]:
         try:
             pusher.login()
             sel = pusher.select(db, 'ip', pusher.tier)
-            summary = pusher.sync(sel.values, list_count=TIER_LIST_COUNTS[pusher.tier])
+            summary = pusher.sync(sel.values, list_count=pusher.list_counts[pusher.tier])
         except Exception as e:
             record_push_outcome(db, error=_stored_error_text(e))
             raise

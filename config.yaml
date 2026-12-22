@@ -691,12 +691,15 @@ integrations:
     verify_ssl: false
     # Safety rails (strongest indicators are kept; the log reports any drop).
     # max_per_group: members per firewall group; UniFi OS groups hold about
-    # 10k, so 5000 leaves headroom. Each tier has a fixed group count (high 1,
+    # 10k, so 5000 leaves headroom. Each tier has a set group count (high 1,
     # medium 4, Everything 10), so a tier's list is capped at count x
     # max_per_group: 5,000 (high), 20,000 (medium), 50,000 (Everything).
     # max_entries: a separate cap per push arm (IP, domain) applied before
     # chunking. At the default 50000 the per-tier cap above is what applies
     # (for Everything the two are equal); lower it to hold a tier smaller.
+    # list_counts: change a tier's group count (1 to 10), as the dashboard's
+    # Lists field does. Every group needs its own policy on the gateway.
+    # list_counts: {high: 3}
     max_per_group: 5000
     max_entries: 50000
 

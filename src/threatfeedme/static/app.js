@@ -1308,6 +1308,10 @@ async function loadUnifiOnce() {
         document.getElementById('unifi-enabled').checked = !!s.enabled;
         document.getElementById('unifi-host').value = s.host || '';
         document.getElementById('unifi-tier').value = s.tier || 'high';
+        unifiListCounts = s.list_counts || {};
+        unifiPerList = s.max_per_group || 5000;
+        unifiShowListCount();
+        unifiListNote();
         // Only an install that had the retired domain push switched on is
         // told what happened to its list.
         const retired = document.getElementById('unifi-domain-retired');
@@ -1324,27 +1328,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const box = document.getElementById('unifi-panel');
     if (!box) return;
     box.addEventListener('toggle', () => { if (box.open) loadUnifiOnce(); });
-    // Live warning: UniFi policies reference exactly ONE list each (every
-    // firmware — the zone-based editor's List selector is single-select),
-    // so a tier beyond High means one policy PER LIST, per direction. List
-    // counts are fixed (High=1, Medium=4, Everything=10; empty lists are
-    // pre-created) so the policy set you build once never goes stale.
-    const warn = () => {
-        const el = document.getElementById('unifi-tier-warning');
-        const ip = document.getElementById('unifi-tier').value;
-        const msgs = [];
-        if (ip === 'medium') msgs.push('IP Medium = 4 lists');
-        if (ip === 'low') msgs.push('IP Everything = 10 lists');
-        let text = '';
-        if (msgs.length) text = '⚠ ' + msgs.join(' · ') +
-            ' — UniFi allows ONE list per policy, so that means one policy per list (per direction). ' +
-            'All lists are created up front (some empty at first) so the policies you build now stay complete as the corpus grows. High = 1 list.';
-        el.textContent = text;
-        el.style.display = text ? '' : 'none';
-    };
-    document.getElementById('unifi-tier').addEventListener('change', warn);
-    box.addEventListener('toggle', () => { if (box.open) setTimeout(warn, 800); });
+    document.getElementById('unifi-tier').addEventListener('change', () => {
+        unifiShowListCount();
+        unifiListNote();
+    });
+    document.getElementById('unifi-lists').addEventListener('input', unifiListNote);
 });
+
+// Lists per tier, as saved ({high: 1, ...}); the Lists field shows the
+// selected tier's.
+let unifiListCounts = {}, unifiPerList = 5000;
+function unifiShowListCount() {
+    document.getElementById('unifi-lists').value =
+        unifiListCounts[document.getElementById('unifi-tier').value] || 1;
+}
+// A UniFi policy references exactly ONE list (every firmware), so a list
+// without its own policy blocks nothing: say so before Save, not after.
+function unifiListNote() {
+    const el = document.getElementById('unifi-tier-warning');
+    const n = Number(document.getElementById('unifi-lists').value);
+    const show = Number.isInteger(n) && n > 1;
+    el.textContent = show ? '\u26a0 ' + n + ' lists hold up to ' + (n * unifiPerList).toLocaleString() +
+        ' addresses. Each list needs its own policy per direction in UniFi, and blocks nothing until it has one.' : '';
+    el.style.display = show ? '' : 'none';
+}
 
 async function unifiDismissDomainNotice() {
     // Clears what the retired domain push had saved; the notice is shown
@@ -1361,11 +1368,17 @@ async function unifiSave(quiet) {
         enabled: document.getElementById('unifi-enabled').checked,
         host: document.getElementById('unifi-host').value.trim(),
         tier: document.getElementById('unifi-tier').value,
+        list_count: Number(document.getElementById('unifi-lists').value),
     };
+    if (!document.getElementById('unifi-lists').checkValidity() || !body.list_count) {
+        alert('Lists must be a whole number from 1 to 10.');
+        return false;
+    }
     const r = await apiFetch('/api/integrations/unifi', {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
+        unifiListCounts = j.list_counts || unifiListCounts;
         markSaved(document.getElementById('unifi-panel'));   // saved: what is shown is the baseline now
         unifiRenderStatus(j);
         // A new gateway host clears the saved login server-side (it was bound
