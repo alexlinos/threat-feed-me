@@ -834,6 +834,7 @@ Use [`docker-compose.synology.yml`](docker-compose.synology.yml) in **Container 
 1. Create `/volume1/docker/threat-feed-me/data` and `/volume1/docker/threat-feed-me/output` in File Station (or swap those host paths / named volumes for your Portainer host).
 2. Match `user: "1026:100"` in `docker-compose.synology.yml` to your host user (`id <user>`) or grant Read/Write access on both folders.
 3. Set `TFM_DATA_DIR=/app/data` (or `TFM_DB_PATH` / `TFM_ENV_FILE` if you store the SQLite database or `.env` elsewhere) and `TZ` / `DASHBOARD_PORT` directly in the compose environment instead of mounting a custom `config.yaml`.
+   If you do mount a `config.yaml` that sets its own `database.path`, that path wins over `TFM_DATA_DIR`; `TFM_DB_PATH` wins over both.
 
 ## Upgrading
 

@@ -428,6 +428,21 @@ class OwnershipGuard:
             remote_enabled=bool(cfg.get("remote_enabled", True)),
         )
 
+    def v4_text_prefixes(self) -> set:
+        """Dotted prefixes ("185.199.108.") that between them cover every
+        protected IPv4 range, so the store can find the affected rows through
+        its index instead of testing every address. A superset: match() still
+        decides."""
+        out = set()
+        for lo, hi, _vendor in self._protected[4]._entries:
+            size = hi - lo + 1
+            octets = 1 if size >= 1 << 24 else 2 if size >= 1 << 16 else 3
+            shift = 32 - 8 * octets
+            for block in range(lo >> shift, (hi >> shift) + 1):
+                out.add(".".join(str((block >> (8 * i)) & 255)
+                                 for i in reversed(range(octets))) + ".")
+        return out
+
     def check_ready(self) -> None:
         """Fail closed when the operator requires a cached remote bundle before
         pushing and none has been loaded yet."""

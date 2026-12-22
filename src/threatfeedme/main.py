@@ -231,10 +231,12 @@ def main():
         return
 
     cfg = yaml.safe_load(open(args.config))
-    db_path = cfg.get('database', {}).get('path', './data/threatfeedme.db')
+    from threatfeedme.core import load_env_file, resolve_db_path, runtime_env_path
+    db_path = resolve_db_path(cfg)      # the same file the dashboard opens
     if args.init_db:
         return _init_db(cfg, db_path)
     db = Database(db_path)
+    db.set_ownership_guard_config(cfg)
 
     seeded = db.seed_feeds_from_config(cfg)
     if seeded:
@@ -270,15 +272,14 @@ def main():
 
     if args.backup:
         bcfg = cfg.get('database', {}).get('backup', {}) or {}
-        bdir = bcfg.get('dir') or f"{db_path.rsplit('/', 1)[0]}/backups"
+        bdir = bcfg.get('dir') or os.path.join(os.path.dirname(db_path) or ".", "backups")
         path = db.backup_database(bdir, keep=int(bcfg.get('keep', 7)))
         logger.info(f"Backup written to {path}")
 
     if args.push_unifi:
         # Dashboard-saved credentials live in the data-volume .env; load it so
         # a one-shot push works without exporting vars by hand. Real env wins.
-        from threatfeedme.core import load_env_file
-        load_env_file(os.path.join(os.path.dirname(db_path) or ".", ".env"))
+        load_env_file(runtime_env_path(db_path))
         from threatfeedme.pusher_unifi import push_to_unifi
         summary = push_to_unifi(db, cfg)
         if summary is None:
@@ -288,8 +289,7 @@ def main():
         logger.info(f"UniFi push complete: {summary}")
 
     if args.push_crowdsec:
-        from threatfeedme.core import load_env_file
-        load_env_file(os.path.join(os.path.dirname(db_path) or ".", ".env"))
+        load_env_file(runtime_env_path(db_path))
         from threatfeedme.crowdsec import push_to_crowdsec
         summary = push_to_crowdsec(db, cfg, force=True)
         if summary is None:

@@ -208,10 +208,18 @@ def normalize_aws(data: dict) -> set[str]:
     return out
 
 
+# Microsoft renamed the "Skype" service area to "MicrosoftTeams" (2026-12-18,
+# same addresses and URLs). The area is part of every published list name, so
+# taking the new one would retire the 22 ...-skype-... lists and leave each
+# install that has one switched on with a dead URL. Keep the original name.
+M365_AREA_ALIASES = {"MicrosoftTeams": "Skype"}
+
+
 def normalize_m365(data: list) -> set[str]:
     out = set()
     for ep in data:
         area = ep.get("serviceArea", "")
+        area = M365_AREA_ALIASES.get(area, area)
         cat = ep.get("category", "")
         for ip in ep.get("ips", []):
             out.add(f"ip|{area}|{cat}|{ip}")

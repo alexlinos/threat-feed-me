@@ -602,16 +602,18 @@ def refresh_status(_=Depends(require_auth)):
     try:
         nxt = pipeline.next_due(core.db, _refresh_interval_minutes() * 60)
         failing = pipeline.failing_feeds(core.db)
-        enabled_names = [f.name for f in core.db.get_feed_sources(enabled_only=True)]
-        stats_by = {s.feed_name: s for s in core.db.get_feed_stats()}
-        pending = sorted(n for n in enabled_names if n not in stats_by)
-        err_list = failing if failing is not None else []
-        healthy = max(0, len(enabled_names) - len(err_list) - len(pending))
+        # Same rule as the page's own header. `failing` above stays "latest
+        # fetch errored" for the logo; health.failing is every problem feed.
+        from threatfeedme.telemetry import feed_states, split_feed_health
+        states = feed_states(core.db)
+        ran = bool(_refresh_state.get("last_finished")) or any(s != "never run" for _n, s in states)
+        problems, pending = split_feed_health(
+            states, settled=ran and not _refresh_state.get("running"))
         health = {
-            "total": len(enabled_names),
-            "healthy": healthy,
-            "failing": err_list,
-            "pending": pending,
+            "total": len(states),
+            "healthy": len(states) - len(problems) - len(pending),
+            "failing": sorted(problems),
+            "pending": sorted(pending),
         }
     except Exception:
         nxt, failing, health = None, None, None

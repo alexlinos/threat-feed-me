@@ -1350,6 +1350,33 @@ read-through changed. What to keep in mind:
   (2.7.3) are refused on every output. Either the vendor ranges join the
   output filter, or the difference is documented as intended.
 
+## v2.8.4 (2026-12-22): fixes from the review of 2.7.8 to 2.8.3
+
+- **Microsoft 365 service area rename.** Microsoft renamed "Skype" to
+  "MicrosoftTeams" on 2026-12-18 with identical entries. The area is part of
+  the published list name, so accepting that alert would have deleted 22
+  `...-skype-...` lists. `infra_watch.M365_AREA_ALIASES` keeps the original
+  name, which also clears the alert. Before any `accept_alert` run, check
+  that no list NAME changes, not just the entries; a rename gets an alias.
+- **One database path rule** (`core.resolve_db_path`, used by the dashboard
+  and the CLI): `TFM_DB_PATH`, a `database.path` the operator changed,
+  `TFM_DATA_DIR`, default. The image bakes `TFM_DATA_DIR`, and from 2.7.9 to
+  2.8.3 it outranked config.yaml: a container with its own path came up on
+  an empty database. Those installs return to the configured file; the start
+  log names the other one. An ENV baked in the image must never outrank
+  operator config.
+- **A row's network comes from `source_cidrs`** (per feed, `_resolve_cidrs`):
+  the widest network an enabled feed lists, the bare address when none does.
+  Known limit: votes are per row, so a feed listing only a /24 or the bare
+  address still counts as a witness for the wider network.
+- **Dashboard counts subtract guarded addresses** through indexed prefix
+  lookups (`Database.guarded_ips`). Anything new added to `row_included`
+  must also be reflected in `_served_counts`, or the page and the URLs
+  disagree again.
+- **Header health has one rule** (`telemetry.split_feed_health`), used by the
+  page and by `/api/refresh/status`. Uploaded lists are exempt from the
+  "content unchanged" check.
+
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 
 Live data settled it: domain blocklists aggregate each other, so the

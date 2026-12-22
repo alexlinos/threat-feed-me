@@ -418,6 +418,37 @@ const FEEDING_HTML = 'Feeding<span class="feeding-dots" aria-hidden="true"><i></
 // dashboard back to the top with its panels closed (review, 2026-09-28).
 let refreshActive = false, pollActive = false, runOwned = false;
 let refreshQueue = [];
+function showQueued(btn) {
+    if (!btn) return;
+    if (!btn.dataset.label) btn.dataset.label = btn.dataset.restore || btn.innerHTML;
+    delete btn.dataset.restore;
+    btn.textContent = 'Queued';
+    btn.classList.remove('refreshing');
+    btn.classList.add('queued');
+    btn.disabled = true;
+    btn.title = 'Queued: will refresh when the current run finishes';
+}
+function unqueueButton(btn) {
+    if (!btn) return;
+    btn.classList.remove('queued');
+    btn.disabled = false;
+    btn.title = '';
+    if (btn.dataset.label) { btn.innerHTML = btn.dataset.label; delete btn.dataset.label; }
+}
+function clearQueue() {
+    refreshQueue.forEach(q => unqueueButton(q.btn));
+    refreshQueue = [];
+}
+// Start the next queued feed; false when nothing is waiting. Every way a run
+// can end goes through here, a refused start included: it used to return
+// early and leave the rest of the queue stuck on "Queued".
+function runNextQueued() {
+    const next = refreshQueue.shift();
+    if (!next) return false;
+    unqueueButton(next.btn);
+    startRefresh(next.name, next.btn, true);
+    return true;
+}
 function rowRefreshButtons() { return document.querySelectorAll('.row-refresh'); }
 function setRunningUi(initiator) {
     const globalBtn = document.getElementById('refresh-all-btn');
@@ -459,16 +490,11 @@ function flashButton(btn, text) {
         btn.innerHTML = label; delete btn.dataset.restore;
     }, 3000);
 }
-async function startRefresh(name, initiator) {
+async function startRefresh(name, initiator, fromQueue) {
     const status = document.getElementById('refresh-status');
     if (refreshActive) {
         if (name && initiator && !refreshQueue.some(q => q.name === name)) {
-            if (!initiator.dataset.label) initiator.dataset.label = initiator.dataset.restore || initiator.innerHTML;
-            delete initiator.dataset.restore;
-            initiator.textContent = 'Queued';
-            initiator.classList.add('queued');
-            initiator.disabled = true;
-            initiator.title = 'Queued: will refresh when the current run finishes';
+            showQueued(initiator);
             refreshQueue.push({name, btn: initiator});
             runOwned = true;
             if (status) status.textContent = 'Queued ' + name + ' (' + refreshQueue.length + ' waiting).';
@@ -482,6 +508,11 @@ async function startRefresh(name, initiator) {
     try { r = await apiFetch(url, {method:'POST'}); } catch (e) { /* unreachable: below */ }
     if (r && r.ok) {
         status.textContent = 'Refreshing' + (name ? ' ' + name : ' all feeds') + '… this can take a minute.';
+    } else if (r && r.status === 409 && fromQueue) {
+        // The scheduler took the slot between two queued feeds: keep our turn.
+        showQueued(initiator);
+        refreshQueue.unshift({name, btn: initiator});
+        status.textContent = 'Another refresh is running; ' + name + ' goes next.';
     } else if (r && r.status === 409) {
         // Rejected, not queued: another refresh (the scheduler's, another
         // tab's, the startup fetch) holds the lock. One IS running, so keep
@@ -501,6 +532,7 @@ async function startRefresh(name, initiator) {
         setBrandState('error');
         status.textContent = 'Refresh failed: ' + (j.detail || ('HTTP ' + r.status));
         flashButton(initiator, 'Failed');
+        runNextQueued();
         return;
     }
     ensurePolling();
@@ -620,26 +652,13 @@ async function pollRefresh() {
     if (runEl) runEl.hidden = true;
     if (reconnected && !j.last_finished) {
         // a restarted server has no record of the run it was in
-        refreshQueue = [];
+        clearQueue();
         status.textContent = 'The server restarted. Reloading…';
         setBrandState('error');
         reloadWhenIdle(status, 4000);
         return;
     }
-    if (refreshQueue.length > 0) {
-        const next = refreshQueue.shift();
-        if (next && next.btn) {
-            next.btn.classList.remove('queued');
-            next.btn.disabled = false;
-            next.btn.title = '';
-            if (next.btn.dataset.label) {
-                next.btn.innerHTML = next.btn.dataset.label;
-                delete next.btn.dataset.label;
-            }
-        }
-        startRefresh(next.name, next.btn);
-        return;
-    }
+    if (runNextQueued()) return;
     if (j.last_error) {
         status.textContent = 'Last refresh error: ' + j.last_error;
         setBrandState('error');

@@ -554,6 +554,9 @@ def _after_fetch(db: Database, config: Dict, fetched: Dict, fetched_values: Dict
         # out — whitelist is operator intent, not feed state.
         purged = db.purge_stale_indicators(max_age_days, db.get_whitelist_map())
         logger.info(f"[retention] purged {purged} stale indicators (> {max_age_days}d)")
+    # After the leaves, their grace and the purges: a network no feed lists
+    # any more goes back to the bare address. Before the gate key is read.
+    db.settle_cidrs()
     # Gate the expensive full-corpus rescore + export + push on an actual
     # change to scoring inputs since the LAST rescore. A fast feed coming due
     # (openphish 15m, dshield 30m) otherwise drags a ~90s recompute of the

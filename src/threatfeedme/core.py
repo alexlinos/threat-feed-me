@@ -52,14 +52,50 @@ def load_config(config_path: str = "config.yaml") -> dict:
             f"YAML you mean; the app never falls back to defaults silently)") from None
 
 
-def _resolve_db_path(cfg: dict) -> str:
+DEFAULT_DB_PATH = "./data/threatfeedme.db"
+
+
+def resolve_db_path(cfg: dict) -> str:
+    """The database file, resolved in one place for the dashboard AND the CLI
+    (main.py used to read config.yaml only, so --init-db, --backup and
+    --reset-dashboard-auth worked on a different file than the dashboard).
+
+    Order: TFM_DB_PATH, then a database.path the operator changed, then
+    TFM_DATA_DIR, then the default. The image bakes TFM_DATA_DIR=/app/data, so
+    it must not outrank a configured path: from 2.7.9 to 2.8.3 it did, and a
+    container with its own database.path came up on a new, empty database."""
     explicit = os.environ.get("TFM_DB_PATH", "").strip()
     if explicit:
         return explicit
+    configured = (cfg.get('database') or {}).get('path') or DEFAULT_DB_PATH
+    if os.path.normpath(configured) != os.path.normpath(DEFAULT_DB_PATH):
+        return configured
     data_dir = os.environ.get("TFM_DATA_DIR", "").strip()
     if data_dir:
         return os.path.join(data_dir, "threatfeedme.db")
-    return cfg.get('database', {}).get('path', './data/threatfeedme.db')
+    return configured
+
+
+def runtime_env_path(db_path: str) -> str:
+    """The .env holding keys saved from the dashboard, for a given database."""
+    return (os.environ.get("TFM_ENV_FILE", "").strip()
+            or os.path.join(os.path.dirname(db_path) or ".", ".env"))
+
+
+def _warn_shadow_db(db_path: str) -> None:
+    """2.7.9-2.8.3 ignored a configured database.path in the container and
+    wrote to TFM_DATA_DIR instead. Going back to the configured file is right,
+    but changes made meanwhile are in the other one: name it."""
+    data_dir = os.environ.get("TFM_DATA_DIR", "").strip()
+    if not data_dir:
+        return
+    other = os.path.join(data_dir, "threatfeedme.db")
+    if os.path.exists(other) and os.path.realpath(other) != os.path.realpath(db_path):
+        logger.warning(
+            "Using the configured database %s. Another one exists at %s: versions 2.7.9 to "
+            "2.8.3 used it instead of the configured path. If your recent whitelist or feed "
+            "changes are missing, set TFM_DB_PATH=%s to keep using that file.",
+            db_path, other, other)
 
 
 def env_file() -> str:
@@ -122,15 +158,15 @@ def init(config_path: str = None):
     if _initialized and _config_path == path:
         return
     _config = load_config(path)
-    _db_path = _resolve_db_path(_config)
+    _db_path = resolve_db_path(_config)
+    _warn_shadow_db(_db_path)
     _db = Database(_db_path)
     _db.set_ownership_guard_config(_config)
 
     # API keys saved from the dashboard live in a .env next to the database
     # (or at TFM_ENV_FILE); load them now so feeds with auth_env work after
     # a restart. Variables already present in the real environment are never overridden.
-    env_override = os.environ.get("TFM_ENV_FILE", "").strip()
-    load_env_file(env_override or os.path.join(os.path.dirname(_db_path) or ".", ".env"))
+    load_env_file(runtime_env_path(_db_path))
 
     # Directory for uploaded custom lists (alongside the database).
     os.makedirs(os.path.join(os.path.dirname(_db_path) or ".", "uploads"), exist_ok=True)

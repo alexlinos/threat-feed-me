@@ -11,20 +11,23 @@ from threatfeedme import core
 _ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_resolve_db_path_precedence(monkeypatch, tmp_path):
+def testresolve_db_path_precedence(monkeypatch, tmp_path):
     monkeypatch.delenv("TFM_DB_PATH", raising=False)
     monkeypatch.delenv("TFM_DATA_DIR", raising=False)
 
     cfg = {"database": {"path": "/from/config.db"}}
-    assert core._resolve_db_path(cfg) == "/from/config.db"
-    assert core._resolve_db_path({}) == "./data/threatfeedme.db"
+    assert core.resolve_db_path(cfg) == "/from/config.db"
+    assert core.resolve_db_path({}) == "./data/threatfeedme.db"
 
     monkeypatch.setenv("TFM_DATA_DIR", str(tmp_path / "nas-data"))
-    assert core._resolve_db_path(cfg) == os.path.join(str(tmp_path / "nas-data"), "threatfeedme.db")
+    # moves the default, never a path the operator configured: the image bakes
+    # TFM_DATA_DIR, so outranking config.yaml meant a new, empty database
+    assert core.resolve_db_path({}) == os.path.join(str(tmp_path / "nas-data"), "threatfeedme.db")
+    assert core.resolve_db_path(cfg) == "/from/config.db"
 
     explicit = str(tmp_path / "custom" / "my.db")
     monkeypatch.setenv("TFM_DB_PATH", explicit)
-    assert core._resolve_db_path(cfg) == explicit
+    assert core.resolve_db_path(cfg) == explicit
 
 
 def test_env_file_follows_data_dir_and_tfm_env_file(monkeypatch, tmp_path):
@@ -32,7 +35,7 @@ def test_env_file_follows_data_dir_and_tfm_env_file(monkeypatch, tmp_path):
     monkeypatch.delenv("TFM_DB_PATH", raising=False)
     monkeypatch.delenv("TFM_ENV_FILE", raising=False)
     monkeypatch.setattr(core, "_initialized", True)
-    monkeypatch.setattr(core, "_db_path", core._resolve_db_path({}))
+    monkeypatch.setattr(core, "_db_path", core.resolve_db_path({}))
 
     assert core.env_file() == os.path.join(str(tmp_path / "nas-data"), ".env")
 

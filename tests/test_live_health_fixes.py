@@ -110,6 +110,7 @@ def test_refresh_status_returns_lightweight_health_and_ui_sync(db: Database, mon
 
     monkeypatch.setitem(core.__dict__, "db", db)
     monkeypatch.setitem(core.__dict__, "config", {})
+    monkeypatch.setitem(feeds_mod._refresh_state, "running", True)
 
     res = feeds_mod.refresh_status(_=True)
     assert res["health"] == {
