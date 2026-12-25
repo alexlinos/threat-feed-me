@@ -1,21 +1,19 @@
 {
- "fetched_at": "2026-12-24 14:00 UTC",
+ "fetched_at": "2026-12-25 13:58 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 17996,
+   "count": 17999,
    "baseline": false,
-   "added": 5,
+   "added": 3,
    "removed": 0,
    "added_sample": [
-    "v4|GLOBAL|AMAZON|103.14.4.0/24",
-    "v4|GLOBAL|AMAZON|103.14.5.0/24",
-    "v4|GLOBAL|GLOBALACCELERATOR|103.14.4.0/24",
-    "v4|GLOBAL|GLOBALACCELERATOR|103.14.5.0/24",
-    "v4|us-east-1|EFS|32.203.40.0/23"
+    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
+    "v4|ap-southeast-3|EC2|1.178.86.0/24",
+    "v4|sa-west-1|AMAZON|83.161.70.0/23"
    ],
    "removed_sample": [],
-   "pct_change": 0.03,
+   "pct_change": 0.02,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -205,25 +203,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3228,
+   "count": 3226,
    "baseline": false,
-   "added": 136,
-   "removed": 131,
+   "added": 126,
+   "removed": 128,
    "added_sample": [
-    "okta|apac|core|13.210.155.253/32",
-    "okta|apac|core|3.105.163.131/32",
-    "okta|apac|core|3.105.67.169/32",
-    "okta|apac|core|35.79.230.198/32",
-    "okta|apac|core|54.253.5.69/32"
+    "okta|apac|core|13.196.54.157/32",
+    "okta|apac|core|13.238.104.76/32",
+    "okta|apac|core|57.181.177.204/32",
+    "okta|apac|workflows|13.196.54.157/32",
+    "okta|apac|workflows|13.238.104.76/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.236.22.141/32",
-    "okta|apac|core|52.63.110.3/32",
-    "okta|apac|core|52.63.18.113/32",
-    "okta|apac|core|52.68.216.41/32",
-    "okta|apac|core|54.66.75.94/32"
+    "okta|apac|core|13.159.232.227/32",
+    "okta|apac|core|13.193.106.250/32",
+    "okta|apac|core|52.62.57.67/32",
+    "okta|apac|workflows|13.159.232.227/32",
+    "okta|apac|workflows|13.193.106.250/32"
    ],
-   "pct_change": 8.28,
+   "pct_change": 7.87,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
@@ -247,19 +245,11 @@
    "status": "ok",
    "count": 1253,
    "baseline": false,
-   "added": 65,
-   "removed": 1,
-   "added_sample": [
-    "oci|ap-chennai-1|OBJECT_STORAGE|168.110.168.0/22",
-    "oci|ap-chennai-1|OCI|168.110.128.0/19",
-    "oci|ap-chennai-1|OSN|168.110.160.0/26",
-    "oci|ap-chennai-1|OSN|168.110.160.128/25",
-    "oci|ap-chennai-1|OSN|168.110.161.192/26"
-   ],
-   "removed_sample": [
-    "oci|eu-amsterdam-1|OCI|140.204.84.0/23"
-   ],
-   "pct_change": 5.55,
+   "added": 0,
+   "removed": 0,
+   "added_sample": [],
+   "removed_sample": [],
+   "pct_change": 0.0,
    "min_v4_prefix": 16,
    "min_v6_prefix": null,
    "alert": false,
