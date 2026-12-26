@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 
 from threatfeedme import feed_cache
+from threatfeedme import lookup
 from threatfeedme import pipeline
 from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme import core
@@ -160,6 +161,17 @@ def get_indicators(q: Optional[str] = None, limit: int = 50, offset: int = 0,
         "limit": limit,
         "indicators": result["rows"],
     }
+
+
+@router.get("/api/lookup/{value}")
+def lookup_value(value: str, _=Depends(require_auth)):
+    """Is this address or domain on the served lists? For log enrichment
+    (a Graylog lookup table, a script): 200 with listed true or false for
+    anything valid, 400 for what is not one address or domain."""
+    try:
+        return lookup.lookup(core.db, value)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Not a single IP address or domain")
 
 
 @router.post("/api/indicators", response_model=WhitelistResponse)

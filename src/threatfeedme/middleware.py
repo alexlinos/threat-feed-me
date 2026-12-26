@@ -10,6 +10,7 @@ oversized body before the app reads it — at once when Content-Length says so,
 and by counting streamed bytes when it doesn't (chunked uploads carry no
 length) — so the cap holds regardless of auth or route.
 """
+import logging
 import ipaddress
 import json
 import os
@@ -280,3 +281,12 @@ class HostCheckMiddleware:
                                 (b"x-content-type-options", b"nosniff"),
                                 (b"content-length", str(len(body)).encode())]})
         await send({"type": "http.response.body", "body": body})
+
+
+def loggable_access(record: logging.LogRecord) -> bool:
+    """Keep /api/lookup/ out of uvicorn's access log. A log platform asks
+    about every address in its traffic: that is the operator's own network
+    activity, and one line per log message besides."""
+    args = record.args
+    return not (isinstance(args, tuple) and len(args) > 2
+                and str(args[2]).startswith("/api/lookup/"))

@@ -1191,6 +1191,24 @@ class Database:
                 return None
             return self._row_to_indicator(row)
 
+    def lookup_rows(self, values: List[str]) -> List[tuple]:
+        """(ip, cidr, sources, current_sources, score, tier, votes,
+        first_seen, last_seen) for the rows stored under any of `values`.
+        A range is stored under its network address, so a caller that passes
+        an address's network at every prefix length finds the ranges holding
+        it with primary-key probes instead of a scan (lookup.candidates)."""
+        marks = ",".join("?" * len(values))
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT i.ip, json_extract(i.metadata, '$.cidr'), "
+                f"{_sources_sql(False)}, {_sources_sql(True)}, "
+                "i.confidence_score, i.tier, i.effective_votes, "
+                "i.first_seen, i.last_seen "
+                f"FROM indicators i WHERE i.ip IN ({marks})", list(values))
+            return [(r[0], r[1], r[2].split(",") if r[2] else [],
+                     r[3].split(",") if r[3] else [], *tuple(r)[4:])
+                    for r in cur.fetchall()]
+
     def iter_indicators_by_tiers(self, tiers, batch: int = 5000, kind: str = None,
                                  current_sources: bool = False):
         """Stream indicators whose tier is in `tiers`, in deterministic score
