@@ -46,7 +46,7 @@ def preview_feed_impact(
     else:
         ing = build_ingestor(db, cfg, fetch_db=_NoCacheDB())
         orig_fetch_url = ing._fetch_url
-        ing._fetch_url = lambda f, _t=timeout: orig_fetch_url(f, timeout=_t)
+        ing._fetch_url = lambda f, _t=timeout, **kw: orig_fetch_url(f, timeout=_t, **kw)
         raw_items = ing.fetch_feed(feed)
 
     if raw_items is NOT_MODIFIED or raw_items is None:

@@ -1,6 +1,7 @@
 """
 Feed Ingestion Engine - Fetch, normalize, and ingest threat feeds
 """
+import codecs
 import csv
 import hashlib
 import io
@@ -105,6 +106,99 @@ def _read_capped_bytes(response, label: str, max_bytes: int = _MAX_FETCH_BYTES) 
             )
         chunks.append(chunk)
     return b''.join(chunks)
+
+
+# Ceiling for a feed read line by line (_iter_capped_lines). Memory there is
+# bounded by what the caller keeps, not by the file, so this only stops an
+# endless download.
+_MAX_STREAM_BYTES = 300 * 1024 * 1024
+# Longest line such a feed may carry: a body with no line breaks would
+# otherwise build up in memory as one line.
+_MAX_STREAM_LINE = 1024 * 1024
+# How often a dropped download is continued, and how long the whole of it may
+# take. Feeds are fetched one after another, so a crawling one must give up.
+_MAX_RESUMES = 8
+_MAX_STREAM_SECONDS = 300
+
+
+def _iter_capped_lines(response, label: str, reopen=None):
+    """Decoded lines of a streamed body, one chunk in memory at a time.
+
+    `reopen(headers)` repeats the request with extra headers. With it, a
+    download that drops partway continues from the same byte: URLhaus closes
+    a connection after about 70 seconds, which a slow link needs more than
+    for 75 MB (measured 2026-12-27). If-Range makes that safe, because a file
+    that changed in between comes back whole and is read from its start."""
+    mb = 1024 * 1024
+    deadline = time.monotonic() + _MAX_STREAM_SECONDS
+    body, total, offset, resumes = response, 0, 0, 0
+
+    def too_large(what):
+        body.close()
+        return ResponseTooLargeError(f"Feed '{label}' {what} — download aborted")
+
+    def plain_size(resp):
+        """Whole-file size, or None when byte positions can't be trusted."""
+        size = resp.headers.get('Content-Length') or ''
+        plain = (resp.headers.get('Content-Encoding') or 'identity') == 'identity'
+        return int(size) if plain and size.isdigit() else None
+
+    def new_decoder():
+        return codecs.getincrementaldecoder(response.encoding or 'utf-8')(errors='replace')
+
+    size, etag, decoder, tail = plain_size(body), body.headers.get('ETag'), new_decoder(), ''
+    try:
+        while True:
+            dropped = None
+            try:
+                for chunk in body.iter_content(chunk_size=65536, decode_unicode=False):
+                    total += len(chunk)
+                    offset += len(chunk)
+                    if total > _MAX_STREAM_BYTES:
+                        raise too_large(f"response exceeded {_MAX_STREAM_BYTES // mb} MB")
+                    if time.monotonic() > deadline:
+                        raise RuntimeError(
+                            f"Feed '{label}' download took over {_MAX_STREAM_SECONDS} "
+                            f"seconds ({offset // mb} MB received) — gave up")
+                    *lines, tail = (tail + decoder.decode(chunk)).split('\n')
+                    if len(tail) > _MAX_STREAM_LINE:
+                        raise too_large("response has a line over 1 MB")
+                    for line in lines:
+                        yield line.rstrip('\r')
+            except (requests.exceptions.ChunkedEncodingError,
+                    requests.exceptions.ConnectionError,
+                    requests.exceptions.Timeout) as e:
+                dropped = e
+            # An early close is not always an error to requests. Half a list
+            # must never be stored as the feed's whole membership.
+            if dropped is None and size is not None and offset < size:
+                dropped = RuntimeError(f"Feed '{label}' download was cut short "
+                                       f"({offset} of {size} bytes)")
+            if dropped is None:
+                break
+            if (reopen is None or size is None or not etag or etag.startswith('W/')
+                    or not 0 < offset < size or resumes >= _MAX_RESUMES):
+                raise dropped
+            resumes += 1
+            logger.info(f"{label}: connection dropped at {offset // mb} of {size // mb} MB; "
+                        f"continuing ({resumes}/{_MAX_RESUMES})")
+            _close_quietly(body)
+            body = reopen({'Range': f'bytes={offset}-', 'If-Range': etag,
+                           'Accept-Encoding': 'identity'})
+            if body.status_code == 206:
+                if not (body.headers.get('Content-Range') or '').startswith(f'bytes {offset}-'):
+                    raise dropped
+            elif body.status_code == 200:
+                offset, decoder, tail = 0, new_decoder(), ''
+                size, etag = plain_size(body), body.headers.get('ETag')
+            else:
+                raise dropped
+        tail += decoder.decode(b'', final=True)
+        if tail:
+            yield tail.rstrip('\r')
+    finally:
+        if body is not response:
+            _close_quietly(body)
 
 
 def _read_capped(response, label: str) -> str:
@@ -674,8 +768,13 @@ class FeedIngestor:
         secrets = (key, encoded) if encoded != key else (key,)
         return feed.url.replace(AUTH_URL_PLACEHOLDER, encoded), secrets
 
-    def _fetch_url(self, feed: FeedSource, timeout=None) -> Union[str, _NotModified]:
+    def _fetch_url(self, feed: FeedSource, timeout=None,
+                   read=None) -> Union[str, _NotModified]:
         """Fetch raw feed content from a URL, applying auth if required.
+
+        `read(response, label, reopen)` turns the body into the content to
+        parse; without one the whole body is held, up to _MAX_FETCH_BYTES. It
+        runs inside this method so its errors are scrubbed of the key too.
 
         Sends the validators from the last full download so an unchanged feed
         can answer 304 (returned as NOT_MODIFIED) instead of shipping the full
@@ -734,7 +833,14 @@ class FeedIngestor:
                 return NOT_MODIFIED
             response.raise_for_status()
 
-            content = _read_capped(response, feed.name)
+            if read is None:
+                content = _read_capped(response, feed.name)
+            else:
+                # The validators would turn a request for the rest into a 304.
+                again = {k: v for k, v in headers.items()
+                         if k not in ('If-None-Match', 'If-Modified-Since')}
+                content = read(response, feed.name, lambda more: self._get_with_retries(
+                    url, {**again, **more}, timeout=timeout, **extra))
             # Stash this download's validators; ingest_feed persists them only
             # after the whole ingest succeeds. A 200 without validators stashes
             # (None, None) so any stored ones get cleared: sending stale
@@ -1430,8 +1536,8 @@ def _scrape_phishtank_urls(self: FeedIngestor, feed: FeedSource):
     return _scrape_csv_column(self, feed, 1)
 
 
-def _urlhaus_csv_rows(content: str):
-    """Rows of a URLhaus CSV export as dicts.
+def _urlhaus_csv_rows(lines):
+    """Rows of a URLhaus CSV export (an iterable of lines) as dicts.
 
     csv.DictReader alone takes the FIRST line as the header, which for the
     live export is the '####' banner, so every row lacked a 'url' key and the
@@ -1439,18 +1545,54 @@ def _urlhaus_csv_rows(content: str):
     parses as a field list containing 'url' becomes the header. With no such
     comment, the first data line is the header (the plain-header format)."""
     header = None
-    data = []
-    for raw in content.lstrip('﻿').splitlines():
-        stripped = raw.strip()
-        if not stripped:
+
+    def data():
+        nonlocal header
+        for n, raw in enumerate(lines):
+            if n == 0:
+                raw = raw.lstrip('\ufeff')
+            stripped = raw.strip()
+            if not stripped:
+                continue
+            if stripped.startswith('#'):
+                fields = [f.strip() for f in next(csv.reader([stripped.lstrip('#').strip()]), [])]
+                if 'url' in fields:
+                    header = fields
+                continue
+            yield raw
+
+    for row in csv.reader(data()):
+        if header is None:
+            header = row
             continue
-        if stripped.startswith('#'):
-            fields = [f.strip() for f in next(csv.reader([stripped.lstrip('#').strip()]), [])]
-            if 'url' in fields:
-                header = fields
+        yield dict(zip(header, row))
+
+
+def _read_urlhaus_urls(response, label: str, reopen=None) -> str:
+    """The first URL of each host in a URLhaus export, one per line.
+
+    The export lists every URL of the last 30 days and outgrew the 50 MB
+    whole-body cap (32 MB in October 2026, 75 MB in December), which stopped
+    the feed. Many URLs share a host, and the parser keeps one row per host
+    with its first URL, so the rest is dropped as it is read. What is kept
+    stays under the ordinary cap."""
+    seen, urls, kept = set(), [], 0
+    for row in _urlhaus_csv_rows(_iter_capped_lines(response, label, reopen)):
+        value = (row.get('url') or '').strip()
+        if not value:
             continue
-        data.append(raw)
-    return csv.DictReader(io.StringIO("\n".join(data)), fieldnames=header)
+        match = _URL_RE.match(value)
+        host = _url_host(match.group(1).lower()) if match else value
+        if host in seen:
+            continue
+        seen.add(host)
+        urls.append(value)
+        kept += len(value)
+        if kept > _MAX_FETCH_BYTES:
+            raise ResponseTooLargeError(
+                f"Feed '{label}' carries more than {_MAX_FETCH_BYTES // (1024 * 1024)} MB "
+                "of distinct hosts — download aborted")
+    return "\n".join(urls)
 
 
 def _scrape_urlhaus_keyed(self: FeedIngestor, feed: FeedSource):
@@ -1466,21 +1608,16 @@ def _scrape_urlhaus_keyed(self: FeedIngestor, feed: FeedSource):
     lives in the `url` column — parsed
     with the csv module, not regex lines (a quoted URL may legally contain
     commas), then handed to the normal domain pipeline."""
-    content = self._fetch_url(feed)
+    content = self._fetch_url(feed, read=_read_urlhaus_urls)
     if content is NOT_MODIFIED:
         return NOT_MODIFIED
-    lines = []
-    for row in _urlhaus_csv_rows(content):
-        value = (row.get('url') or '').strip()
-        if value:
-            lines.append(value)
-    if not lines:
+    if not content:
         # A 200 that isn't a usable export (auth error page, changed schema)
         # must not ingest zero domains — fail loud so prior membership holds.
         raise RuntimeError(
             f"{feed.name}: recent.csv carried no 'url' values — treating as "
             "a failed fetch")
-    return "\n".join(lines)
+    return content
 
 
 # =============================================================================
