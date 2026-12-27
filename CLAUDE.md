@@ -1417,7 +1417,7 @@ read-through changed. What to keep in mind:
   support: a built-in feed, a README section and a note in the feed's row
   (`feed_metadata.FEED_CHOICES`), never "paste this URL".
 
-## Talos off by default (maintainer, 2026-12-27, for the next release)
+## v2.8.7 (2026-12-27): Talos off by default (maintainer)
 
 - The fetch works; the file behind snort.org's form has Last-Modified
   2026-05-13, and the churn log has no change for it. No fresher free copy
