@@ -137,7 +137,7 @@ def test_shipped_config_and_catalog_v8_include_authoritative_ips_and_carpathian(
     assert {"crowdsec_local", "honeydb_mydata"} <= auth_ips
 
     catalog = yaml.safe_load((_ROOT / "feed_catalog.yaml").read_text(encoding="utf-8"))
-    assert catalog["catalog_version"] == 8
+    assert catalog["catalog_version"] >= 8
     by_name = {f["name"]: f for f in catalog["feeds"]}
     assert "carpathian_ti" in by_name
     assert by_name["carpathian_ti"].get("enabled") is False

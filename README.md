@@ -115,8 +115,9 @@ on-prem; feeds are pulled inbound only.
   a refresh, all from the dashboard, no config editing.
 - A few feeds ship **disabled**; switch them on from the dashboard:
   - *Need a free key:* AlienVault OTX, the two HoneyDB feeds, and the
-    abuse.ch URLhaus export (URLhaus retired its keyless download; a free
-    Auth-Key from auth.abuse.ch goes in as `URLHAUS_AUTH_KEY`).
+    abuse.ch URLhaus lists (URLhaus retired its keyless download; a free
+    Auth-Key from auth.abuse.ch goes in as `URLHAUS_AUTH_KEY`). See
+    [Which URLhaus feed](#which-urlhaus-feed).
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
@@ -434,7 +435,7 @@ find the natural gaps in the crowd, and draw the cut lines there:
   threat-intel feed (`require_threat_intel`). The cleanest list. For
   **domains**, where blocklists aggregate each other so heavily that
   corroboration collapses toward one witness, a primary curator
-  (`authoritative_domain_feeds`: URLhaus (keyed opt-in), CERT.PL) also puts a domain in
+  (`authoritative_domain_feeds`: URLhaus (both keyed feeds, opt-in), CERT.PL) also puts a domain in
   High on its own word, and loses that privilege if its false-positive rate
   degrades.
 
@@ -789,6 +790,25 @@ alerts may fire on any field that carries that prefix, and this one matches far
 more addresses. Start by alerting on `tfm_tier:high` for traffic that was
 **allowed**, or for a successful sign-in; Low is a watch list and too noisy to
 alert on. Lookups are not stored and stay out of the access log.
+
+### Which URLhaus feed
+
+Two built-in feeds read [abuse.ch URLhaus](https://urlhaus.abuse.ch/), both off
+by default and both using the same free key. Turn on one of them:
+
+| Feed | What it lists | Each download |
+|---|---|---|
+| `urlhaus_keyed` | Every domain reported in the last 30 days. The default choice. | about 75 MB |
+| `urlhaus_keyed_small` | Domains serving malware now or added in the last 48 hours, without very popular domains. For slow or metered connections. | about 20 KB |
+
+The full list covers more, including sites that are offline and may come back.
+At one fetch an hour it can use close to 2 GB a day, so if that matters but you
+want its coverage, set a longer interval on the feed. Don't run both: they come
+from the same publisher, so agreement between them is not a second opinion.
+
+To switch, turn the new feed on, refresh it, then turn the other off. The saved
+key works for both. If you already use `urlhaus_keyed`, you don't have to change
+anything.
 
 ### Custom lists
 

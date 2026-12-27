@@ -1395,7 +1395,7 @@ read-through changed. What to keep in mind:
   nothing until the operator gives it its own policy on the gateway.
 - Checked against a copy of a real corpus, not against a live Graylog.
 
-## URLhaus export outgrew the feed cap (2026-12-27, not released yet)
+## v2.8.6 (2026-12-27): URLhaus export outgrew the feed cap
 
 - `recent.csv` went from 32 MB (October) to 75 MB and every fetch failed on
   the 50 MB cap; entries stayed at their last good state. It is now read
@@ -1408,10 +1408,14 @@ read-through changed. What to keep in mind:
   is read again from its start. A short body is an error, never membership.
 - Measured on a live network with the real export: 287,510 lines, two drops,
   140 s, 1,484 domains, 47 MB peak memory.
-- `hostfile.txt` beside it (same key) is 17 KB: active or last 48 h, popular
-  domains left out. It held 589 domains and shared only 134 with the last
-  stored membership, so switching is a coverage decision for the
-  maintainer, not a drop-in replacement.
+- **`urlhaus_keyed_small` (maintainer, 2026-12-27)**: `hostfile.txt`, same
+  key, 17 KB: active or last 48 h, popular domains left out. 589 domains,
+  134 shared with the full feed's last stored membership, so it is an
+  alternative for slow links and not a replacement. Off by default, same
+  authority as the full feed, no scraper (installs from 2.6 on can take it
+  from the catalog). A file or feed we point people at gets explicit
+  support: a built-in feed, a README section and a note in the feed's row
+  (`feed_metadata.FEED_CHOICES`), never "paste this URL".
 
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 

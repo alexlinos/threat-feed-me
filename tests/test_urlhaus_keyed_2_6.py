@@ -497,6 +497,36 @@ def test_preview_reads_the_export_the_same_way(tmp_path, monkeypatch):
     assert out and len(gw.calls) == 1
 
 
+SMALL = "urlhaus_keyed_small"
+SMALL_BODY = ("# abuse.ch URLhaus Host file\n#\n"
+              "127.0.0.1\tdrop-one.example\n127.0.0.1\tdrop-two.example\n")
+
+
+def test_the_small_feed_ships_off_with_the_same_key_and_standing(tmp_path, monkeypatch):
+    """Supported as a built-in feed: same key, same authority, its own URL."""
+    cfg = _shipped_cfg()
+    entry = {f["name"]: f for f in cfg["feeds"]}[SMALL]
+    assert entry["enabled"] is False and entry["auth_env"] == "URLHAUS_AUTH_KEY"
+    url = TEMPLATE.replace("recent.csv", "hostfile.txt")
+    assert entry["url"] == url
+    gw = _UrlhausGateway(script={url.replace(AUTH_URL_PLACEHOLDER, KEY): (200, {}, SMALL_BODY)})
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw,
+                             policy=KeyPolicy.from_config(cfg))
+    db.seed_feeds_from_config(cfg)
+    assert {e["ip"] for e in ing.fetch_feed(db.get_feed_source(SMALL))} == {
+        "drop-one.example", "drop-two.example"}
+    assert "Authorization" not in gw.calls[0]["headers"]
+    tier = ConfidenceScorer(db, cfg)._tier_from_votes(1.0, [SMALL], 1.1, 10.0, kind="domain")
+    assert tier.value == "high"
+
+
+def test_the_choice_between_the_two_is_stated_on_both():
+    from threatfeedme.feed_metadata import get_feed_metadata
+    assert SMALL in get_feed_metadata(FEED_NAME)["choice"]
+    assert FEED_NAME in get_feed_metadata(SMALL)["choice"]
+    assert get_feed_metadata("cins_army")["choice"] == ""
+
+
 class _DroppingServer:
     """A file served with Range support by a server that closes every
     connection after `drop` bytes. `change_at`: the request number from which
