@@ -1417,6 +1417,19 @@ read-through changed. What to keep in mind:
   support: a built-in feed, a README section and a note in the feed's row
   (`feed_metadata.FEED_CHOICES`), never "paste this URL".
 
+## Talos off by default (maintainer, 2026-12-27, for the next release)
+
+- The fetch works; the file behind snort.org's form has Last-Modified
+  2026-05-13, and the churn log has no change for it. No fresher free copy
+  exists that we could find: talosintelligence.com answers 403 (the archive
+  has 404 before that), FireHOL's copy is from 2020, GitHub copies from 2024.
+  On one live corpus 1,343 of its 1,528 addresses were listed by nobody else.
+- `enabled: false` reaches rows that still hold the shipped switch. A row
+  seeded before fingerprints existed (NULL `seed_fingerprint`) is never
+  synced, so those installs switch it off by hand.
+- Health's "content unchanged" date only goes back to when the column was
+  added. For the real age of a list, read the source's Last-Modified.
+
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 
 Live data settled it: domain blocklists aggregate each other, so the

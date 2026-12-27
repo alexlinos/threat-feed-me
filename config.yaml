@@ -1,7 +1,7 @@
 # Threat Feed Me! Configuration
 #
 # Default feed lineup is a curated set of free, keyless block lists suitable
-# for a small-org firewall. Talos is self-hosted via a Snort.org scraper.
+# for a small-org firewall.
 #
 # Feeds are seeded into the DB on first import. After that the DB is
 # authoritative — edit feeds from the dashboard.
@@ -42,11 +42,16 @@ feeds:
   # The scraper navigates Snort.org's CSRF-protected terms form; the POST
   # response body IS the raw IP list. No conditional GET support (Snort.org
   # doesn't provide ETags for this endpoint).
+  # Off since 2.8.7: the file behind it was last changed on 2026-05-13 (checked
+  # 2026-12-27) and no fresher free copy was found. A frozen list still votes,
+  # so it held addresses that may long have changed hands. Turn it back on if
+  # snort.org starts updating it again.
   - name: talos_snort
     url: https://snort.org/downloads/ip-block-list/terms
     feed_type: "threat_intel"
-    update_interval: 86400  # 24 hours — Snort list updates ~daily
+    update_interval: 86400
     scraper: talos_snort
+    enabled: false
 
   # --- Emerging Threats (compromised hosts, ~12h update) -----------------
   - name: emerging_threats_compromised
@@ -739,7 +744,7 @@ retention:
   # How long an IP is kept after it was last seen in ANY feed. Because last_seen
   # is refreshed whenever any feed re-reports an IP, this mainly evicts transient
   # high-churn entries (scanners, brute-force) while continuously-listed feeds
-  # (Spamhaus, Talos, ...) are effectively immune. 0 = keep forever.
+  # (Spamhaus, ...) are effectively immune. 0 = keep forever.
   #
   # This is the seed default only. The live value is editable at runtime from the
   # dashboard (System view) and stored in the DB, which then takes precedence.

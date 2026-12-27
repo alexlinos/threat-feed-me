@@ -104,7 +104,7 @@ That's it. On first start it fetches **22 free, keyless threat feeds** (16 IP
 feeds and 6 domain feeds: OpenPhish, Phishing Army, HaGeZi TIF,
 Phishunt, the DRB-Ra C2 list, and CyberHost),
 removes duplicates, sorts them into the three lists, and starts serving them. It
-**refreshes each feed on its own schedule** (OpenPhish every 15 minutes, DShield every 30, most feeds hourly, Talos daily), no cron, no maintenance. Everything stays
+**refreshes each feed on its own schedule** (OpenPhish every 15 minutes, DShield every 30, most feeds hourly), no cron, no maintenance. Everything stays
 on-prem; feeds are pulled inbound only.
 
 - **No accounts or keys required** for the default feeds.
@@ -122,6 +122,9 @@ on-prem; feeds are pulled inbound only.
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
   - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0).
+  - *No longer updated:* the Cisco Talos sample list from Snort.org, unchanged
+    since May 2026. An old list still counts as a vote, so leave it off unless
+    Cisco starts updating it again.
   - *A sample:* the custom honeypot list.
 
   Feeds that need credentials have a **Set key** button. It asks for each
@@ -334,7 +337,6 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 │                       Threat Feed Me!                       │
 ├─────────────────────────────────────────────────────────────┤
 │  Feed Ingestion Layer (free, keyless defaults)             │
-│  ├── Talos (Snort.org IP block list, via scraper)          │
 │  ├── DShield/SANS + Spamhaus DROP (netblock feeds)         │
 │  ├── Emerging Threats (compromised + block IPs)            │
 │  ├── Blocklist.de, CINS Army, GreenSnow                    │
