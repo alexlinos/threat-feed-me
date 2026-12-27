@@ -1377,6 +1377,24 @@ read-through changed. What to keep in mind:
   page and by `/api/refresh/status`. Uploaded lists are exempt from the
   "content unchanged" check.
 
+## v2.8.5 (2026-12-27): enrichment lookup, UniFi list counts
+
+- **`GET /api/lookup/{value}`** (`lookup.py`) answers "would the served lists
+  block this?" for a log platform. It goes through `exporter.row_included`,
+  so anything added to that rule applies here too. The reply's shape is a
+  contract: Graylog pipeline rules copy every returned field onto the
+  message, so values are scalars and never null, and an unlisted value
+  returns ONLY `query` and `listed`. Adding a field to the unlisted answer
+  could fire alerts on clean traffic. Unlisted is a 200, because Graylog
+  logs a warning for every other status.
+- Looked-up values stay out of the access log
+  (`middleware.loggable_access`): each one is an address from the operator's
+  own traffic.
+- **UniFi lists per tier are a setting** (`list_counts`, 1 to 10; shipped
+  counts unchanged). The number never grows by itself: a list enforces
+  nothing until the operator gives it its own policy on the gateway.
+- Checked against a copy of a real corpus, not against a live Graylog.
+
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 
 Live data settled it: domain blocklists aggregate each other, so the
