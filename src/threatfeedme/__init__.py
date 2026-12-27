@@ -1,2 +1,2 @@
 """Threat Feed Me!: threat feed aggregator package."""
-__version__ = "2.8.4"
+__version__ = "2.8.5"

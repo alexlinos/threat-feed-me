@@ -13,15 +13,15 @@ import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme.feed_ingestor import _redact
 from threatfeedme import core
 from threatfeedme.pusher_unifi import (DEFAULT_MAX_ENTRIES, DEFAULT_MAX_PER_GROUP,
                                        ENV_PASSWORD, ENV_USER, SETTINGS_KEY,
-                                       LAST_PUSH_KEY, UniFiPusher,
-                                       effective_block, push_to_unifi)
+                                       LAST_PUSH_KEY, MAX_LIST_COUNT, TIER_LIST_COUNTS, UniFiPusher,
+                                       effective_block, list_counts, push_to_unifi)
 from threatfeedme.routers.feeds import MAX_KEY_CHARS, _write_env_var
 
 router = APIRouter()
@@ -104,6 +104,9 @@ def _status() -> dict:
         "host": block.get("host") or "",
         "site": block.get("site", "default"),
         "tier": block.get("tier", "high"),
+        # Lists per tier, and what each holds: the panel shows both.
+        "list_counts": list_counts(block),
+        "max_per_group": block.get("max_per_group", DEFAULT_MAX_PER_GROUP),
         # The domain push was retired in 2.7.5 (pusher_unifi). The tier an
         # install had it set to is reported so the panel can tell that
         # operator what happened to the list on their gateway; "" = never on.
@@ -149,6 +152,8 @@ class UniFiSettingsRequest(BaseModel):
     host: Optional[str] = None
     site: Optional[str] = None
     tier: Optional[str] = None
+    # Number of lists for the tier being saved (one policy each).
+    list_count: Optional[int] = Field(default=None, ge=1, le=MAX_LIST_COUNT)
     # Zone-based policy id to read back after the push (issue #21).
     ip_policy_id: Optional[str] = None
     # domain_tier, domain_check_resolver and domain_policy_id belonged to the
@@ -195,6 +200,17 @@ def unifi_save(request: UniFiSettingsRequest, _=Depends(require_auth), _csrf=Dep
         value = getattr(request, field)
         if value is not None:
             stored[field] = value.strip() if isinstance(value, str) else value
+    if request.list_count is not None:
+        block = effective_block(core.db, core.config)
+        tier = stored.get("tier") or block.get("tier")
+        counts = dict(list_counts(block))
+        counts[tier if tier in _VALID_TIERS else "high"] = request.list_count
+        # Only what differs from the shipped counts, so a later change to
+        # those still reaches the tiers nobody touched. Written even when
+        # empty: it must also override a count set in the config.yaml block.
+        stored["list_counts"] = {
+            t: n for t, n in counts.items()
+            if n != TIER_LIST_COUNTS[t] or t in (block.get("list_counts") or {})}
     if request.dismiss_domain_notice:
         # "" rather than removed: it must also override a domain_tier still
         # set in the config.yaml seed block.
@@ -329,6 +345,7 @@ def unifi_withheld(kind: str = "ip", tier: Optional[str] = None,
                          group_prefix=block.get("group_prefix", "threatfeedme"),
                          max_entries=block.get("max_entries", DEFAULT_MAX_ENTRIES),
                          max_per_group=block.get("max_per_group", DEFAULT_MAX_PER_GROUP),
+                         tier_list_counts=list_counts(block),
                          ownership_guard=OwnershipGuard.from_config(core.config, db=core.db))
     sel = pusher.select(core.db, kind, use_tier)
     return {"kind": kind, "tier": use_tier, "cap": sel.cap, "retired": False,

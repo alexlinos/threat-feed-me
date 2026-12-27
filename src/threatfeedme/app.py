@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 # Importing `core` triggers lazy init on first attribute access — no work is
 # done at import time. The lifespan below explicitly warms the singletons.
 from threatfeedme import core  # noqa: F401  (module-level __getattr__ lazy init)
-from threatfeedme.middleware import BodyLimitMiddleware, HostCheckMiddleware
+from threatfeedme.middleware import BodyLimitMiddleware, HostCheckMiddleware, loggable_access
 from threatfeedme.scheduler import _scheduler_loop, _scheduler_stop
 from threatfeedme.routers import (applications, feeds, indicators, integrations,
                                   never_block, system, taxii, whitelist)
@@ -41,6 +41,9 @@ async def lifespan(app: FastAPI):
         threading.Thread(target=_scheduler_loop, name="feed-scheduler", daemon=True).start()
     yield
     _scheduler_stop.set()
+
+
+logging.getLogger("uvicorn.access").addFilter(loggable_access)
 
 
 # No /docs, /redoc or /openapi.json: FastAPI serves them outside every route
