@@ -737,6 +737,57 @@ What is read, on purpose:
 A threat-feed-me can read another one's TAXII server this way, which is how
 the round trip is tested.
 
+### Graylog and other log platforms
+
+`GET /api/lookup/<address or domain>` says whether a value is on your lists,
+so a log platform can add that to each message:
+
+```json
+{"query": "203.0.113.7", "listed": true, "match": "203.0.113.0/24",
+ "tier": "high", "score": 0.84, "votes": 3.1,
+ "feeds": "blocklist_de,cins_army,dshield", "feed_count": 3,
+ "first_seen": "2026-01-04T08:12:00+00:00", "last_seen": "2026-01-09T17:40:00+00:00"}
+```
+
+It follows the same rules as the list URLs. An address inside a listed range
+is listed, and `match` shows the range. A whitelisted or never-block value is
+not. Domains match by exact name. An unlisted value answers
+`{"query": "...", "listed": false}` and nothing else, always with status 200;
+only something that isn't a single address or domain gets a 400. *Not listed*
+means no feed reports it, not that it is safe.
+
+**Graylog set-up.**
+
+1. *System → Configurations → URL Allowlist*: add a **regex** entry such as
+   `^http://<server>:8080/api/lookup/.*$`. An exact entry isn't enough, because
+   Graylog checks the full URL of every lookup.
+2. *System → Lookup Tables → Data Adapters*: create an **HTTP JSONPath** adapter.
+   - Lookup URL: `http://<server>:8080/api/lookup/${key}`
+   - Single value JSONPath: `$.listed`
+   - Multi value JSONPath: `$`
+   - With the dashboard sign-in on, add an HTTP header `Authorization` with the
+     value `Basic <base64 of user:password>`, and use HTTPS.
+3. Create a cache that expires entries after about 15 minutes, then a lookup
+   table named `threatfeedme` using both. The cache matters: without it, every
+   message makes a request.
+4. Add a pipeline rule. Change `dstip` to your own field:
+
+```
+rule "threat-feed-me: destination"
+when
+  has_field("dstip") AND
+  to_string(lookup_value("threatfeedme", to_string($message.dstip))) == "true"
+then
+  set_fields(fields: lookup("threatfeedme", to_string($message.dstip)), prefix: "tfm_");
+end
+```
+
+Give it its own prefix, as above. If you already run a threat intel lookup,
+alerts may fire on any field that carries that prefix, and this one matches far
+more addresses. Start by alerting on `tfm_tier:high` for traffic that was
+**allowed**, or for a successful sign-in; Low is a watch list and too noisy to
+alert on. Lookups are not stored and stay out of the access log.
+
 ### Custom lists
 
 Add your own feeds from the dashboard: a remote **URL feed**, or **upload a list**
