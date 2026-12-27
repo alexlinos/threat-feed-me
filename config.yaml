@@ -104,6 +104,19 @@ feeds:
     scraper: urlhaus_keyed_csv
     enabled: false
 
+  # The same publisher's small export, same key: only domains serving malware
+  # now or added in the last 48 h, popular domains left out (17 KB against
+  # 75 MB, 2026-12-27). For slow or metered links. Use one of the two: they
+  # share a source, so agreement between them is not a second witness.
+  - name: urlhaus_keyed_small
+    url: "https://urlhaus-api.abuse.ch/v2/files/exports/{auth_key}/hostfile.txt"
+    feed_type: "threat_intel"
+    indicator_kind: "domain"
+    update_interval: 3600
+    requires_auth: true
+    auth_env: URLHAUS_AUTH_KEY
+    enabled: false
+
   # Retired: the keyless predecessor of urlhaus_keyed (410 Gone upstream).
   # Kept, disabled, so the upgrade switches it off on installs that never
   # touched it (the sync rule only reaches feeds still listed here); a
@@ -600,12 +613,14 @@ scoring:
     # so the overlap-discounted vote count collapses toward one witness;
     # WHO reported a domain is the honest signal. List only primary curators
     # (not aggregators): openphish_community, phishunt, and drb_ra_c2 are the
-    # keyless default curators; urlhaus_keyed and cert_pl are opt-in.
+    # keyless default curators; the urlhaus_keyed pair and
+    # cert_pl are opt-in.
     authoritative_domain_feeds:
       - openphish_community
       - phishunt
       - drb_ra_c2
       - urlhaus_keyed
+      - urlhaus_keyed_small
       - cert_pl
     # Shared-hosting guard for the provenance path above. A domain under one
     # of these resolves to IP space shared with everyone else's content on

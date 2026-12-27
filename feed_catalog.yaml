@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 8
+catalog_version: 9
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -51,6 +51,14 @@ feeds:
   requires_auth: true
   auth_env: URLHAUS_AUTH_KEY
   scraper: urlhaus_keyed_csv
+  enabled: false
+- name: urlhaus_keyed_small
+  url: https://urlhaus-api.abuse.ch/v2/files/exports/{auth_key}/hostfile.txt
+  feed_type: threat_intel
+  indicator_kind: domain
+  update_interval: 3600
+  requires_auth: true
+  auth_env: URLHAUS_AUTH_KEY
   enabled: false
 - name: urlhaus_hostfile
   url: https://urlhaus.abuse.ch/downloads/hostfile/

@@ -414,3 +414,181 @@ def test_urlhaus_keyed_grants_authoritative_domain_high():
         sc_cfg = pipeline.scorer_config(db, cfg)
         assert ConfidenceScorer(db, sc_cfg)._tier_from_votes(
             1.0, [FEED_NAME], 1.1, 10.0, kind="domain").value == "high"
+
+
+# ------------------------------------------------- large exports (2.8.6) ----
+
+class _ChunkedResp(_Resp):
+    """A body served in small chunks, so lines and multi-byte characters are
+    split across them the way a real download splits them."""
+    step = 7
+
+    def iter_content(self, chunk_size=65536, decode_unicode=False):
+        raw = self._body.encode("utf-8")
+        for i in range(0, len(raw), self.step):
+            yield raw[i:i + self.step]
+
+
+def _serve(gw, body, headers=None, step=7):
+    resp = _ChunkedResp(RESOLVED, body, 200, headers)
+    resp.step = step
+    gw.get = lambda url, **kw: resp
+    return resp
+
+
+def _limit(monkeypatch, name, value):
+    """Set a cap on the module copy this file's FeedIngestor runs from:
+    other suites re-import the package, so `fi` can be a newer copy."""
+    monkeypatch.setitem(FeedIngestor._fetch_url.__globals__, name, value)
+
+
+def test_export_larger_than_the_whole_body_cap_ingests(tmp_path, monkeypatch):
+    """December 2026: the export passed 50 MB and the feed stopped updating.
+    Thousands of URLs on a few hosts must not count against that cap."""
+    gw = _UrlhausGateway()
+    row = '"1","2026-12-27 00:00:00","http://drop{}.example/{}","online"\r\n'
+    _serve(gw, "# id,dateadded,url,url_status\r\n"
+           + "".join(row.format(i % 3, i) for i in range(2000)), step=4096)
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    _limit(monkeypatch, "_MAX_FETCH_BYTES", 2048)
+    entries = ing.fetch_feed(_feed())
+    assert {e["ip"]: e["url"] for e in entries} == {
+        f"drop{i}.example": f"http://drop{i}.example/{i}" for i in range(3)}, \
+        "the first URL of a host is the one kept"
+
+
+def test_lines_and_characters_split_across_chunks(tmp_path, monkeypatch):
+    gw = _UrlhausGateway()
+    _serve(gw, "\ufeff" + LIVE_CSV_BODY.replace("reporter1", "r\u00e9porter"), step=1)
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    assert {e["ip"] for e in ing.fetch_feed(_feed())} == {
+        "malware-drop.example", "evil-c2.example"}
+
+
+@pytest.mark.parametrize("limit", ["_MAX_STREAM_BYTES", "_MAX_STREAM_LINE", "_MAX_FETCH_BYTES"])
+def test_an_unbounded_export_is_still_refused(tmp_path, monkeypatch, limit):
+    """Reading in chunks must not remove the ceiling: total size, one endless
+    line, and the distinct hosts kept are each bounded."""
+    gw = _UrlhausGateway()
+    body = "id,url\n" + ("x" * 5000 if limit == "_MAX_STREAM_LINE" else
+                         "".join(f"{i},http://h{i}.example/\n" for i in range(500)))
+    resp = _serve(gw, body, step=512)
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    _limit(monkeypatch, limit, 2000)
+    with pytest.raises(RuntimeError, match="download aborted"):
+        ing.fetch_feed(_feed())
+    assert resp.closed
+
+
+def test_a_download_cut_short_is_not_the_membership(tmp_path, monkeypatch):
+    gw = _UrlhausGateway()
+    _serve(gw, CSV_BODY, headers={"Content-Length": str(len(CSV_BODY) + 100)})
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    with pytest.raises(RuntimeError, match="cut short"):
+        ing.fetch_feed(_feed())
+
+
+def test_preview_reads_the_export_the_same_way(tmp_path, monkeypatch):
+    """The preview wraps _fetch_url; it has to pass the reader through."""
+    from threatfeedme.feed_preview import preview_feed_impact
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch)
+    out = preview_feed_impact(db, {"feeds": [
+        {"name": FEED_NAME, "url": TEMPLATE, "auth_env": "URLHAUS_AUTH_KEY"}]}, _feed())
+    assert out and len(gw.calls) == 1
+
+
+SMALL = "urlhaus_keyed_small"
+SMALL_BODY = ("# abuse.ch URLhaus Host file\n#\n"
+              "127.0.0.1\tdrop-one.example\n127.0.0.1\tdrop-two.example\n")
+
+
+def test_the_small_feed_ships_off_with_the_same_key_and_standing(tmp_path, monkeypatch):
+    """Supported as a built-in feed: same key, same authority, its own URL."""
+    cfg = _shipped_cfg()
+    entry = {f["name"]: f for f in cfg["feeds"]}[SMALL]
+    assert entry["enabled"] is False and entry["auth_env"] == "URLHAUS_AUTH_KEY"
+    url = TEMPLATE.replace("recent.csv", "hostfile.txt")
+    assert entry["url"] == url
+    gw = _UrlhausGateway(script={url.replace(AUTH_URL_PLACEHOLDER, KEY): (200, {}, SMALL_BODY)})
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw,
+                             policy=KeyPolicy.from_config(cfg))
+    db.seed_feeds_from_config(cfg)
+    assert {e["ip"] for e in ing.fetch_feed(db.get_feed_source(SMALL))} == {
+        "drop-one.example", "drop-two.example"}
+    assert "Authorization" not in gw.calls[0]["headers"]
+    tier = ConfidenceScorer(db, cfg)._tier_from_votes(1.0, [SMALL], 1.1, 10.0, kind="domain")
+    assert tier.value == "high"
+
+
+def test_the_choice_between_the_two_is_stated_on_both():
+    from threatfeedme.feed_metadata import get_feed_metadata
+    assert SMALL in get_feed_metadata(FEED_NAME)["choice"]
+    assert FEED_NAME in get_feed_metadata(SMALL)["choice"]
+    assert get_feed_metadata("cins_army")["choice"] == ""
+
+
+class _DroppingServer:
+    """A file served with Range support by a server that closes every
+    connection after `drop` bytes. `change_at`: the request number from which
+    the file is a newer one, so If-Range no longer matches."""
+
+    def __init__(self, body, drop, newer=None, change_at=99, ranges=True):
+        self.files = [(body.encode(), '"v1"'), ((newer or body).encode(), '"v2"')]
+        self.drop, self.change_at, self.ranges = drop, change_at, ranges
+        self.calls = []
+
+    def get(self, url, headers=None, **kw):
+        self.calls.append(dict(headers or {}, url=url))
+        raw, etag = self.files[len(self.calls) > self.change_at]
+        start, status, extra = 0, 200, {}
+        rng = (headers or {}).get("Range")
+        if rng and self.ranges and headers.get("If-Range") == etag:
+            start, status = int(rng[6:-1]), 206
+            extra = {"Content-Range": f"bytes {start}-{len(raw) - 1}/{len(raw)}"}
+        part, drop = raw[start:], self.drop
+
+        class R(_Resp):
+            def iter_content(self, chunk_size=65536, decode_unicode=False):
+                yield part[:drop]
+                if len(part) > drop:
+                    raise requests.exceptions.ChunkedEncodingError(f"broken: {url}")
+        return R(url, "", status, {"ETag": etag, "Content-Length": str(len(part)), **extra})
+
+
+def _export(hosts):
+    return "id,url\n" + "".join(f"{i},http://{h}.example/p\n" for i, h in enumerate(hosts))
+
+
+def test_a_dropped_download_continues_where_it_stopped(tmp_path, monkeypatch):
+    gw = _DroppingServer(_export(f"h{i}" for i in range(40)), drop=333)
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    db.set_feed_http_cache(FEED_NAME, '"v0"', "Wed, 01 Jan 2025 00:00:00 GMT")
+    assert {e["ip"] for e in ing.fetch_feed(_feed())} == {f"h{i}.example" for i in range(40)}
+    assert [c.get("Range") for c in gw.calls] == [None, "bytes=333-", "bytes=666-"]
+    assert all(c["url"] == RESOLVED for c in gw.calls), "still only the declared host"
+    assert all("If-None-Match" not in c for c in gw.calls[1:])
+
+
+def test_a_file_that_changed_meanwhile_is_read_from_its_start(tmp_path, monkeypatch):
+    gw = _DroppingServer(_export(f"h{i}" for i in range(20)), drop=333, change_at=1,
+                         newer=_export(f"n{i}" for i in range(20)))
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    got = {e["ip"] for e in ing.fetch_feed(_feed())}
+    assert {f"n{i}.example" for i in range(20)} <= got
+    # Whole hosts only: the line the first download stopped in is dropped.
+    assert got <= {f"{p}{i}.example" for p in "hn" for i in range(20)}
+
+
+@pytest.mark.parametrize("case", ["too_many", "too_slow"])
+def test_resuming_is_bounded_and_scrubbed(tmp_path, monkeypatch, case, caplog):
+    gw = _DroppingServer(_export(f"h{i}" for i in range(400)), drop=100)
+    fi, db, ing, gw = _setup(tmp_path, monkeypatch, gateway=gw)
+    if case == "too_slow":
+        _limit(monkeypatch, "_MAX_STREAM_SECONDS", -1)
+    caplog.set_level(logging.DEBUG)
+    with pytest.raises(Exception) as err:
+        ing.ingest_feed(_feed())
+    assert len(gw.calls) == (1 if case == "too_slow" else 9)
+    stored = str([x.error_message for x in db.get_feed_stats()])
+    assert KEY not in str(err.value) + stored + caplog.text
+    assert ing.ingested_values.get(FEED_NAME) is None, "no partial membership"

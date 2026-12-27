@@ -332,6 +332,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
                     <div class="muted">{{ row.feed_type }} · {{ row.source_kind }} · w={{ row.weight }}{% if row.every %} · every {{ row.every }}{% if row.next_min is not none %} · <span class="next-fetch">{% if row.next_min < 1 %}due now{% else %}next in ~{{ row.next_min }}m{% endif %}</span>{% endif %}{% endif %}</div>
+                    {% if row.meta.choice %}<div class="muted feed-choice">{{ row.meta.choice }}</div>{% endif %}
                 </td>
                 <td><label class="switch"><input type="checkbox" {% if row.enabled %}checked{% endif %}
                     aria-label="Enable {{ row.name }}"

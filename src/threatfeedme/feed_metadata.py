@@ -103,6 +103,15 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
         True,
         "Malware-distribution domains exported from abuse.ch URLhaus (requires free Auth-Key).",
     ),
+    "urlhaus_keyed_small": _entry(
+        "abuse.ch URLhaus",
+        "https://urlhaus.abuse.ch/",
+        "community_sensor",
+        "CC0 1.0",
+        True,
+        "Domains serving malware now or added to abuse.ch URLhaus in the last 48 hours "
+        "(requires free Auth-Key).",
+    ),
     "urlhaus_hostfile": _entry(
         "abuse.ch URLhaus",
         "https://urlhaus.abuse.ch/",
@@ -423,6 +432,15 @@ def format_source_type(source_type: str) -> str:
     return SOURCE_TYPE_LABELS.get(source_type) or source_type.replace("_", " ").strip().capitalize()
 
 
+# Shown in the feed's row: two built-in feeds an operator should choose between.
+FEED_CHOICES: Dict[str, str] = {
+    "urlhaus_keyed": "Full list: the last 30 days, a download of about 75 MB each time. "
+                     "On a slow or metered connection use urlhaus_keyed_small instead, not both.",
+    "urlhaus_keyed_small": "Small list: domains active now or added in the last 48 hours, about "
+                           "20 KB. Use this or urlhaus_keyed (same key), not both.",
+}
+
+
 def get_feed_metadata(name: str) -> Dict[str, Any]:
     """Return catalog provenance metadata for ``name`` or a safe custom fallback."""
     meta = FEED_METADATA.get(name)
@@ -437,5 +455,6 @@ def get_feed_metadata(name: str) -> Dict[str, Any]:
             "terms",
             "Custom or operator-added feed not part of the shipped catalog.",
         )
+    out["choice"] = FEED_CHOICES.get(name, "")
     out["source_type_label"] = format_source_type(out["source_type"])
     return out
