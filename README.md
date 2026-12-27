@@ -803,8 +803,10 @@ by default and both using the same free key. Turn on one of them:
 
 The full list covers more, including sites that are offline and may come back.
 At one fetch an hour it can use close to 2 GB a day, so if that matters but you
-want its coverage, set a longer interval on the feed. Don't run both: they come
-from the same publisher, so agreement between them is not a second opinion.
+want its coverage, raise that feed's `update_interval` in your own `config.yaml`
+(21600 is every 6 hours) and restart. The dashboard has no setting for this on a
+built-in feed. Don't run both: they come from the same publisher, so agreement
+between them is not a second opinion.
 
 To switch, turn the new feed on, refresh it, then turn the other off. The saved
 key works for both. If you already use `urlhaus_keyed`, you don't have to change
