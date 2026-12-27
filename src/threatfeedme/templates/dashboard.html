@@ -608,10 +608,11 @@ window.tfmFeedBase = {{ feed_base|tojson }};
            Rules</i> — an <b>Internet In / Drop</b> rule with Source = the groups, and an
            <b>Internet Out / Drop</b> rule with Destination = the groups.<br>
            <b>UniFi allows exactly one list per policy</b> (every firmware), so each list needs its
-           own policy per direction. List counts are FIXED per tier — High = 1, Medium = 4,
-           Everything = 10 — with unused lists created empty up front, so the policies you build
-           once stay complete as the corpus grows into them. High is the recommended tier for
-           exactly this reason.<br>
+           own policy per direction. The number of lists never changes by itself: High starts at 1,
+           Medium at 4, Everything at 10, each holding 5,000 addresses, and lists not needed yet
+           are created empty. If a tier outgrows its lists, the weakest addresses are left out
+           and the status line below says how many. Raise <b>Lists</b> to cover them, then create
+           policies for each new list.<br>
            <b>IP lists only.</b> The push does not send domains: a domain list in a firewall
            policy blocks the addresses its names resolve to, and one listed name on shared
            hosting blocks every other site on that address. For domains, use the gateway's own
@@ -639,6 +640,10 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 <option value="medium">IP: Medium tier</option>
                 <option value="low">IP: Everything (low)</option>
             </select>
+            <label class="unifi-enable-label" title="How many lists this tier is split into. Each list needs its own policy per direction in UniFi.">
+                Lists
+                <input class="ip" id="unifi-lists" type="number" min="1" max="10" step="1" value="1" style="width:64px">
+            </label>
             <button type="button" onclick="unifiSave()">Save</button>
             <button type="button" class="mini-btn" id="unifi-creds-btn" onclick="openUnifiCredsModal()">Set credentials</button>
             <button type="button" class="mini-btn" onclick="unifiTest(this)" title="Logs in and lists the gateway's firewall groups; nothing is written. The first successful test pins the gateway's certificate.">Test connection</button>

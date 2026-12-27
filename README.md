@@ -627,9 +627,11 @@ Everything is managed from the dashboard's **UniFi integration** panel:
    egress side catches an infected host beaconing out to a C2). Older
    firmware: *Settings → Firewall & Security → Firewall Rules*, same pair.
    **A policy can reference exactly ONE list** (every firmware), which is
-   why list counts are fixed per tier — High = 1 list, Medium = 4,
-   Everything = 10, unused ones pre-created empty — so the policy set you
-   build once stays complete as the corpus grows. Enable logging on the
+   why the number of lists never changes by itself: High starts at 1 list,
+   Medium at 4 and Everything at 10, each holding 5,000 addresses, with
+   unused ones created empty. When a tier outgrows its lists, the weakest
+   addresses are left out and the panel says how many. Raise **Lists** in the
+   panel to cover them, then create policies for each new list. Enable logging on the
    policies to see hits in the System Log / Flows. Membership updates
    itself every refresh.
 
