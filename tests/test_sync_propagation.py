@@ -173,3 +173,18 @@ def test_untouched_interval_still_follows_the_ship(db):
     feed = db.get_feed_source("a")
     assert feed.update_interval == 21600 and feed.enabled is True
     assert db.sync_default_feeds(_ship(enabled=True, update_interval=21600))["updated"] == []
+
+
+def test_shipped_talos_deprecation_reaches_an_untouched_install(db):
+    """2.8.7: the Talos list is frozen upstream, so it ships off, and an
+    install that ran it as shipped is switched off by the real config."""
+    import yaml
+    root = os.path.join(os.path.dirname(__file__), "..")
+    with open(os.path.join(root, "config.yaml"), encoding="utf-8") as fh:
+        shipped = yaml.safe_load(fh)
+    talos = next(f for f in shipped["feeds"] if f["name"] == "talos_snort")
+    before = {k: v for k, v in talos.items() if k != "enabled"}
+    db.seed_feeds_from_config({"feeds": [before]})
+    assert db.get_feed_source("talos_snort").enabled is True
+    db.sync_default_feeds(shipped)
+    assert db.get_feed_source("talos_snort").enabled is False

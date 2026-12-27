@@ -53,7 +53,7 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
         "vendor_telemetry",
         "Free / Terms",
         "terms",
-        "IP blocklist published by Cisco Talos for Snort and firewall deployments.",
+        "Sample IP block list from Cisco Talos on Snort.org. Not updated since May 2026.",
     ),
     "emerging_threats_compromised": _entry(
         "Proofpoint Emerging Threats",
@@ -432,8 +432,11 @@ def format_source_type(source_type: str) -> str:
     return SOURCE_TYPE_LABELS.get(source_type) or source_type.replace("_", " ").strip().capitalize()
 
 
-# Shown in the feed's row: two built-in feeds an operator should choose between.
+# Shown in the feed's row: what an operator should know before turning it on.
 FEED_CHOICES: Dict[str, str] = {
+    "talos_snort": "Off by default: Cisco has not updated this list since May 2026. Its "
+                   "addresses may have changed hands, and an old list still counts as a vote. "
+                   "Leave it off unless updates resume.",
     "urlhaus_keyed": "Full list: the last 30 days, a download of about 75 MB each time. "
                      "On a slow or metered connection use urlhaus_keyed_small instead, not both.",
     "urlhaus_keyed_small": "Small list: domains active now or added in the last 48 hours, about "
