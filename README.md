@@ -44,7 +44,7 @@ served strictly as the vendor publishes them. A firewall URL builder under every
 list: pick FortiGate, Palo Alto, Sophos, pfSense and more, and copy the exact
 URL. And `?family=4|6` on every list for firewalls that take one IP version.
 Live daily cloud IP churn and public feed health/overlap telemetry are also
-published on [Threat Feed Me Radar](https://alexlinos.github.io/threat-feed-me/radar.html).
+published on [Threat Feed Me Radar](https://threatfeedme.app/radar.html).
 Coming from 2.4 or earlier? See [Upgrading](#upgrading) first: High gets
 smaller on purpose.
 
@@ -68,7 +68,7 @@ hand it to firewalls and SIEMs, with less to maintain:
 
 What it doesn't do (yet): per-region cloud allow-lists, arbitrary processing graphs, TAXII 1.x, writes over TAXII, syslog-driven lists,
 or pushing PAN-OS Dynamic Address Groups. The
-[migration guide](https://alexlinos.github.io/threat-feed-me/minemeld.html)
+[migration guide](https://threatfeedme.app/minemeld.html)
 goes through every common MineMeld use. If you need a full threat-intel platform with case
 management, look at OpenCTI or MISP; Threat Feed Me is the lightweight piece
 that turns public intel into lists your devices enforce.
@@ -772,9 +772,10 @@ not. Domains match by exact name. An unlisted value answers
 only something that isn't a single address or domain gets a 400. *Not listed*
 means no feed reports it, not that it is safe.
 
-**Graylog set-up.**
+**Graylog set-up.** The [step-by-step guide](https://threatfeedme.app/graylog.html) adds a source
+rule, alert suggestions and troubleshooting. In short:
 
-1. *System → Configurations → URL Allowlist*: add a **regex** entry such as
+1. *System → Configurations → URL Allowlist* (URL Whitelist before Graylog 7.0): add a **regex** entry such as
    `^http://<server>:8080/api/lookup/.*$`. An exact entry isn't enough, because
    Graylog checks the full URL of every lookup.
 2. *System → Lookup Tables → Data Adapters*: create an **HTTP JSONPath** adapter.
@@ -783,7 +784,8 @@ means no feed reports it, not that it is safe.
    - Multi value JSONPath: `$`
    - With the dashboard sign-in on, add an HTTP header `Authorization` with the
      value `Basic <base64 of user:password>`, and use HTTPS.
-3. Create a cache that expires entries after about 15 minutes, then a lookup
+3. Create a cache with *Expire after write* set to about 15 minutes (and, on a busy
+   firewall, *Maximum entries* to about 50,000), then a lookup
    table named `threatfeedme` using both. The cache matters: without it, every
    message makes a request.
 4. Add a pipeline rule. Change `dstip` to your own field:
@@ -792,6 +794,7 @@ means no feed reports it, not that it is safe.
 rule "threat-feed-me: destination"
 when
   has_field("dstip") AND
+  NOT in_private_net(to_string($message.dstip)) AND
   to_string(lookup_value("threatfeedme", to_string($message.dstip))) == "true"
 then
   set_fields(fields: lookup("threatfeedme", to_string($message.dstip)), prefix: "tfm_");

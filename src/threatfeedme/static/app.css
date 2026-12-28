@@ -8,7 +8,7 @@
    views, desktop and phone, before and after the fold. */
 /* A feed floated to the top of its group because it needs attention (mirrors
    the sort key in system.py). The chip makes the reason for the reorder visible. */
-tr.row-problem td { box-shadow: inset 3px 0 0 var(--amber); }
+tr.row-problem td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .reorder-flag { display:inline-block; margin-left:6px; padding:0 6px; border-radius:8px;
     font-size:11px; font-weight:600; color:var(--amber); border:1px solid var(--amber); white-space:nowrap; }
 .processing { color:var(--amber); animation:pulse 1.8s ease-in-out infinite; display:inline-block; }

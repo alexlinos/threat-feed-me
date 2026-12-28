@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graylog threat intelligence lookup: set-up guide for Threat Feed Me</title>
+<meta name="description" content="Tag Graylog messages with threat-feed matches from your own server: allowlist, HTTP JSONPath data adapter, cache, lookup table and pipeline rule, ready to paste.">
+<link rel="canonical" href="https://threatfeedme.app/graylog.html">
+<link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Graylog threat intelligence lookup: set-up guide for Threat Feed Me">
+<meta property="og:description" content="Tag Graylog messages with threat-feed matches from your own server: allowlist, HTTP JSONPath data adapter, cache, lookup table and pipeline rule, ready to paste.">
+<meta property="og:url" content="https://threatfeedme.app/graylog.html">
+<meta property="og:image" content="https://threatfeedme.app/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does an unlisted address mean it is safe?", "acceptedAnswer": {"@type": "Answer", "text": "No. It means none of your feeds lists it right now."}}, {"@type": "Question", "name": "Are my lookups sent to anyone?", "acceptedAnswer": {"@type": "Answer", "text": "No. Graylog asks your own Threat Feed Me server, which answers from its own database. Looked-up values are not stored and are left out of its access log."}}, {"@type": "Question", "name": "Can I look up domains too?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with the same adapter and lookup table. Domains match by exact name, so a listed example.com does not match www.example.com. In a rule for a domain field, leave out the in_private_net line, which only works on IP addresses."}}, {"@type": "Question", "name": "Can I run it beside another threat intel lookup?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Give each its own field prefix, so alerts built on one do not fire on the other."}}]}</script>
+<style>
+  :root{
+    --bg:#0e131a; --panel:#141b24; --panel-2:#10161e; --raised:#17202b;
+    --border:#1f2a37; --border-2:#2a3646;
+    --text:#e4e9f0; --text-2:#b9c4d2; --muted:#93a0b2; --dim:#7d8a9b;
+    --green:#10b981; --green-bright:#34d399; --green-deep:#11281f;
+    --purple:#a78bfa; --red:#f87171; --amber:#fbbf24;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Plus Jakarta Sans",Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--green-bright);text-decoration:none}
+  a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--green-bright);outline-offset:2px}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ---- top bar ---- */
+  .nav{position:sticky;top:0;z-index:10;background:rgba(14,19,26,.88);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+  .nav .brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:800;font-size:1.05rem}
+  .nav .brand:hover{text-decoration:none}
+  .nav .brand svg{width:32px;height:32px}
+  .nav .brand .bang{color:var(--red)}
+  .nav .links{display:flex;gap:20px;margin-left:auto;font-size:.92rem}
+  .nav .links a{color:var(--muted)}
+  .nav .links a:hover{color:var(--text);text-decoration:none}
+  .nav .gh{color:var(--text);border:1px solid var(--border-2);border-radius:9px;padding:6px 12px;font-weight:600;font-size:.88rem}
+  .nav .gh:hover{border-color:var(--green);text-decoration:none}
+
+  /* ---- hero ---- */
+  header{padding:64px 0 36px;background:
+    radial-gradient(ellipse 60% 70% at 18% 40%,rgba(52,211,153,.13),transparent 70%)}
+  .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center}
+  .kicker{display:inline-block;font-family:var(--mono);font-size:.78rem;color:var(--green-bright);
+    border:1px solid #1e4a37;border-radius:999px;padding:4px 12px;background:#0c1f17}
+  h1{margin:16px 0 14px;font-size:3.3rem;line-height:1.02;font-weight:800;letter-spacing:-.03em}
+  h1 .bang{color:var(--red)}
+  .lede{font-size:1.18rem;color:var(--text-2);margin:0;max-width:560px}
+  .lede b{color:var(--text)}
+  .hero-stage{width:100%;max-width:520px;margin-left:auto;border-radius:24px;overflow:hidden;
+    border:1px solid #1e2a36;background:#111922;aspect-ratio:3/2;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .hero-video{display:block;width:100%;height:100%;object-fit:cover}
+  .cta-row{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0 0}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:11px;font-weight:700;font-size:.95rem;
+    border:1px solid var(--border-2)}
+  .btn:hover{text-decoration:none}
+  .btn.primary{background:var(--green-bright);color:#05180f;border-color:var(--green-bright)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{color:var(--text);background:var(--panel)}
+  .btn.ghost:hover{border-color:var(--green)}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+  .chip{font-size:.86rem;color:var(--muted);background:var(--panel);border:1px solid var(--border);border-radius:999px;padding:6px 13px}
+  .chip b{color:var(--green-bright);font-weight:650}
+  .shot{margin:44px 0 0;border-radius:16px;border:1px solid var(--border-2);overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.02)}
+  .shot img{display:block;width:100%;height:auto}
+
+  /* ---- sections ---- */
+  section{padding:64px 0;border-top:1px solid var(--border)}
+  h2{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 26px;font-size:1.02rem;max-width:760px}
+  .sub b{color:var(--text-2)}
+
+  /* ---- walkthrough ---- */
+  .steps{display:grid;gap:28px}
+  .step{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:30px;align-items:center}
+  .step:nth-child(even){grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr)}
+  .step:nth-child(even) .step-text{order:2}
+  .step-num{font-family:var(--mono);font-size:.8rem;color:var(--green-bright);letter-spacing:.08em}
+  .step h3{margin:6px 0 8px;font-size:1.3rem;font-weight:750;letter-spacing:-.01em}
+  .step p{margin:0;color:var(--muted);font-size:.98rem}
+  .step p b{color:var(--text-2)}
+  .step .shot{margin:0}
+
+  /* ---- code block ---- */
+  .code{background:#0b1016;border:1px solid var(--border-2);border-radius:14px;overflow:hidden}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:var(--red)} .dot.y{background:var(--amber)} .dot.g{background:var(--green-bright)}
+  .code-title{margin-left:6px;font-family:var(--mono);font-size:.8rem;color:var(--dim)}
+  .copy-btn{margin-left:auto;font-family:var(--mono);font-size:.78rem;background:var(--panel-2);color:var(--muted);
+    border:1px solid var(--border-2);border-radius:8px;padding:5px 11px;cursor:pointer;transition:.15s}
+  .copy-btn:hover,.copy-btn.done{color:var(--green-bright);border-color:var(--green)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:.9rem;line-height:1.65;color:#d6dde6}
+  pre .c{color:var(--dim)} pre .k{color:var(--green-bright)} pre .s{color:var(--amber)}
+  .after-code{color:var(--muted);font-size:.93rem;margin-top:14px}
+  .after-code code,.scoring code{font-family:var(--mono);font-size:.85em;background:var(--panel);border:1px solid var(--border-2);
+    border-radius:6px;padding:1px 6px;color:var(--green-bright)}
+
+  /* ---- tiers ---- */
+  .tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .tier{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .tier.med{border-color:#2b6b52;background:linear-gradient(180deg,rgba(52,211,153,.05),transparent 60%),var(--panel)}
+  .tier h3{margin:0 0 4px;font-size:1.08rem;display:flex;align-items:center;gap:8px}
+  .badge{font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;color:var(--muted);background:var(--raised)}
+  .tier.med .badge{color:var(--green-bright);background:var(--green-deep)}
+  .tier p{margin:8px 0 0;color:var(--muted);font-size:.92rem}
+  .tier .url{font-family:var(--mono);font-size:.82rem;color:var(--text-2);margin-top:14px;word-break:break-all}
+  .scoring{margin:24px 0 0;color:var(--muted);font-size:.95rem;padding-left:20px}
+  .scoring li{margin:7px 0}
+  .scoring b{color:var(--text-2)}
+
+  /* ---- firewalls + cards + map ---- */
+  .fw-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .fw{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .fw .name{font-weight:650;color:var(--text)}
+  .fw .path{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-top:4px;display:block}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .card h3{margin:0 0 6px;font-size:1.05rem}
+  .card p{margin:0;color:var(--muted);font-size:.93rem}
+  .card .tag{font-family:var(--mono);font-size:.7rem;color:var(--green-bright);background:var(--green-deep);
+    border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+  .table-wrap{overflow-x:auto}
+  .map{width:100%;border-collapse:separate;border-spacing:0;font-size:.93rem;background:var(--panel);
+    border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .map th,.map td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:top}
+  .map th{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;background:var(--panel-2)}
+  .map td:first-child{color:var(--muted);width:38%}
+  .map tr:last-child td{border-bottom:0}
+  .map code{font-family:var(--mono);font-size:.85em;color:var(--green-bright)}
+  .note{color:var(--muted);font-size:.92rem;margin-top:14px}
+  .center{text-align:center}
+  h2 .hash{display:none}
+
+  /* ---- footer ---- */
+  footer{border-top:1px solid var(--border);padding:40px 0 64px;text-align:center;color:var(--dim);font-size:.9rem}
+  footer a{color:var(--muted)}
+  footer .logo{height:34px;width:auto;margin-bottom:14px}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr}
+    .hero-stage{margin:0 auto;max-width:420px;order:-1}
+    h1{font-size:2.5rem}
+    .step,.step:nth-child(even){grid-template-columns:1fr}
+    .step:nth-child(even) .step-text{order:0}
+    .nav .links{display:none}
+    .nav .gh{margin-left:auto}
+  }
+  @media (max-width:720px){
+    .cards,.tiers,.fw-grid{grid-template-columns:1fr}
+    header{padding:36px 0 20px}
+    h2{font-size:1.45rem}
+    section{padding:44px 0}
+  }
+</style>
+<style>
+  html{scroll-padding-top:40px}
+  .page{padding:56px 0 20px}
+  .page h1{font-size:2.6rem}
+  main section>.wrap{max-width:860px}
+  main p,main li,main dd{color:var(--muted)} main b{color:var(--text-2)}
+  main :not(pre)>code{font-family:var(--mono);font-size:.85em;color:var(--green-bright);overflow-wrap:anywhere}
+  main .code{margin:16px 0} main pre{font-size:.84rem}
+  .copy-btn{min-height:32px}
+  ol.setup{list-style:none;padding:0;margin:26px 0 0;counter-reset:s}
+  ol.setup>li{counter-increment:s;padding:0 0 34px 52px;position:relative}
+  ol.setup>li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;
+    display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:var(--green-bright);background:var(--green-deep)}
+  ol.setup h3{margin:0 0 6px;font-size:1.15rem;line-height:32px;color:var(--text)}
+  ol.setup .map{margin:14px 0} .map td{overflow-wrap:anywhere}
+  .faq dt{font-weight:700;margin-top:18px} .faq dd{margin:6px 0 0}
+  .tm{color:var(--dim);font-size:.82rem;margin-top:10px}
+  @media (max-width:560px){ol.setup>li{padding-left:0} ol.setup h3{padding-left:44px} .map th,.map td{padding:10px 12px}}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M22 74 C12 90 27 102 19 120" stroke="#0c9064" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 101 C13 95 6 99 3 107 C13 111 20 108 24 101 Z" fill="#0c9064"/><g transform="translate(24 60)"><g transform="rotate(-10)"><path d="M0 0 C-7 -10 -1 -24 14 -30 C40 -40 70 -32 84 -8 L86 0 L79 8 L72 0 L65 8 L58 0 L51 8 L44 0 L37 8 L30 0 L23 7 L16 0 Z" fill="#10b981"/></g><g transform="rotate(10)"><path d="M0 0 C-7 10 -1 24 14 30 C40 40 70 32 84 8 L86 0 L80 0 L73 -8 L66 0 L59 -8 L52 0 L45 -8 L38 0 L31 -8 L24 0 L16 0 Z" fill="#0c9064"/></g></g><circle cx="117" cy="60" r="6.5" fill="#f87171"/></svg><span>Threat Feed Me<span class="bang">!</span></span></a>
+    <div class="links"><a href="index.html#walkthrough">Walkthrough</a><a href="radar.html">Radar</a><a href="minemeld.html">From MineMeld</a><a href="#setup">Set up</a><a href="#alerts">Alerts</a><a href="#trouble">Troubleshooting</a></div>
+    <a class="gh" href="https://github.com/alexlinos/threat-feed-me" target="_blank" rel="noopener">GitHub →</a>
+  </div>
+</nav>
+
+<header class="page">
+  <div class="wrap">
+    <span class="kicker">Set-up guide</span>
+    <h1>Threat matches in Graylog</h1>
+    <p class="lede">Have Graylog ask your own Threat Feed Me server about every address it logs, and tag the messages
+      that match. You need Threat Feed Me 2.8.5 or later, and Graylog must be able to reach it.
+      Tested with Graylog 6.2.</p>
+  </div>
+</header>
+
+<main>
+  <section id="answer">
+    <div class="wrap">
+      <h2>What Graylog gets back</h2>
+      <p class="sub">For a listed address, the lookup returns its tier, the feeds that report it, and when it was seen:</p>
+      <div class="code"><div class="code-head"><span class="code-title">GET /api/lookup/203.0.113.7</span><button class="copy-btn" data-copy="sample" aria-label="Copy GET /api/lookup/203.0.113.7">Copy</button></div>
+<pre id="sample" tabindex="0">{"query": "203.0.113.7", "listed": true, "match": "203.0.113.0/24",
+ "tier": "high", "score": 0.84, "votes": 3.1,
+ "feeds": "blocklist_de,cins_army,dshield", "feed_count": 3,
+ "first_seen": "2026-01-04T08:12:00+00:00", "last_seen": "2026-01-09T17:40:00+00:00"}</pre></div>
+      <p>An address inside a listed range counts as listed, and <code>match</code> shows the range. Anything on your
+        whitelist or never-block list doesn't. An unlisted address returns only <code>query</code> and
+        <code>"listed": false</code>, so clean messages are never tagged.</p>
+    </div>
+  </section>
+
+  <section id="setup">
+    <div class="wrap">
+      <h2>Set it up</h2>
+      <p class="sub">Replace <code>tfm.example.net:8080</code> with your server's address and port throughout.</p>
+      <ol class="setup">
+        <li><h3>Check that Graylog can reach it</h3>
+          <p>Run this on the Graylog server. With the dashboard sign-in on, add <code>-u youruser</code> and curl asks
+            for the password.</p>
+          <div class="code"><div class="code-head"><span class="code-title">On the Graylog server</span><button class="copy-btn" data-copy="curl" aria-label="Copy On the Graylog server">Copy</button></div>
+<pre id="curl" tabindex="0">curl http://tfm.example.net:8080/api/lookup/203.0.113.7</pre></div>
+          <p>You should get JSON containing <code>"listed"</code>.</p></li>
+        <li><h3>Allow the URL</h3>
+          <p>In <b>System → Configurations</b>, open <b>URL Allowlist</b> (<b>URL Whitelist</b> before Graylog 7.0) and add an entry of type
+            <b>Regex</b>. An exact match isn't enough, because every lookup has its own URL.
+            If its heading says <b>(Disabled)</b>, skip this step.</p>
+          <div class="code"><div class="code-head"><span class="code-title">Regex entry</span><button class="copy-btn" data-copy="allow" aria-label="Copy Regex entry">Copy</button></div>
+<pre id="allow" tabindex="0">^http://tfm\.example\.net:8080/api/lookup/.*$</pre></div></li>
+        <li><h3>Create the data adapter</h3>
+          <p>In <b>System → Lookup Tables → Data Adapters</b>, create an <b>HTTP JSONPath</b> adapter:</p>
+          <table class="map"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+            <tr><td>Lookup URL</td><td><code>http://tfm.example.net:8080/api/lookup/${key}</code></td></tr>
+            <tr><td>Single value JSONPath</td><td><code>$.listed</code></td></tr>
+            <tr><td>Multi value JSONPath</td><td><code>$</code></td></tr>
+            <tr><td>HTTP Headers</td><td>Only with the dashboard sign-in on: <code>Authorization</code> set to
+              <code>Basic</code>, a space, then the base64 of <code>user:password</code></td></tr>
+          </tbody></table>
+          <p>With the sign-in on, serve Threat Feed Me over HTTPS and use <code>https://</code> here and in step 2.
+            Base64 is not encryption, so over plain HTTP the password can be read on the network.</p></li>
+        <li><h3>Create the cache</h3>
+          <p>In <b>Caches</b>, create an in-memory cache and set <b>Expire after write</b> to 15 minutes. On a busy
+            firewall, raise <b>Maximum entries</b> to about 50,000: one live set-up held 7,500 after 15 minutes. Don't rely on
+            <b>Expire after access</b> alone: an address that keeps showing up would never be checked again. Without a
+            cache, every message makes a request.</p></li>
+        <li><h3>Create the lookup table</h3>
+          <p>In <b>Lookup Tables</b>, create a table that uses the adapter and the cache. Set its <b>name</b> to
+            <code>threatfeedme</code>, which the rule below refers to. Then test it there with an address you know is
+            listed: any line from your <code>/feeds/high.txt</code>.</p></li>
+        <li><h3>Add the pipeline rule</h3>
+          <p>Change <code>dstip</code> to the field your firewall logs use for the destination address. The rule skips
+            private addresses, so your internal ones are never looked up.</p>
+          <div class="code"><div class="code-head"><span class="code-title">Destination rule</span><button class="copy-btn" data-copy="dst" aria-label="Copy Destination rule">Copy</button></div>
+<pre id="dst" tabindex="0">rule "threat-feed-me: destination"
+when
+  has_field("dstip") AND
+  NOT in_private_net(to_string($message.dstip)) AND
+  to_string(lookup_value("threatfeedme", to_string($message.dstip))) == "true"
+then
+  set_fields(fields: lookup("threatfeedme", to_string($message.dstip)), prefix: "tfm_");
+end</pre></div>
+          <p>For traffic coming in, add the same rule for the source address. It has its own prefix, so the two never
+            overwrite each other:</p>
+          <div class="code"><div class="code-head"><span class="code-title">Source rule</span><button class="copy-btn" data-copy="src" aria-label="Copy Source rule">Copy</button></div>
+<pre id="src" tabindex="0">rule "threat-feed-me: source"
+when
+  has_field("srcip") AND
+  NOT in_private_net(to_string($message.srcip)) AND
+  to_string(lookup_value("threatfeedme", to_string($message.srcip))) == "true"
+then
+  set_fields(fields: lookup("threatfeedme", to_string($message.srcip)), prefix: "tfm_src_");
+end</pre></div>
+          <p>Test each rule with the <b>Rule Simulator</b> in the rule editor. A listed address should add the
+            <code>tfm_</code> fields, and an unlisted one should add nothing.</p>
+          <p>Then add the rules to a stage of a pipeline, and connect that pipeline to the stream your firewall logs are
+            in. A rule that isn't in a connected pipeline does nothing.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="alerts">
+    <div class="wrap">
+      <h2>What to alert on</h2>
+      <p class="sub">Matching messages now carry fields such as <code>tfm_tier</code>, <code>tfm_feeds</code> and
+        <code>tfm_match</code>.</p>
+      <div class="table-wrap"><table class="map"><thead><tr><th>Search</th><th>Use it for</th></tr></thead><tbody>
+        <tr><td><code>tfm_tier:high</code></td><td>Traffic your firewall <b>allowed</b> out to a High address. Start
+          here, and add your firewall's own "allowed" condition.</td></tr>
+        <tr><td><code>tfm_src_tier:high</code></td><td>A <b>successful</b> sign-in from a High address. Blocked
+          attempts are routine internet noise.</td></tr>
+        <tr><td><code>tfm_tier:medium</code></td><td>A dashboard or a daily review.</td></tr>
+        <tr><td><code>tfm_tier:low</code></td><td>Context during an investigation. Too noisy to alert on.</td></tr>
+      </tbody></table></div>
+      <p class="note">Already running another threat intel lookup? Keep the <code>tfm_</code> prefix separate from its
+        prefix, or its alerts may fire on these matches.</p>
+    </div>
+  </section>
+
+  <section id="trouble">
+    <div class="wrap">
+      <h2>If it doesn't work</h2>
+      <div class="table-wrap"><table class="map"><thead><tr><th>What you see</th><th>What to check</th></tr></thead><tbody>
+        <tr><td>Graylog says the URL isn't allowed</td><td>The step 2 entry must be type Regex, and its
+          <code>http</code> or <code>https</code>, name and port must match the adapter's URL.</td></tr>
+        <tr><td>401</td><td>The dashboard sign-in is on, and the <code>Authorization</code> header is missing or wrong.</td></tr>
+        <tr><td>400</td><td>The value isn't a single address or domain. Check that the field holds only that, with no
+          port or network range.</td></tr>
+        <tr><td>404</td><td>Threat Feed Me is older than 2.8.5, or the URL is mistyped.</td></tr>
+        <tr><td>The table test works, but messages aren't tagged</td><td>The pipeline must be connected to the right
+          stream and the field name must match your logs. In <b>System → Configurations → Message Processors</b>, the
+          Pipeline Processor must be on and come after the Message Filter Chain.</td></tr>
+        <tr><td>Blocked traffic is tagged, but allowed traffic never is</td><td>Look for an earlier pipeline rule that
+          drops messages. Many firewall pipelines discard allowed traffic to save space, and those are the matches
+          worth alerting on.</td></tr>
+        <tr><td>A new whitelist entry isn't picked up</td><td>Wait for the cache to expire, or purge it from the
+          lookup table's page.</td></tr>
+      </tbody></table></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <dl class="faq">
+        <dt>Does an unlisted address mean it is safe?</dt><dd>No. It means none of your feeds lists it right now.</dd>
+        <dt>Are my lookups sent to anyone?</dt><dd>No. Graylog asks your own Threat Feed Me server, which answers from its own database. Looked-up values are not stored and are left out of its access log.</dd>
+        <dt>Can I look up domains too?</dt><dd>Yes, with the same adapter and lookup table. Domains match by exact name, so a listed example.com does not match www.example.com. In a rule for a domain field, leave out the in_private_net line, which only works on IP addresses.</dd>
+        <dt>Can I run it beside another threat intel lookup?</dt><dd>Yes. Give each its own field prefix, so alerts built on one do not fire on the other.</dd>
+      </dl>
+      <p class="note">Other log platforms can use the same address: it is a plain GET that returns JSON.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="logo" src="assets/logo.svg" alt="Threat Feed Me!">
+    <div>Free &amp; open source (MIT) · <a href="https://github.com/alexlinos/threat-feed-me" target="_blank" rel="noopener">github.com/alexlinos/threat-feed-me</a></div>
+    <p class="tm">Graylog is a trademark of Graylog, Inc. Threat Feed Me is an independent open-source project, not
+      affiliated with or endorsed by Graylog.</p>
+  </div>
+</footer>
+<script>
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var el = document.getElementById(btn.dataset.copy);
+      navigator.clipboard.writeText(el.innerText).then(function(){
+        var old = btn.textContent;
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('done');
+        setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

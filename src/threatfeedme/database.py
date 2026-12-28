@@ -48,7 +48,7 @@ def _meta_cidr(meta: Dict) -> str:
 # databases whose domain feeds were seeded as 'ip' before the column was
 # threaded through this layer.
 _PLUMBING_FIELDS = ('url', 'feed_type', 'requires_auth', 'auth_env',
-                    'auth_header', 'local_file', 'scraper', 'indicator_kind')
+                    'auth_header', 'local_file', 'scraper', 'indicator_kind', 'include_ipv6')
 
 
 def _plumbing_differs(a: FeedSource, b: FeedSource) -> bool:
@@ -2501,14 +2501,16 @@ class Database:
                     cur.execute(
                         "UPDATE feeds SET url = ?, feed_type = ?, requires_auth = ?, "
                         "auth_env = ?, auth_header = ?, local_file = ?, scraper = ?, "
-                        "indicator_kind = ?, update_interval = ?, enabled = ?, "
+                        "indicator_kind = ?, include_ipv6 = ?, update_interval = ?, enabled = ?, "
                         "seed_fingerprint = ? WHERE name = ?",
                         (feed.url, feed.feed_type.value, int(feed.requires_auth),
                          feed.auth_env, feed.auth_header, int(feed.local_file),
-                         feed.scraper, feed.indicator_kind or 'ip', interval,
-                         int(enabled), new_fp, feed.name),
+                         feed.scraper, feed.indicator_kind or 'ip', int(feed.include_ipv6),
+                         interval, int(enabled), new_fp, feed.name),
                     )
-                    if row.url != feed.url:
+                    if row.url != feed.url or row.include_ipv6 != feed.include_ipv6:
+                        # The same list reads differently with IPv6 on, and a
+                        # saved ETag would answer 304 and hide it.
                         self._reset_feed_url_state(cur, feed.name)
                 actions["updated"].append(feed.name)
             elif interval != row.update_interval or enabled != row.enabled:
@@ -2852,14 +2854,17 @@ class Database:
                     cur.execute(
                         "UPDATE feeds SET url = ?, feed_type = ?, requires_auth = ?, "
                         "auth_env = ?, auth_header = ?, local_file = ?, scraper = ?, "
-                        "indicator_kind = ?, update_interval = ?, seed_fingerprint = ? "
+                        "indicator_kind = ?, include_ipv6 = ?, update_interval = ?, seed_fingerprint = ? "
                         "WHERE name = ?",
                         (feed.url, feed.feed_type.value, int(feed.requires_auth),
                          feed.auth_env, feed.auth_header, int(feed.local_file),
-                         feed.scraper, feed.indicator_kind or 'ip', interval, new_fp,
+                         feed.scraper, feed.indicator_kind or 'ip', int(feed.include_ipv6),
+                         interval, new_fp,
                          feed.name),
                     )
-                    if row.url != feed.url:
+                    if row.url != feed.url or row.include_ipv6 != feed.include_ipv6:
+                        # The same list reads differently with IPv6 on, and a
+                        # saved ETag would answer 304 and hide it.
                         self._reset_feed_url_state(cur, feed.name)
                 actions["updated"].append(feed.name)
             elif interval != row.update_interval:
