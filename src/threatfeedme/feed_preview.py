@@ -133,8 +133,7 @@ def preview_feed_impact(
     already_present = len(overlap_vals)
 
     scorer = ConfidenceScorer(db, cfg)
-    med_b, high_b = scorer._stored_breaks(kind=kind)
-    med_b, high_b = scorer._clamp_breaks(med_b, high_b, kind=kind)
+    med_b, high_b = scorer.thresholds_for(kind)
 
     # Compute exact overlap and active existing sources per indicator in chunks of 500.
     overlap_counts: Counter[str] = Counter()
@@ -179,6 +178,7 @@ def preview_feed_impact(
             ratio = min(1.0, cnt / smaller)
             overlap_map[(feed.name, fname)] = overlap_map[(fname, feed.name)] = ratio
     scorer._overlap = overlap_map
+    scorer._votes_memo = {}
     scorer.source_types[feed.name] = feed.feed_type.value
 
     fp_ok = scorer.feed_penalty.get(feed.name, 1.0) >= FP_DEGRADED_FACTOR

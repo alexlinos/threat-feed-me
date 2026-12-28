@@ -1430,6 +1430,32 @@ read-through changed. What to keep in mind:
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
 
+## Scoring redesign (branch `scoring-redesign`, not merged, for 2.9)
+
+Fixed vote thresholds instead of k-means breaks, declared republishers,
+weights and false-positive penalties in the vote, and votes that one more
+listing can never lower. Measured on a default roster (2026-12-28):
+
+- With k-means, the same feeds and data gave an IP High of 5,627 or 10,113
+  depending on the order feeds were switched on. With fixed lines every order
+  gives identical tiers. Default 8,088, plus Vetter 9,200, plus Trapline 10,069.
+- Vote totals come in clusters of up to ~10,000 IPs (everything listed by the
+  same feeds has the same total). A line next to a cluster flips all of it on
+  a few points of overlap drift: 2.0 sits on one. 1.33 and 2.1 sit in gaps
+  seen in two datasets; recheck them before moving a line.
+- Tried and rejected: Jaccard overlap (High 15,000 to 19,000 and weaker
+  evidence, since a small feed inside a huge one is hardly discounted), and
+  flat lineage groups (Spamhaus and DShield are independent although Emerging
+  Threats bundles both, so lineage is declared per republisher).
+- Entries no feed has listed for longer than the vote grace stay in
+  Everything until retention: dropping every zero-vote row would have removed
+  49,472 IPs from one install's Everything list. Only entries whose sole
+  source is switched off are dropped.
+- Open: README "How confidence tiering works" still describes the moving
+  lines; the blast radius preview under-predicts High (854 against 1,112 for
+  Vetter) and counts switched-off feeds' entries in "everything"; check the
+  lines against a third install.
+
 ## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
 
 - **Dead lists that only answer 304** had no `last_content_change_at`, so the

@@ -608,25 +608,36 @@ scoring:
   #
   # effective_votes (default): a raw source count treats every feed as an
   # independent witness, but public feeds aggregate each other and share
-  # reporter communities — adding feeds inflates counts without adding
-  # evidence. Instead, each reporting source's vote is discounted by its
-  # measured overlap with sources already counted (a feed that 100%-overlaps
-  # another adds ~0), and the tier boundaries are found from the resulting
-  # vote distribution itself (natural breaks / 1-D k-means at every rescore),
-  # never below the floors here. The floors are the only fixed constants and
-  # they are semantic, not tuned: medium requires strictly more than one
-  # independent witness, high strictly more than two.
+  # reporter communities, so adding feeds inflates counts without adding
+  # evidence. Instead each source's vote (its weight, less any false-positive
+  # penalty) is discounted by its overlap with the other sources, and the
+  # total is compared with the fixed thresholds here (strictly more than).
+  # Adding a feed can only raise an indicator's votes, and only for what that
+  # feed lists; the lines never move by themselves.
+  #
+  # The thresholds sit where few or no indicators have their vote total, so a
+  # small change in overlap doesn't move thousands of them at once. See
+  # DEFAULT_MEDIUM_THRESHOLD in scorer.py before changing one.
   #
   # method: legacy restores the fixed min_sources/min_score gates below.
   tiering:
     method: effective_votes
-    medium_floor: 1.1
-    high_floor: 2.0
+    medium_threshold: 1.33
+    high_threshold: 2.1
     # Domains have fewer independent feeds and heavy aggregator overlap, so
-    # two low-overlap domain feeds (>= 1.85 effective votes) qualify for High
-    # while correlated aggregator pairs (~1.57) remain Medium. IP tiering
-    # keeps high_floor: 2.0.
+    # two low-overlap domain feeds (more than 1.85 votes) qualify for High
+    # while correlated aggregator pairs (~1.57) remain Medium.
     domain_high_threshold: 1.85
+    # Feeds that republish other feeds' entries. Such a pair counts as one
+    # witness, whatever their measured overlap is that day. Listed per
+    # republisher: Spamhaus and DShield are both inside Emerging Threats'
+    # list but are independent of each other.
+    republishes:
+      emerging_threats_block: [spamhaus_drop, dshield_block]
+      emerging_threats_compromised: [bruteforceblocker]
+      phishing_army: [openphish_community, phishunt, phishtank_online_valid, cert_pl]
+      hagezi_threat_intel: [hagezi_fake]
+      urlhaus_keyed: [urlhaus_keyed_small, urlhaus_hostfile]
 
   # A feed votes for an indicator while it lists it, and for vote_grace_days
   # after it drops it. Before v2.5.0 a vote lasted until retention aged the

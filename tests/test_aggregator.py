@@ -2996,31 +2996,6 @@ def test_domain_witness_gate_honors_require_threat_intel(db):
         == ConfidenceTier.HIGH
 
 
-def test_natural_breaks_degenerate_population_uses_floors(db):
-    scorer = ConfidenceScorer(db, EV_CONFIG)
-    assert scorer._natural_breaks([]) == (1.1, 2.0)
-    assert scorer._natural_breaks([1.0] * 500) == (1.1, 2.0)   # uniform
-    assert scorer._natural_breaks([1.0, 2.0, 3.0]) == (1.1, 2.0)  # tiny
-
-
-def test_natural_breaks_finds_three_lumps(db):
-    scorer = ConfidenceScorer(db, EV_CONFIG)
-    votes = [1.0] * 300 + [2.0] * 100 + [3.5] * 30
-    med_b, high_b = scorer._natural_breaks(votes)
-    assert 1.1 <= med_b < 2.0 < high_b < 3.5
-    # boundaries actually separate the lumps
-    assert sum(1 for v in votes if v > high_b) == 30
-    assert sum(1 for v in votes if med_b < v <= high_b) == 100
-
-
-def test_natural_breaks_never_below_floors(db):
-    scorer = ConfidenceScorer(db, EV_CONFIG)
-    # all mass squeezed low -> k-means breaks would sit below the floors
-    votes = [0.2] * 100 + [0.4] * 100 + [0.9] * 100
-    med_b, high_b = scorer._natural_breaks(votes)
-    assert med_b >= 1.1 and high_b >= 2.0
-
-
 def test_recalculate_persists_votes_and_breaks(db):
     """Full rescore stores effective_votes per indicator and the tier
     boundaries in settings; correlated feeds don't reach high."""
@@ -3039,23 +3014,15 @@ def test_recalculate_persists_votes_and_breaks(db):
     assert db.get_setting(scorer.TIER_BREAKS_KEY) is not None
 
 
-def test_single_ip_score_uses_stored_breaks(db):
-    """calculate_score on one IP honors the boundaries the last full
-    rescore stored (population context a single IP can't compute)."""
-    import json as _json
+def test_single_ip_score_uses_the_same_lines_as_a_full_rescore(db):
     _seed_disjoint(db, "feed_a", [f"45.13.2.{i}" for i in range(1, 11)])
     _seed_disjoint(db, "feed_b", [f"91.92.242.{i}" for i in range(1, 11)])
     db.add_indicator("203.0.113.9", "feed_a", {})
     db.add_indicator("203.0.113.9", "feed_b", {})
     scorer = ConfidenceScorer(db, EV_CONFIG)
-    # votes for the shared IP ~ 2.0 (feeds nearly disjoint); with a stored
-    # medium break above that, it must come back LOW, not medium
-    db.set_setting(scorer.TIER_BREAKS_KEY, _json.dumps({"medium": 2.5, "high": 4.0}))
-    _score, tier = scorer.calculate_score("203.0.113.9")
-    assert tier == ConfidenceTier.LOW
-    db.set_setting(scorer.TIER_BREAKS_KEY, _json.dumps({"medium": 1.1, "high": 4.0}))
-    _score, tier = scorer.calculate_score("203.0.113.9")
-    assert tier == ConfidenceTier.MEDIUM
+    scorer.recalculate_all_scores()
+    _score, tier = ConfidenceScorer(db, EV_CONFIG).calculate_score("203.0.113.9")
+    assert tier == db.get_indicator("203.0.113.9").tier == ConfidenceTier.MEDIUM
 
 
 def test_legacy_method_preserves_fixed_gates(db):

@@ -487,15 +487,10 @@ def test_whitelist_expires_at_normalized_to_utc(db):
     assert "198.51.100.9" not in db.get_whitelisted_ips()
 
 
-def test_scorer_clamps_raised_floors_and_fails_closed_on_db_error(db):
-    db.add_indicators_bulk([("198.51.100.1", {})], source="f1")
-    db.add_indicators_bulk([("198.51.100.1", {})], source="f2")
-    s1 = ConfidenceScorer(db, {"scoring": {"tiering": {"medium_floor": 1.1, "high_floor": 2.0}}})
-    s1.recalculate_all_scores()
-    # Raise high_floor without changing distribution: stored breaks must clamp up
+def test_scorer_honors_raised_floors_and_fails_closed_on_db_error(db):
+    # An older mounted config that raised its floors keeps them as minimums
     s2 = ConfidenceScorer(db, {"scoring": {"tiering": {"medium_floor": 1.5, "high_floor": 3.5}}})
-    med_b, high_b = s2._breaks_for_votes([2.0], kind="ip")
-    assert med_b >= 1.5 and high_b >= 3.5
+    assert s2.thresholds_for("ip") == (1.5, 3.5)
 
     class BrokenDB:
         def get_feed_sources(self):
