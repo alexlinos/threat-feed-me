@@ -36,6 +36,9 @@ feeds_settings:
   # Upload list checkbox). TAXII 2.1, CrowdSec, and manual IPv6 entries stay
   # supported either way.
   ingest_ipv6: false
+  # How many feeds a refresh downloads at once (1 to 8; 1 = one at a time).
+  # Never more than one from the same site. Storing stays one at a time.
+  parallel_downloads: 4
 
 feeds:
   # --- Talos (Snort.org IP block list, self-hosted via scraper) ----------

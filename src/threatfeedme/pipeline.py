@@ -4,13 +4,16 @@ Used by both the CLI (main.py) and the dashboard's manual/scheduled refresh so
 they behave identically. Feed sources are read from the database (the runtime
 source of truth), not directly from config.
 """
+import copy
 import logging
 import os
+import queue
 import sqlite3
 import threading
 import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Tuple
+from urllib.parse import urlsplit
 
 from threatfeedme import jobs
 from threatfeedme.database import (Database, MEMBERSHIP_STAMP_KEY,
@@ -19,7 +22,7 @@ from threatfeedme.feed_ingestor import FeedIngestor
 from threatfeedme.scorer import ConfidenceScorer, current_votes_enabled, vote_grace_days
 from threatfeedme.safety import SafetyFilter
 from threatfeedme.exporter import _write_text, _write_csv, _write_json, is_included
-from threatfeedme.models import ConfidenceTier, CUMULATIVE_TIERS
+from threatfeedme.models import ConfidenceTier, CUMULATIVE_TIERS, FeedSource
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +158,73 @@ def build_ingestor(db: Database, config: Dict, *, fetch_db=None) -> FeedIngestor
     )
 
 
+_PARALLEL_DOWNLOADS = 4
+_MAX_PARALLEL_DOWNLOADS = 8
+
+
+def parallel_downloads(config: Dict) -> int:
+    """feeds_settings.parallel_downloads, 1 to 8; 1 fetches one at a time."""
+    block = (config or {}).get('feeds_settings')
+    raw = block.get('parallel_downloads') if isinstance(block, dict) else None
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        return _PARALLEL_DOWNLOADS
+    return max(1, min(raw, _MAX_PARALLEL_DOWNLOADS))
+
+
+def _site(feed: FeedSource) -> Optional[str]:
+    """What the one-download-per-site limit counts by: the last two labels of
+    the host, so raw. and gist.githubusercontent.com share a turn (GitHub
+    rate-limits a caller across both). None for uploads."""
+    if feed.local_file:
+        return None
+    try:
+        host = (urlsplit(feed.url).hostname or '').lower()
+    except ValueError:
+        return None         # not a URL: its own download reports that
+    return '.'.join(host.split('.')[-2:]) or None
+
+
+def _downloads(ingestor: FeedIngestor, feeds: List[FeedSource], limit: int):
+    """Yield (ingestor, feed, download) as downloads finish: at most `limit`
+    at once and one per site. A finished one keeps its place until the caller
+    comes back for the next, which bounds the content held in memory.
+
+    Daemon threads rather than an executor: Python waits for an executor's
+    threads at exit, so one slow feed would hold up a shutdown."""
+    waiting = list(feeds)
+    busy: Dict[str, Optional[str]] = {}
+    done: queue.Queue = queue.Queue()
+
+    def run(own, feed):
+        try:
+            content, error = own.download_feed(feed), None
+        except BaseException as e:      # the caller must always hear back
+            content, error = None, e
+        done.put((own, feed, content, error))
+
+    while waiting or busy:
+        for feed in list(waiting):
+            if len(busy) >= limit:
+                break
+            site = _site(feed)
+            if site is not None and site in busy.values():
+                continue
+            waiting.remove(feed)
+            busy[feed.name] = site
+            # Its own copy: a download leaves its validators on the instance.
+            threading.Thread(target=run, args=(copy.copy(ingestor), feed),
+                             name=f"fetch-{feed.name}", daemon=True).start()
+        own, feed, content, error = done.get()
+
+        def download(_feed, content=content, error=error):
+            if error is not None:
+                raise error
+            return content
+
+        yield own, feed, download
+        del busy[feed.name]
+
+
 def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
                 collect_values: Optional[Dict] = None) -> Dict:
     """Fetch and ingest enabled feeds (optionally a subset by name).
@@ -171,10 +241,12 @@ def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
         wanted = set(only)
         feeds = [f for f in feeds if f.name in wanted]
 
-    results = {}
-    for feed in feeds:
+    # Only downloads overlap. Parsing and storing stay on this thread: SQLite
+    # takes one writer, and parsing holds the interpreter lock anyway.
+    results: Dict[str, Dict] = {f.name: {} for f in feeds}      # in feed order
+    for own, feed, download in _downloads(ingestor, feeds, parallel_downloads(config)):
         try:
-            count = ingestor.ingest_feed(feed)
+            count = own.ingest_feed(feed, download)
             results[feed.name] = {'status': 'success', 'count': count}
             logger.info(f"[ok] {feed.name}: {count} indicators")
         except Exception as e:
