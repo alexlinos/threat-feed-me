@@ -767,7 +767,7 @@ means no feed reports it, not that it is safe.
 **Graylog set-up.** The [step-by-step guide](https://alexlinos.github.io/threat-feed-me/graylog.html) adds a source
 rule, alert suggestions and troubleshooting. In short:
 
-1. *System → Configurations → URL Allowlist*: add a **regex** entry such as
+1. *System → Configurations → URL Allowlist* (URL Whitelist before Graylog 7.0): add a **regex** entry such as
    `^http://<server>:8080/api/lookup/.*$`. An exact entry isn't enough, because
    Graylog checks the full URL of every lookup.
 2. *System → Lookup Tables → Data Adapters*: create an **HTTP JSONPath** adapter.

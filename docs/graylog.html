@@ -199,7 +199,8 @@
     <span class="kicker">Set-up guide</span>
     <h1>Threat matches in Graylog</h1>
     <p class="lede">Have Graylog ask your own Threat Feed Me server about every address it logs, and tag the messages
-      that match. You need Threat Feed Me 2.8.5 or later, and Graylog must be able to reach it.</p>
+      that match. You need Threat Feed Me 2.8.5 or later, and Graylog must be able to reach it.
+      Tested with Graylog 6.2.</p>
   </div>
 </header>
 
@@ -231,9 +232,9 @@
 <pre id="curl" tabindex="0">curl http://tfm.example.net:8080/api/lookup/203.0.113.7</pre></div>
           <p>You should get JSON containing <code>"listed"</code>.</p></li>
         <li><h3>Allow the URL</h3>
-          <p>In <b>System → Configurations → URL Allowlist</b> (URL Whitelist in older versions), add an entry of type
+          <p>In <b>System → Configurations</b>, open <b>URL Allowlist</b> (<b>URL Whitelist</b> before Graylog 7.0) and add an entry of type
             <b>Regex</b>. An exact match isn't enough, because every lookup has its own URL.
-            If the list is disabled on your Graylog, skip this step.</p>
+            If its heading says <b>(Disabled)</b>, skip this step.</p>
           <div class="code"><div class="code-head"><span class="code-title">Regex entry</span><button class="copy-btn" data-copy="allow" aria-label="Copy Regex entry">Copy</button></div>
 <pre id="allow" tabindex="0">^http://tfm\.example\.net:8080/api/lookup/.*$</pre></div></li>
         <li><h3>Create the data adapter</h3>
@@ -275,7 +276,9 @@ when
 then
   set_fields(fields: lookup("threatfeedme", to_string($message.srcip)), prefix: "tfm_src_");
 end</pre></div>
-          <p>Add the rules to a stage of a pipeline, and connect that pipeline to the stream your firewall logs are
+          <p>Test each rule with the <b>Rule Simulator</b> in the rule editor. A listed address should add the
+            <code>tfm_</code> fields, and an unlisted one should add nothing.</p>
+          <p>Then add the rules to a stage of a pipeline, and connect that pipeline to the stream your firewall logs are
             in. A rule that isn't in a connected pipeline does nothing.</p></li>
       </ol>
     </div>
