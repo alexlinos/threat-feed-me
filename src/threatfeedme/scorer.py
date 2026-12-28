@@ -6,7 +6,9 @@ import math
 import ipaddress
 import json
 import os
+import socket
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import List, Dict, Optional
 
 from threatfeedme.models import ThreatIndicator, ConfidenceTier, FeedType, effective_sources
@@ -106,6 +108,13 @@ DEFAULT_SHARED_PLATFORMS = (
 )
 
 
+@lru_cache(maxsize=8)
+def _platform_set(platforms) -> frozenset:
+    """A platform list cleaned up for lookup, once per distinct list."""
+    cleaned = (str(p).strip().lower().lstrip('.') for p in platforms)
+    return frozenset(p for p in cleaned if p)
+
+
 def shared_platform_for(value, platforms=DEFAULT_SHARED_PLATFORMS):
     """Return the shared-platform entry `value` sits on, else None.
 
@@ -119,10 +128,15 @@ def shared_platform_for(value, platforms=DEFAULT_SHARED_PLATFORMS):
     v = str(value).strip().lower().rstrip('.')
     if not v:
         return None
-    for s in platforms or ():
-        s = str(s).strip().lower().lstrip('.')
-        if s and (v == s or v.endswith('.' + s)):
-            return s
+    if not isinstance(platforms, (tuple, frozenset)):
+        platforms = frozenset(platforms or ())
+    known = _platform_set(platforms)
+    # Drop one leading label at a time: a rescore asks this of every domain,
+    # and trying every platform in turn was its slowest single step.
+    while v:
+        if v in known:
+            return v
+        v = v.partition('.')[2]
     return None
 
 
@@ -363,9 +377,7 @@ class ConfidenceScorer:
         # Shared-platform guard (see DEFAULT_SHARED_PLATFORMS). Config may
         # override the curated list; an explicit empty list disables it.
         shared = resolve_shared_platforms(config)
-        self.shared_platforms = {
-            str(d).strip().lower().lstrip('.') for d in (shared or [])
-            if str(d).strip()}
+        self.shared_platforms = _platform_set(frozenset(shared or ()))
         if self.db is not None:
             try:
                 verified = set()
@@ -459,13 +471,14 @@ class ConfidenceScorer:
         evidence = []
         previous = []   # (score, tier, votes) as stored, aligned with evidence
         count = 0
-        for indicator in self.db.iter_indicators_by_tiers(
-                tuple(ConfidenceTier), current_sources=self.current_votes):
+        now = datetime.now(timezone.utc)
+        for (ip, kind, last_seen, metadata, old_score, old_tier, old_votes,
+             listed) in self.db.iter_scoring_rows(current_sources=self.current_votes):
             count += 1
-            score, votes, sources = self._evidence(indicator, netblocks, whitelist_map)
-            evidence.append((indicator.ip, score, votes, sources, indicator.kind))
-            previous.append((indicator.confidence_score, indicator.tier.value,
-                             indicator.effective_votes))
+            score, votes, sources = self._score_row(
+                ip, kind, last_seen, metadata, listed, netblocks, whitelist_map, now)
+            evidence.append((ip, score, votes, sources, kind))
+            previous.append((old_score, old_tier, old_votes))
 
         if self.tier_method == 'legacy':
             updates = [
@@ -520,10 +533,20 @@ class ConfidenceScorer:
         """Compute (score, effective_votes, surviving_sources) for an
         indicator given precomputed netblocks (from _load_netblock_sources)
         and the whitelist scoping map. Tier is decided by the caller."""
+        return self._score_row(
+            indicator.ip, indicator.kind, indicator.last_seen,
+            indicator.metadata or {}, indicator.sources, netblocks, whitelist_map)
+
+    def _score_row(self, ip: str, kind: str, last_seen, metadata: Dict,
+                   listed: List[str], netblocks, whitelist_map: Dict,
+                   now: Optional[datetime] = None
+                   ) -> tuple[float, float, Optional[List[str]]]:
+        """_evidence on plain values. The rescore calls this directly:
+        building a model object per row cost it more than the scoring."""
         # Apply whitelist scoping: drop globally-whitelisted IPs/CIDRs entirely
         # and remove any per-feed-whitelisted sources.
-        cidr = (indicator.metadata or {}).get('cidr')
-        eff = effective_sources(indicator.ip, indicator.sources, whitelist_map, cidr=cidr)
+        cidr = metadata.get('cidr')
+        eff = effective_sources(ip, listed, whitelist_map, cidr=cidr)
         if eff is None:
             return 0.0, 0.0, None
         sources = [s for s in eff if s not in self.disabled_sources]
@@ -531,14 +554,14 @@ class ConfidenceScorer:
         # exact match. Used below to skip re-adding a netblock source that has
         # been whitelisted for this IP/CIDR.
         if hasattr(whitelist_map, "scoped_feeds"):
-            scoped = whitelist_map.scoped_feeds(cidr or indicator.ip)
-            if cidr and cidr != indicator.ip:
-                ip_scoped = whitelist_map.scoped_feeds(indicator.ip)
+            scoped = whitelist_map.scoped_feeds(cidr or ip)
+            if cidr and cidr != ip:
+                ip_scoped = whitelist_map.scoped_feeds(ip)
                 if ip_scoped:
                     scoped = (set(scoped) if scoped else set()) | set(ip_scoped)
         else:
-            scoped = set(whitelist_map.get(indicator.ip) or ())
-            if cidr and cidr != indicator.ip:
+            scoped = set(whitelist_map.get(ip) or ())
+            if cidr and cidr != ip:
                 scoped |= set(whitelist_map.get(cidr) or ())
 
         # IP-over-CIDR overlap: an IP inside a netblock reported by another
@@ -546,7 +569,8 @@ class ConfidenceScorer:
         # real prefix rather than a guess. Sources whitelisted for this IP are
         # not re-added. Sorted so source order (and anything derived from it)
         # stays deterministic.
-        for src in sorted(self._netblock_sources_for(indicator.ip, netblocks)):
+        ranges = () if kind == 'domain' else self._netblock_sources_for(ip, netblocks)
+        for src in sorted(ranges):
             if (src not in sources and src not in scoped
                     and src not in self.disabled_sources):
                 sources.append(src)
@@ -564,7 +588,7 @@ class ConfidenceScorer:
         else:
             source_score = min(votes * 0.25, 1.0)
         reputation_score = self._calculate_reputation_score(sources)
-        recency_score = self._calculate_recency_score(indicator.last_seen)
+        recency_score = self._calculate_recency_score(last_seen, now)
         # Predictor factor: the stored probability from a prior predict pass
         # (metadata.predictive_score, written by Predictor.predict_and_store).
         # Missing/None/invalid contributes exactly 0, and with the weight
@@ -572,7 +596,7 @@ class ConfidenceScorer:
         # come from effective votes, so this shifts score within a tier, not
         # the tier itself. That composition is what keeps an FP-degraded
         # feed's IPs from riding the predictor back up the ranking.
-        raw_ps = (indicator.metadata or {}).get("predictive_score")
+        raw_ps = metadata.get("predictive_score")
         predictor_score = 0.0
         if raw_ps is not None:
             try:
@@ -858,7 +882,8 @@ class ConfidenceScorer:
         ip = ipaddress.ip_address(ip_str)
         buckets, wide = netblocks
         near = buckets.get(int(ip) >> 24, []) if ip.version == 4 else []
-        return min((net for net, srcs in wide + near if source in srcs and ip in net),
+        return min((net for _first, _last, net, srcs in wide + near
+                    if source in srcs and ip in net),
                    key=lambda n: n.prefixlen, default=None)
 
     def _persist_breaks(self, med_b: float, high_b: float, kind: str = 'ip') -> None:
@@ -877,9 +902,11 @@ class ConfidenceScorer:
         a vote for every address inside.
 
         Returns (buckets, wide): buckets keys IPv4 first octet -> list of
-        (network, sources) so the per-indicator containment check only scans
-        netblocks that could possibly contain the IP; networks broader than
-        /8 and IPv6 land in the small catch-all list checked for every IP.
+        (first, last, network, sources) so the per-indicator containment
+        check only scans netblocks that could possibly contain the IP;
+        networks broader than /8 and IPv6 land in the small catch-all list
+        checked for every IP. first and last are the network's ends as
+        integers: comparing those is much cheaper than `ip in network`.
         """
         # A netblock's corroboration follows the same current-listing rule as
         # a direct vote, or a dropped /24 would keep voting for every IP in it.
@@ -904,26 +931,34 @@ class ConfidenceScorer:
         buckets: Dict = {}
         wide = []
         for net, srcs in nets.items():
+            entry = (int(net.network_address), int(net.broadcast_address), net, srcs)
             if net.version == 4 and net.prefixlen >= 8:
-                buckets.setdefault(int(net.network_address) >> 24, []).append((net, srcs))
+                buckets.setdefault(entry[0] >> 24, []).append(entry)
             else:
-                wide.append((net, srcs))
+                wide.append(entry)
         return buckets, wide
 
     @staticmethod
     def _netblock_sources_for(ip_str: str, netblocks) -> set:
         """Union of the sources of every stored netblock containing ip_str."""
         buckets, wide = netblocks
-        try:
-            ip = ipaddress.ip_address(ip_str)
-        except ValueError:
-            return set()
-        candidates = wide
-        if ip.version == 4:
-            candidates = candidates + buckets.get(int(ip) >> 24, [])
         found = set()
-        for net, srcs in candidates:
-            if ip in net:
+        # inet_pton, not inet_aton: the latter reads "45.13" as an address.
+        try:
+            value, version = int.from_bytes(
+                socket.inet_pton(socket.AF_INET, ip_str), 'big'), 4
+        except (OSError, ValueError):
+            try:
+                ip = ipaddress.ip_address(ip_str)
+            except ValueError:
+                return found
+            value, version = int(ip), ip.version
+        if version == 4:
+            for first, last, _net, srcs in buckets.get(value >> 24, ()):
+                if first <= value <= last:
+                    found |= srcs
+        for first, last, net, srcs in wide:
+            if net.version == version and first <= value <= last:
                 found |= srcs
         return found
 
@@ -938,8 +973,9 @@ class ConfidenceScorer:
         more listing by a noisy feed lower an indicator's score."""
         return max((self._weight(s) for s in sources), default=0.0)
 
-    def _calculate_recency_score(self, last_seen) -> float:
-        """Exponential decay based on how recently the indicator was seen."""
+    def _calculate_recency_score(self, last_seen, now: Optional[datetime] = None) -> float:
+        """Exponential decay based on how recently the indicator was seen.
+        The rescore passes one `now` for all rows."""
         try:
             if isinstance(last_seen, datetime):
                 last_seen_dt = last_seen
@@ -949,7 +985,8 @@ class ConfidenceScorer:
             return 0.5  # Default if parsing fails
 
         # Compare in UTC; tolerate both naive and aware timestamps.
-        now = datetime.now(timezone.utc)
+        if now is None:
+            now = datetime.now(timezone.utc)
         if last_seen_dt.tzinfo is None:
             last_seen_dt = last_seen_dt.replace(tzinfo=timezone.utc)
 

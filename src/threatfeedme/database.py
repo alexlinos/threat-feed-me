@@ -1271,6 +1271,29 @@ class Database:
         finally:
             conn.close()
 
+    def iter_scoring_rows(self, current_sources: bool = False, batch: int = 5000):
+        """Every indicator as a plain tuple for the rescore: (ip, kind,
+        last_seen, metadata, score, tier, votes, sources). No ORDER BY and no
+        model objects, because the rescore needs neither and both were slow.
+        Anything that may be cut short needs iter_indicators_by_tiers."""
+        conn = self._get_connection(any_thread=True)
+        conn.row_factory = None
+        try:
+            cur = conn.execute(
+                "SELECT i.ip, i.kind, i.last_seen, i.metadata, i.confidence_score, "
+                f"i.tier, i.effective_votes, {_sources_sql(current_sources)} "
+                "FROM indicators i")
+            while True:
+                rows = cur.fetchmany(batch)
+                if not rows:
+                    return
+                for ip, kind, seen, meta, score, tier, votes, srcs in rows:
+                    yield (ip, kind or 'ip', seen,
+                           json.loads(meta) if meta and meta != '{}' else {},
+                           score, tier, votes, srcs.split(',') if srcs else [])
+        finally:
+            conn.close()
+
     def query_indicators(self, q: str = None, limit: int = 50, offset: int = 0,
                          include_whitelisted: bool = False) -> Dict:
         """Paginated/searchable view of merged indicators.
