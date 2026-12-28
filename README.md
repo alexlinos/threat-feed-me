@@ -269,7 +269,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   and a curated core of OS-update/CDN/mail infrastructure (plus your own
   `safety.known_good_domains`) can never be blocked, subdomains included.
 - **Runtime feed management**: Add, remove, enable/disable, and mix-and-match
-  feeds from the dashboard, including your own custom URL or local-file feeds Switching a feed off takes the entries only it listed off
+  feeds from the dashboard, including your own custom URL or local-file feeds.
+  Switching a feed off takes the entries only it listed off
   every list at once.
 - **Force refresh, scheduling & retention**: Refresh all feeds (or one) on
   demand, set the default refresh interval for feeds that don't set their own (60 minutes out of the box), and set how long
