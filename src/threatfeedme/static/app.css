@@ -220,6 +220,13 @@ input::placeholder { color:var(--dim); }
 .feeds .off-row td { padding:0; }
 .off-toggle { width:100%; padding:11px 9px; text-align:left; background:none; border:0; color:var(--muted);
               font:inherit; font-weight:600; cursor:pointer; }
+.off-toggle { scroll-margin-top:76px; }   /* clear the sticky top bar */
+.off-try { color:var(--accent-hi); background:rgba(52,211,153,.06); }
+.off-try::before { color:var(--accent-hi); }
+.off-names { margin-left:8px; color:var(--muted); font-weight:400; font-size:13px; white-space:normal; }
+.more-feeds { display:flex; flex-direction:column; gap:4px; margin-top:16px; padding:16px 20px; border:1px solid #2b6b52;
+              border-radius:16px; background:rgba(52,211,153,.05); color:var(--accent-hi); text-decoration:none; font-size:14px; }
+.more-feeds:hover { border-color:var(--accent-hi); color:var(--accent-hi); }
 .off-toggle:hover { color:var(--ink); }
 .off-toggle::before { content:'▸'; display:inline-block; width:1.3em; color:var(--dim); }
 .off-toggle[aria-expanded="true"]::before { content:'▾'; }

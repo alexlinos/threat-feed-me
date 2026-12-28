@@ -156,6 +156,16 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                         <div class="name-result" id="guide-name-result" role="status" aria-live="polite"></div>
                     </div>
                 </li>
+                {% if more_feeds.count %}
+                <li class="step optional">
+                    <span class="num" aria-hidden="true">+</span>
+                    <div class="step-body">
+                        <b>Optional: add more feeds</b>
+                        <p>{{ more_feeds.count }} more {{ 'are' if more_feeds.count != 1 else 'is' }} built in and switched off; {{ more_feeds.ready }} need no key or set-up. More independent sources give each entry better evidence.</p>
+                        <a class="btn sec" href="#feeds" onclick="showMoreFeeds()">Browse feeds</a>
+                    </div>
+                </li>
+                {% endif %}
                 <li class="step optional{% if guide.integrations %} done{% endif %}">
                     <span class="num" aria-hidden="true">+</span>
                     <div class="step-body">
@@ -234,6 +244,10 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         never contains a domain. Use <b>Medium</b> for general outbound egress; for inbound rules protecting exposed
         public servers, consider <b>Everything</b> (or <b>Medium</b> plus <code>crowdsec_local</code> via <a href="#integrations">Connect</a>) to catch
         single-source day-0 exploiters. <a href="#integrations" data-open="firewall-howto">Step-by-step for your firewall →</a></p>
+    {% if more_feeds.count %}
+    <a class="more-feeds" href="#feeds" onclick="showMoreFeeds()"><b>Want stronger lists? {{ more_feeds.count }} more feed{{ 's' if more_feeds.count != 1 }} to try</b>
+        <span class="muted">{% if more_feeds.new %}New: {{ more_feeds.new[:3]|join(', ') }}. {% endif %}{{ more_feeds.ready }} need no key or set-up. Preview shows what a feed would change before you turn it on.</span></a>
+    {% endif %}
 </section>
 
 {# ======================= APPLICATIONS (vendor allow-lists) ============= #}
@@ -295,12 +309,13 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     <div class="view-head">
         <h1 id="feeds-title">Feeds</h1>
         <p class="hint">Grouped by what the feeds produce, and sorted within each group by what each one
-           contributes that nothing else does. Feeds with a problem come first; switched-off feeds are folded at the end.
+           contributes that nothing else does. Feeds with a problem come first; feeds you can add are at the end of each group.
            <b>Unique</b> is the share of a feed's entries no other feed reports (within its own kind);
            <b>first</b> is how often it saw a threat before anyone else; <b>new</b> and the status catch a feed
            that has quietly gone stale.</p>
     </div>
     <div class="toolbar">
+        {% if more_feeds.count %}<a class="btn" href="#feeds" onclick="showMoreFeeds()">Browse {{ more_feeds.count }} more feed{{ 's' if more_feeds.count != 1 }}{% if more_feeds.new %} · {{ more_feeds.new|length }} new{% endif %}</a>{% endif %}
         <button class="mini-btn" onclick="restoreDefaults()">Restore default feeds</button>
         <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Feed report</a>
         <span class="grow"></span>
@@ -322,26 +337,33 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         {% for g in feed_groups %}
             {# Slim kind-group header (D9). Live feeds never collapse: this is a
                monitoring surface, and a collapsed group is where a feed rots
-               unseen. Switched-off feeds can't rot, so they fold into one row
-               (maintainer, 2026-12-28); feeds awaiting review stay out of it. #}
+               unseen. Switched-off feeds fold into two rows (maintainer,
+               2026-12-28): feeds worth trying, which say so and name a few,
+               and Retired. Feeds awaiting review stay out of both. #}
             <tr class="group-row group-{{ g.kind }}"><td colspan="8">
                 {{ g.label }} <span class="muted">· {{ g.feed_count }} feed{{ 's' if g.feed_count != 1 }} ·
                 {{ '{:,}'.format(g.entry_count) }} distinct indicators</span>
             </td></tr>
-            {% set ns = namespace(fold=false) %}
+            {% set ns = namespace(fold=none) %}
             {% for row in feed_rows if row.kind == g.kind %}
-            {% set folded = not row.enabled and not row.pending %}
-            {% if folded and not ns.fold %}{% set ns.fold = true %}
+            {% if row.shelf and row.shelf != ns.fold %}{% set ns.fold = row.shelf %}
+            {% set shelf = g[row.shelf] %}
             <tr class="off-row"><td colspan="8">
-                <button type="button" class="off-toggle" aria-expanded="false" data-kind="{{ g.kind }}"
-                    onclick="toggleOffFeeds(this)">Switched off ({{ g.off_count }})</button>
+                <button type="button" class="off-toggle off-{{ row.shelf }}" aria-expanded="false" data-shelf="{{ g.kind }}-{{ row.shelf }}"
+                    onclick="toggleOffFeeds(this)">
+                    {%- if row.shelf == 'retired' %}Retired ({{ shelf|length }})
+                    {%- else %}{{ shelf|length }} more {{ 'IP' if g.kind == 'ip' else 'domain' }} feed{{ 's' if shelf|length != 1 }} you can turn on
+                    <span class="off-names">{% for r in shelf[:3] %}{{ r.name }}{% if r.new %} <span class="badge health-good">New</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% if shelf|length > 3 %} and {{ shelf|length - 3 }} more{% endif %}</span>{% endif %}</button>
             </td></tr>
             {% endif %}
-            <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}{% if folded %} data-off="{{ g.kind }}" hidden{% endif %}>
+            <tr class="{% if not row.enabled and row.shelf != 'try' %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}{% if row.shelf %} data-off="{{ g.kind }}-{{ row.shelf }}" hidden{% endif %}>
                 <td>
                     <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
                     <div class="muted">{{ row.feed_type }} · {{ row.source_kind }} · w={{ row.weight }}{% if row.every %} · every {{ row.every }}{% if row.next_min is not none %} · <span class="next-fetch">{% if row.next_min < 1 %}due now{% else %}next in ~{{ row.next_min }}m{% endif %}</span>{% endif %}{% endif %}</div>
+                    {% if row.shelf == 'try' %}<div class="feed-choice">{{ row.meta.summary }}</div>
+                    <div class="feed-choice">{% if row.new %}<span class="badge health-good">New</span> {% endif %}<span class="badge {{ 'badge-warn' if row.needs else 'health-good' }}">{{ row.needs or ('Key saved' if row.auth_env else 'Ready to turn on') }}</span>
+                    {% if row.covered_by %}<span class="muted">Mostly covered by {{ row.covered_by|join(', ') }}, which you have on.</span>{% endif %}</div>{% endif %}
                     {% if row.meta.choice %}<div class="muted feed-choice">{{ row.meta.choice }}</div>{% endif %}
                 </td>
                 <td><label class="switch"><input type="checkbox" {% if row.enabled %}checked{% endif %}

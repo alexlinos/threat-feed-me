@@ -188,19 +188,28 @@ document.addEventListener('click', e => {
     const panel = a && document.getElementById(a.dataset.open);
     if (panel) panel.open = true;
 });
-// Switched-off feeds fold into one row per kind. An opened fold stays open
+// Switched-off feeds fold into "you can turn on" and "Retired" per kind. An opened fold stays open
 // across the reload that follows a switch, a refresh or a remove.
 function toggleOffFeeds(btn, open) {
     if (open === undefined) open = btn.getAttribute('aria-expanded') !== 'true';
     btn.setAttribute('aria-expanded', String(open));
-    document.querySelectorAll('tr[data-off="' + btn.dataset.kind + '"]').forEach(r => { r.hidden = !open; });
-    try { sessionStorage.setItem('tfm.off.' + btn.dataset.kind, open ? '1' : ''); } catch (e) {}
+    document.querySelectorAll('tr[data-off="' + btn.dataset.shelf + '"]').forEach(r => { r.hidden = !open; });
+    try { sessionStorage.setItem('tfm.off.' + btn.dataset.shelf, open ? '1' : ''); } catch (e) {}
 }
 document.querySelectorAll('.off-toggle').forEach(b => {
     let open = false;
-    try { open = sessionStorage.getItem('tfm.off.' + b.dataset.kind) === '1'; } catch (e) {}
+    try { open = sessionStorage.getItem('tfm.off.' + b.dataset.shelf) === '1'; } catch (e) {}
     if (open) toggleOffFeeds(b, true);
 });
+// "Browse N more feeds" links: open those folds and bring the first into view.
+// The view switches here, not on the hashchange that follows the click: that
+// one scrolls to the top and would undo the scroll below.
+function showMoreFeeds() {
+    showView('feeds', false);
+    const folds = document.querySelectorAll('.off-try');
+    folds.forEach(b => toggleOffFeeds(b, true));
+    setTimeout(() => { if (folds[0]) folds[0].scrollIntoView({block: 'start'}); }, 0);
+}
 async function toggleFeed(el, name) {
     const enabled = el.checked;
     const row = el.closest('tr');
@@ -2537,6 +2546,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // The top bar's "new feeds available" link: open Feeds and bring the first
 // row awaiting review into view (they sort to the top of their group).
 function showPendingFeeds() {
+    showView('feeds', false);   // before the scroll, see showMoreFeeds
     setTimeout(() => {
         const row = document.querySelector('tr[data-pending]');
         if (row) row.scrollIntoView({block: 'center'});

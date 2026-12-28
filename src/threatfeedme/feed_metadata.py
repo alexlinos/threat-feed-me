@@ -16,6 +16,10 @@ RETIRED_CATALOG_FEEDS: frozenset[str] = frozenset({
     "joewein_dom_bl",
 })
 
+# Everything the Feeds page files under "Retired": gone upstream, or still
+# served but no longer updated. The report still lists the outdated ones.
+OUTDATED_FEEDS: frozenset[str] = RETIRED_CATALOG_FEEDS | {"talos_snort"}
+
 REQUIRED_METADATA_FIELDS: tuple[str, ...] = (
     "publisher",
     "homepage",

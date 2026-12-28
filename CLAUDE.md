@@ -225,8 +225,10 @@ live-verified 2026-08-13.
   readable; counts compact (42.4k).
 - **D9, feeds management**: ONE table, kind-grouped with slim group header
   rows (green IP / purple domain, each with feed + indicator counts).
-  (Changed 2026-12-28, maintainer: switched-off feeds fold into one row at
-  the end of each group; live feeds and feeds awaiting review never fold.)
+  (Changed 2026-12-28, maintainer: switched-off feeds fold at the end of each
+  group, "N more feeds you can turn on" apart from "Retired". People need to
+  be shown new things, so Lists, Guide and Feeds all point at the first one;
+  don't bury it. Live feeds and feeds awaiting review never fold.)
   Telemetry (Entries/Unique/First/New/twin) computed WITHIN KIND — cross-
   kind overlap is structurally zero, so mixed-roster uniqueness would be
   meaningless flattery. Long scroll, NO collapse (monitoring surface: a

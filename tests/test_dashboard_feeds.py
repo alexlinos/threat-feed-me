@@ -110,9 +110,9 @@ def test_switched_off_feeds_fold_at_the_end_of_their_group(client):
                         ("spamhaus_drop", "custom_honeypot")):
             db.set_feed_enabled(on, True)
             db.set_feed_enabled(off, False)
-            live, folded = table().split("Switched off (1)")
+            live, folded = table().split("1 more IP feed you can turn on")
             assert f"<b>{on}</b>" in live and "hidden" not in live
-            assert f"<b>{off}</b>" in folded and 'data-off="ip" hidden' in folded
+            assert f"<b>{off}</b>" in folded and 'data-off="ip-try" hidden' in folded
         # a feed waiting for review is off too, but the operator has to see it
         db.set_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop", "1")
         assert "off-toggle" not in table()
@@ -120,6 +120,33 @@ def test_switched_off_feeds_fold_at_the_end_of_their_group(client):
         db.delete_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop")
         for name in ("spamhaus_drop", "custom_honeypot"):
             db.set_feed_enabled(name, True)
+
+
+def test_retired_feeds_are_kept_apart_from_feeds_to_try(client):
+    from threatfeedme import core
+    from threatfeedme.models import FeedSource, FeedType
+    db = core.db
+    def add(name, by):
+        db.add_feed(FeedSource(name=name, url=f"https://example.net/{name}.txt", enabled=False,
+                               feed_type=FeedType.THREAT_INTEL), added_by=by)
+    try:
+        add("bbcan177", "seed")
+        add("vetter", "sync-defaults")
+        html = client.get("/").text
+        tries, retired = html.split("Retired (1)")
+        assert "<b>vetter</b>" in tries and "Ready to turn on" in tries
+        assert "<b>bbcan177</b>" in retired and "<b>bbcan177</b>" not in tries
+        assert "1 more feed to try" in html and "Optional: add more feeds" in html
+        # New only when it arrived after the install did.
+        assert "vetter" not in db.recently_shipped_feeds()
+        with db._cursor() as cur:
+            cur.execute("UPDATE feeds SET added_at = '2020-01-01T00:00:00+00:00' WHERE name = 'bbcan177'")
+        assert "vetter" in db.recently_shipped_feeds()
+        assert "bbcan177" not in db.recently_shipped_feeds()
+        assert "New: vetter" in client.get("/").text
+    finally:
+        with db._cursor() as cur:
+            cur.execute("DELETE FROM feeds WHERE name IN ('bbcan177', 'vetter')")
 
 
 def test_unknown_feed_returns_404(client):

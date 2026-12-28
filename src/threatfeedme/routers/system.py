@@ -16,7 +16,7 @@ from threatfeedme import core
 from threatfeedme import catalog_sync
 from threatfeedme.exporter import is_included, row_included
 from threatfeedme.feed_helpers import TIER_FEEDS, _feed_base
-from threatfeedme.feed_metadata import get_feed_metadata
+from threatfeedme.feed_metadata import OUTDATED_FEEDS, get_feed_metadata
 from threatfeedme.feed_report import build_feed_report, render_feed_report_markdown
 from threatfeedme.models import (ALL_FEEDS, ConfidenceTier, CUMULATIVE_TIERS,
                                  FeedType, WHITELIST_REASONS)
@@ -170,6 +170,25 @@ def _lineage_of(name: str, republishes: dict, installed: set) -> dict:
         "republished_by": sorted(f for f, ups in republishes.items()
                                  if name in ups and f in installed),
     }
+
+
+def _shelve(row: dict, covered_by: list, is_new: bool) -> None:
+    """File a switched-off feed under "try" or "retired", and say in a few
+    words what turning it on takes, so nobody has to open info to find out."""
+    if row["enabled"] or row["pending"]:
+        row["shelf"] = None
+        return
+    row["shelf"] = "retired" if row["name"] in OUTDATED_FEEDS else "try"
+    row["new"] = is_new
+    if row["name"].startswith("crowdsec_"):
+        row["needs"] = "Needs CrowdSec"
+    elif row["source_kind"] == "file":
+        row["needs"] = "Uploaded file"
+    elif row["auth_env"] and not row["key_configured"]:
+        row["needs"] = "Needs a key"
+    else:
+        row["needs"] = ""
+    row["covered_by"] = covered_by
 
 
 def _every_text(seconds: int) -> str:
@@ -506,12 +525,19 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "tele": tele,
             "meta": get_feed_metadata(fsrc.name),
         })
+    lineage = republish_map(core.config)
+    on = {r["name"] for r in feed_rows if r["enabled"]}
+    new_feeds = core.db.recently_shipped_feeds()
+    for r in feed_rows:
+        _shelve(r, _lineage_of(r["name"], lineage, on)["republished_by"], r["name"] in new_feeds)
+
     # Within each kind group: problems first, then the feeds you would most
     # miss (exclusive contribution), then size, then name. Switched-off feeds
-    # go last: their old counts used to sort them in among the live ones.
+    # go last, the ones to try (new, then easiest to turn on) above retired.
     feed_rows.sort(key=lambda r: (
         0 if r["pending"] else 1,      # waiting on the operator: top bar links here
-        0 if r["enabled"] else 1,
+        (None, "try", "retired").index(r["shelf"]),
+        (not r["new"], bool(r["needs"]), bool(r["covered_by"])) if r["shelf"] else (),
         0 if r["problem"] else 1,
         -(r["tele"]["exclusive"] if r["tele"] else 0),
         -(r["indicators"] or 0),
@@ -532,9 +558,16 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "kind": kind,
             "label": label,
             "feed_count": len(rows),
-            "off_count": sum(not r["enabled"] and not r["pending"] for r in rows),
+            "try": [r for r in rows if r["shelf"] == "try"],
+            "retired": [r for r in rows if r["shelf"] == "retired"],
             "entry_count": total_inds[kind],
         })
+
+    # Pointers from the Lists, Guide and Feeds pages: people don't go looking
+    # for a feed they haven't heard of.
+    to_try = [r for r in feed_rows if r["shelf"] == "try"]
+    more_feeds = {"count": len(to_try), "ready": sum(not r["needs"] for r in to_try),
+                  "new": [r["name"] for r in to_try if r["new"]]}
 
     # ---- Ops pulse row ----
     # Five glanceable answers: anything broken / data fresh / what arrived /
@@ -663,6 +696,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
         "matrix_rows": matrix_rows,
         "feed_rows": feed_rows,
         "feed_groups": feed_groups,
+        "more_feeds": more_feeds,
         "feed_types": [t.value for t in FeedType],
         "interval_min": _refresh_interval_minutes(),
         "retention_days": retention_max_age_days(core.db, core.config),

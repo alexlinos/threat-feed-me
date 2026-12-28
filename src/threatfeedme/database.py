@@ -2912,6 +2912,19 @@ class Database:
             cur.execute("SELECT name, added_by FROM feeds")
             return {r['name']: (r['added_by'] or 'unknown') for r in cur.fetchall()}
 
+    def recently_shipped_feeds(self, days: int = 30) -> set:
+        """Feeds an update or the catalog brought within ``days``. An upgrade
+        adds them switched off and says nothing, so the page marks them New.
+        A fresh install's own roster (all added at once) doesn't count."""
+        with self._cursor() as cur:
+            cur.execute("SELECT name, added_by, julianday(added_at) AS d, "
+                        "julianday('now') AS now, "
+                        "(SELECT MIN(julianday(added_at)) FROM feeds) AS first FROM feeds")
+            return {r['name'] for r in cur.fetchall()
+                    if r['added_by'] in ('sync-defaults', self.CATALOG_ADDED_BY)
+                    and r['d'] is not None and r['d'] > r['first'] + 1
+                    and r['now'] - r['d'] <= days}
+
     def delete_setting(self, key: str) -> None:
         """Remove a settings row (no-op when absent). Settings are written
         with set_setting; until now nothing needed to un-write one — the
