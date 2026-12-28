@@ -15,7 +15,7 @@
 # declares (a new key's allowed host is a release decision). Mirror changes into config.yaml's feeds: so fresh air-gapped
 # installs get them too (tests/test_catalog.py checks the two agree).
 
-catalog_version: 10
+catalog_version: 11
 feeds:
 - name: talos_snort
   url: https://snort.org/downloads/ip-block-list/terms
@@ -181,6 +181,22 @@ feeds:
   enabled: false
 - name: trapline_ioc
   url: https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt
+  feed_type: threat_intel
+  update_interval: 3600
+  enabled: false
+- name: threatcluster_domains
+  url: https://threatcluster.io/api/iocs/public/feed.txt
+  feed_type: threat_intel
+  indicator_kind: domain
+  update_interval: 3600
+  enabled: false
+- name: threatcluster_ips
+  url: https://threatcluster.io/api/iocs/public/feed.txt
+  feed_type: threat_intel
+  update_interval: 3600
+  enabled: false
+- name: vetter
+  url: https://vetter.sh/lists/vetter-all-7d.v4.txt
   feed_type: threat_intel
   update_interval: 3600
   enabled: false

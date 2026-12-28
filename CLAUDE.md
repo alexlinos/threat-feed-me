@@ -1404,7 +1404,7 @@ read-through changed. What to keep in mind:
   whole-body cap for other feeds is unchanged.
 - The server also closes connections after about 70 seconds and no longer
   compresses the file. `_iter_capped_lines` continues a dropped download with
-  Range + If-Range (8 resumes, 300 s, 300 MB); a file that changed in between
+  Range + If-Range (12 resumes, 600 s, 300 MB; 8 and 300 s until 2.8.7); a file that changed in between
   is read again from its start. A short body is an error, never membership.
 - Measured on a live network with the real export: 287,510 lines, two drops,
   140 s, 1,484 domains, 47 MB peak memory.
@@ -1429,6 +1429,46 @@ read-through changed. What to keep in mind:
   synced, so those installs switch it off by hand.
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
+
+## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
+
+- **Dead lists that only answer 304** had no `last_content_change_at`, so the
+  frozen-list check could never flag them (`bbcan177`, unchanged since 2021,
+  showed healthy). The first date is now the newest `reported_at` for the
+  feed, not "now"; a later change of the hash still stamps "now".
+- **Rows seeded before fingerprints** (`added_by='seed'`, NULL fingerprint,
+  shipped plumbing) are adopted at start: the shipped fingerprint is recorded
+  and nothing else moves, so only LATER shipped changes reach them. A row on
+  its own URL is still left alone. `add_feed` now also rewrites `added_by`,
+  so an override can't be mistaken for one of these.
+- **Vetter** (issue #59) is opt-in. Its terms forbid republishing: don't turn
+  it on by default without re-reading them. Its free list is cut at 10,000,
+  hence `churn_log_exclude`.
+- **`threatcluster_domains` / `threatcluster_ips`** are opt-in and read the
+  same mixed file (the server ignores a `type` parameter). Not authoritative.
+- **Judge a candidate feed against the feeds that ship enabled** (maintainer,
+  2026-12-28), not against one live install: the IP half was nearly left out
+  because OTX covered it there, and OTX ships off.
+- **Three scoring fixes that keep the moving tier lines** (the full redesign
+  is on `scoring-redesign`, for 2.9):
+  - Switched-off feeds are out of the overlap, out of the roster fingerprint
+    (switching one is a roster change, so the lines are redrawn) and out of
+    the served lists: `row_included` drops an entry when only switched-off
+    feeds list it. `_served_counts` subtracts the same rows
+    (`disabled_only_rows`), and `serve_fingerprint` includes the set.
+  - Overlap is measured on current listings plus the vote grace
+    (`get_listing_overlap`), not on attribution history. Measured on a
+    2026-11-16 install's data: 331 IPs moved up to High (5,497 to 5,828),
+    997 up to Medium, none moved down, domains unchanged. A new install sees
+    no change. The dashboard's overlap map still shows history.
+  - Lists that can be cut short sort by tier before score
+    (`_STRONGEST_FIRST_SQL`).
+  - Not solved here: the lines still move when the roster changes. Adding
+    Vetter and Trapline to a default install moved High's line from 2.20 to 2.30.
+- **Accepting a vendor alert** (Azure and GitHub, 2026-12-28): run
+  infra_watch + build_catalog on a copy of `infra-snapshots` first and
+  compare the built lists by name and by address space. A 12-21% change in
+  entries was ranges being merged; no list lost more than 0.4% of its addresses.
 
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 

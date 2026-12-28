@@ -258,7 +258,14 @@ def _served_counts(db, wl_map):
     # Corrections: each whitelisted value is at most one indicator row
     # (indexed lookup). Recompute its true inclusion and subtract what the
     # raw counts credited.
+    # Entries only switched-off feeds ever listed are not served at all.
     seen = set()
+    for ip, kind, tier in db.disabled_only_rows(getattr(wl_map, "disabled_feeds", None)):
+        seen.add(ip)
+        kind = kind if kind in served else "ip"
+        served[kind]["all"] -= 1
+        for out in _OUTPUTS_CONTAINING[ConfidenceTier(tier)]:
+            served[kind][out.value] -= 1
 
     def _adjust(ind):
         kind = ind.kind if ind.kind in served else "ip"

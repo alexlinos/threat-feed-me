@@ -49,6 +49,11 @@ def row_included(ip: str, sources, whitelist_map: dict, tier: ConfidenceTier = N
     eff = effective_sources(ip, sources, whitelist_map, cidr=cidr)
     if eff is None:
         return False
+    # A feed that is switched off supports nothing: without this, its own
+    # entries stayed in Everything until retention aged them out.
+    disabled = getattr(whitelist_map, "disabled_feeds", None)
+    if disabled:
+        eff = [s for s in eff if s not in disabled]
     if tier and len(eff) > 0:
         # Check tier-scoped whitelist: feed_name="tier:high" means
         # "exclude from high tier output only".

@@ -588,7 +588,16 @@ def test_resuming_is_bounded_and_scrubbed(tmp_path, monkeypatch, case, caplog):
     caplog.set_level(logging.DEBUG)
     with pytest.raises(Exception) as err:
         ing.ingest_feed(_feed())
-    assert len(gw.calls) == (1 if case == "too_slow" else 9)
+    most = 1 + FeedIngestor._fetch_url.__globals__["_MAX_RESUMES"]
+    assert len(gw.calls) == (1 if case == "too_slow" else most)
     stored = str([x.error_message for x in db.get_feed_stats()])
     assert KEY not in str(err.value) + stored + caplog.text
     assert ing.ingested_values.get(FEED_NAME) is None, "no partial membership"
+
+
+def test_resumes_outlast_the_time_limit():
+    """URLhaus closes a connection after about 60-70 seconds. With fewer
+    resumes than that allows, a slow link runs out of them before its time."""
+    g = FeedIngestor._fetch_url.__globals__
+    assert g["_MAX_STREAM_SECONDS"] >= 600
+    assert (g["_MAX_RESUMES"] + 1) * 60 >= g["_MAX_STREAM_SECONDS"]

@@ -126,3 +126,29 @@ def test_queued_refresh_ui_assets_present():
     assert ".mini-btn.queued" in css
     assert "refreshQueue" in js
     assert "Queued" in js
+
+
+def _changed_at(db, name="zombie_feed"):
+    return {s.feed_name: s for s in db.get_feed_stats()}[name].last_content_change_at
+
+
+@pytest.mark.parametrize("answer", ["304", "same list"])
+def test_a_list_with_no_recorded_change_is_dated_from_its_newest_entry(db, answer):
+    """bbcan177: unchanged since 2021, but it only ever answered 304 after the
+    column was added, so it had no date and could never be flagged."""
+    feed = FeedSource(name="zombie_feed", url="https://example.org/z.txt", feed_type=FeedType.THREAT_INTEL)
+    db.add_feed(feed)
+    ing = FeedIngestor(db, {})
+    entries = [{"ip": "8.8.4.10"}, {"ip": "8.8.4.11"}]
+    ing.fetch_feed = MagicMock(return_value=entries)
+    ing.ingest_feed(feed)
+    newest = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    with db._cursor() as cur:
+        cur.execute("UPDATE indicator_sources SET reported_at = ?", (newest,))
+        cur.execute("UPDATE feed_stats SET content_hash = NULL, last_content_change_at = NULL")
+    ing.fetch_feed = MagicMock(return_value=NOT_MODIFIED if answer == "304" else entries)
+    ing.ingest_feed(feed)
+    assert _changed_at(db) == newest
+    ing.fetch_feed = MagicMock(return_value=NOT_MODIFIED)
+    ing.ingest_feed(feed)
+    assert _changed_at(db) == newest, "later 304s leave the date alone"

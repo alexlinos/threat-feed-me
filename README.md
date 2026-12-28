@@ -121,7 +121,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0).
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems).
   - *No longer updated:* the Cisco Talos sample list from Snort.org, unchanged
     since May 2026. An old list still counts as a vote, so leave it off unless
     Cisco starts updating it again.
@@ -269,7 +269,9 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   and a curated core of OS-update/CDN/mail infrastructure (plus your own
   `safety.known_good_domains`) can never be blocked, subdomains included.
 - **Runtime feed management**: Add, remove, enable/disable, and mix-and-match
-  feeds from the dashboard, including your own custom URL or local-file feeds
+  feeds from the dashboard, including your own custom URL or local-file feeds.
+  Switching a feed off takes the entries only it listed off
+  every list at once.
 - **Force refresh, scheduling & retention**: Refresh all feeds (or one) on
   demand, set the default refresh interval for feeds that don't set their own (60 minutes out of the box), and set how long
   an IP is kept after it drops out of every feed (default 14 days; `0` = keep
@@ -310,7 +312,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 - **UniFi push**: UDM gateways can't poll a URL, so the lists are pushed into
   UniFi network lists after every refresh
 - **Multi-format export**: text, CSV and JSON; `?limit=N` returns only the N
-  strongest entries, for firewalls that limit list size; `?hosts=1` and
+  strongest entries (High first, then Medium, then the rest), for firewalls
+  that limit list size; `?hosts=1` and
   `?family=4|6` shape a list for one firewall; ETags so unchanged lists cost
   a 304. The dashboard's URL builder composes these for your firewall.
 - **Application allow-lists**: vendor ranges and domains (Microsoft 365,
@@ -1147,6 +1150,17 @@ of the list itself or of a compilation derived from it.
   licensed under **CC BY 4.0**; polled at runtime from
   `https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt`
   (no copy bundled).
+- **[ThreatCluster](https://threatcluster.io/iocs)** (opt-in, one feed for domains and one for IPs):
+  free under [its own terms](https://threatcluster.io/terms) in your own
+  environment, with attribution. Redistributing it in a commercial product or
+  service needs a license. Polled at runtime from
+  `https://threatcluster.io/api/iocs/public/feed.txt` (no copy bundled).
+- **[Vetter](https://vetter.sh/)** (opt-in): free under
+  [its own terms](https://vetter.sh/terms.html) for systems you or your
+  organization run. Republishing the list, or using it on systems you manage
+  for clients, needs Vetter's permission or a paid plan, so don't share your
+  block lists outside your organization with this feed on. Polled at runtime
+  from `https://vetter.sh/lists/vetter-all-7d.v4.txt` (no copy bundled).
 - **[TweetFeed](https://tweetfeed.live/malicious-ips/)** (default): released
   under **CC0 1.0** public domain; polled at runtime from
   `https://api.tweetfeed.live/v1/blocklist/ips.txt`.
