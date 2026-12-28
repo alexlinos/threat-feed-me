@@ -776,7 +776,8 @@ rule, alert suggestions and troubleshooting. In short:
    - Multi value JSONPath: `$`
    - With the dashboard sign-in on, add an HTTP header `Authorization` with the
      value `Basic <base64 of user:password>`, and use HTTPS.
-3. Create a cache with *Expire after write* set to about 15 minutes, then a lookup
+3. Create a cache with *Expire after write* set to about 15 minutes (and, on a busy
+   firewall, *Maximum entries* to about 50,000), then a lookup
    table named `threatfeedme` using both. The cache matters: without it, every
    message makes a request.
 4. Add a pipeline rule. Change `dstip` to your own field:
@@ -785,6 +786,7 @@ rule, alert suggestions and troubleshooting. In short:
 rule "threat-feed-me: destination"
 when
   has_field("dstip") AND
+  NOT in_private_net(to_string($message.dstip)) AND
   to_string(lookup_value("threatfeedme", to_string($message.dstip))) == "true"
 then
   set_fields(fields: lookup("threatfeedme", to_string($message.dstip)), prefix: "tfm_");
