@@ -383,6 +383,28 @@ feeds:
     update_interval: 3600
     enabled: false
 
+  # --- ThreatCluster (opt-in) ---------------------------------------------
+  # High-confidence domains and IPs from the last 30 days, many of the domains
+  # fake download sites for developer tools. One file mixes both and a feed
+  # has one kind, so it is two feeds on the same URL. Free in your own
+  # environment with attribution; no commercial redistribution
+  # (https://threatcluster.io/terms).
+  # Checked 2026-12-28: 586 of 653 domains and 79 of 112 IPs were on no feed
+  # that ships enabled. The 11 domains that are also on a top-million list
+  # were each blocked by a security DNS service or listed by another feed.
+  - name: threatcluster_domains
+    url: https://threatcluster.io/api/iocs/public/feed.txt
+    feed_type: "threat_intel"
+    indicator_kind: "domain"
+    update_interval: 3600
+    enabled: false
+
+  - name: threatcluster_ips
+    url: https://threatcluster.io/api/iocs/public/feed.txt
+    feed_type: "threat_intel"
+    update_interval: 3600
+    enabled: false
+
   # --- Vetter (opt-in, vendor's own request, issue #59) --------------------
   # First-party list of attacking IPs, last 7 days, rebuilt hourly. The free
   # list holds the strongest 10,000. Terms (https://vetter.sh/terms.html):
@@ -390,8 +412,8 @@ feeds:
   # manage for clients, needs their permission or a paid plan. Open-source
   # projects may list the URL as long as each install downloads it itself.
   # Vetted 2026-12-28: 9,717 IPs, none malformed or private, none inside the
-  # CDN, crawler, Microsoft 365, GitHub or DNS ranges checked; 63% on
-  # another enabled feed of one live install.
+  # CDN, crawler, Microsoft 365, GitHub or DNS ranges checked; 63% also
+  # on a feed that ships enabled.
   - name: vetter
     url: https://vetter.sh/lists/vetter-all-7d.v4.txt
     feed_type: "threat_intel"

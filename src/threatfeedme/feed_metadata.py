@@ -317,6 +317,25 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
         "First-party AI-infra, SSH/Redis/Docker, and canary-credential honeypot IPs (90-day window).",
         attribution="Trapline IOC feed (https://github.com/Zikmadol/trapline-ioc), CC BY 4.0",
     ),
+    "threatcluster_domains": _entry(
+        "ThreatCluster",
+        "https://threatcluster.io/iocs",
+        "curated_intel",
+        "Free / Terms",
+        "terms",
+        "High-confidence malicious domains from the last 30 days, many of them fake "
+        "download sites for developer tools.",
+        attribution="ThreatCluster (https://threatcluster.io/), used under https://threatcluster.io/terms",
+    ),
+    "threatcluster_ips": _entry(
+        "ThreatCluster",
+        "https://threatcluster.io/iocs",
+        "curated_intel",
+        "Free / Terms",
+        "terms",
+        "High-confidence malicious IPs from the last 30 days, a short list of about 100.",
+        attribution="ThreatCluster (https://threatcluster.io/), used under https://threatcluster.io/terms",
+    ),
     "vetter": _entry(
         "Vetter (StackLinux)",
         "https://vetter.sh/",
@@ -423,6 +442,7 @@ SOURCE_TYPE_LABELS: Dict[str, str] = {
     "community_aggregator": "Community aggregator",
     "community_sensor": "Community sensor",
     "crowdsec_integration": "CrowdSec integration",
+    "curated_intel": "Curated intel",
     "curated_netblocks": "Curated netblocks",
     "custom": "Custom",
     "first_party_honeypot": "First-party honeypot",
@@ -444,7 +464,11 @@ def format_source_type(source_type: str) -> str:
 # Shown in the feed's row: what an operator should know before turning it on.
 FEED_CHOICES: Dict[str, str] = {
     "bbcan177": "Retired: its author has not updated this list since December 2021. An old list "
-                "still counts as a vote, so switch it off.",
+                "still counts as a vote, so keep it off.",
+    "threatcluster_domains": "Free for your own systems, with credit to ThreatCluster. "
+                             "Reselling its data needs a license.",
+    "threatcluster_ips": "Free for your own systems, with credit to ThreatCluster. "
+                         "Reselling its data needs a license.",
     "vetter": "Free for your own systems. Sharing these addresses with others, or using them on "
               "systems you manage for clients, needs Vetter's permission or a paid plan.",
     "talos_snort": "Off by default: Cisco has not updated this list since May 2026. Its "

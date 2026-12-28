@@ -121,7 +121,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems).
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems).
   - *No longer updated:* the Cisco Talos sample list from Snort.org, unchanged
     since May 2026. An old list still counts as a vote, so leave it off unless
     Cisco starts updating it again.
@@ -1147,6 +1147,11 @@ of the list itself or of a compilation derived from it.
   licensed under **CC BY 4.0**; polled at runtime from
   `https://raw.githubusercontent.com/Zikmadol/trapline-ioc/main/active.txt`
   (no copy bundled).
+- **[ThreatCluster](https://threatcluster.io/iocs)** (opt-in, one feed for domains and one for IPs):
+  free under [its own terms](https://threatcluster.io/terms) in your own
+  environment, with attribution. Redistributing it in a commercial product or
+  service needs a license. Polled at runtime from
+  `https://threatcluster.io/api/iocs/public/feed.txt` (no copy bundled).
 - **[Vetter](https://vetter.sh/)** (opt-in): free under
   [its own terms](https://vetter.sh/terms.html) for systems you or your
   organization run. Republishing the list, or using it on systems you manage

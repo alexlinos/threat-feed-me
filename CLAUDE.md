@@ -1430,7 +1430,7 @@ read-through changed. What to keep in mind:
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
 
-## 2.8.8 (unreleased): dead lists, old installs, Vetter
+## 2.8.8 (unreleased): dead lists, old installs, new opt-in feeds
 
 - **Dead lists that only answer 304** had no `last_content_change_at`, so the
   frozen-list check could never flag them (`bbcan177`, unchanged since 2021,
@@ -1444,6 +1444,11 @@ read-through changed. What to keep in mind:
 - **Vetter** (issue #59) is opt-in. Its terms forbid republishing: don't turn
   it on by default without re-reading them. Its free list is cut at 10,000,
   hence `churn_log_exclude`.
+- **`threatcluster_domains` / `threatcluster_ips`** are opt-in and read the
+  same mixed file (the server ignores a `type` parameter). Not authoritative.
+- **Judge a candidate feed against the feeds that ship enabled** (maintainer,
+  2026-12-28), not against one live install: the IP half was nearly left out
+  because OTX covered it there, and OTX ships off.
 - **Accepting a vendor alert** (Azure and GitHub, 2026-12-28): run
   infra_watch + build_catalog on a copy of `infra-snapshots` first and
   compare the built lists by name and by address space. A 12-21% change in
