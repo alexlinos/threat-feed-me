@@ -209,6 +209,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 {% else %}<span class="count-full">{{ '{:,}'.format(cell.count) }}</span><span class="count-compact">{{ cell.compact }}</span>{% endif %}
             </div>
             <p class="lc-blurb">{{ row.blurb }}</p>
+            {% if cell.rule %}<p class="lc-rule"{% if cell.rule.detail %} title="{{ cell.rule.detail }}"{% endif %}>{{ cell.rule.rule }}</p>{% endif %}
             <div class="url-row">
                 <input class="url-box" type="text" readonly value="{{ feed_base }}{{ cell.path }}.txt"
                        onclick="this.select()" aria-label="{{ row.label }} {{ kind }} feed URL">

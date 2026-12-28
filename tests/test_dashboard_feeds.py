@@ -82,6 +82,20 @@ def test_cidr_overlap_promotes_to_medium(client):
     assert "45.66.230.99" in client.get("/feeds/medium.txt").text
 
 
+def test_vote_breakdown_endpoint_matches_the_stored_tier(client):
+    j = client.get("/api/indicators/45.66.230.99/votes").json()
+    assert j["available"] and not j["stale"]
+    assert j["tier"] == j["stored_tier"] == "medium"
+    rows = {r["source"]: r for r in j["sources"]}
+    assert rows["spamhaus_drop"]["network"] == "45.66.230.0/24"
+    assert client.get("/api/indicators/192.0.2.77/votes").status_code == 404
+
+
+def test_list_cards_state_their_votes(client):
+    html = client.get("/").text
+    assert "More than 2.1 votes" in html and "More than 1.33 votes" in html
+
+
 def test_unknown_feed_returns_404(client):
     assert client.get("/feeds/bogus.txt").status_code == 404
 

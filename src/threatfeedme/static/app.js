@@ -829,6 +829,10 @@ function openFeedInfo(name) {
         ['Commercial use', comm, ''],
     ];
     if (m.attribution) rows.push(['Attribution', m.attribution, '']);
+    // Declared lineage: why two of these on one entry count as one vote.
+    const one = ' (each pair counts as one vote)';
+    if ((m.republishes || []).length) rows.push(['Republishes', m.republishes.join(', ') + one, '']);
+    if ((m.republished_by || []).length) rows.push(['Republished by', m.republished_by.join(', ') + one, '']);
     rows.forEach(([label, val, href]) => {
         const dt = document.createElement('dt');
         dt.textContent = label;
@@ -922,6 +926,32 @@ async function clearAllFp() {
 
 // ---- Whitelist modal (shows which feed reported the IP) ----
 let wlModalIp = null;
+// Fills in after the dialog opens: the first one after a rescore reads every
+// listing, later ones answer at once.
+async function loadVotes(ip) {
+    const box = document.getElementById('wl-modal-votes');
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = 'Adding up the votes…';
+    let j = null;
+    try {
+        const r = await fetch('/api/indicators/' + encodeURIComponent(ip) + '/votes');
+        if (r.ok) j = await r.json();
+    } catch (e) { /* shown below */ }
+    if (wlModalIp !== ip) return;      // another entry was opened meanwhile
+    if (!j) { box.textContent = 'Could not load the vote breakdown'; return; }
+    if (!j.available) { box.hidden = true; return; }
+    document.getElementById('wl-modal-sources').hidden = true;   // the table names them all
+    const tier = t => t.charAt(0).toUpperCase() + t.slice(1);
+    box.innerHTML = '<table>' + j.sources.map(s =>
+        '<tr' + (s.votes ? '' : ' class="zero"') + '><td><code>' + esc(s.source) + '</code>' +
+        '<div class="muted">' + (s.network ? 'lists ' + esc(s.network) + ', ' : '') + esc(s.why) + '</div></td>' +
+        '<td>' + esc(s.votes.toFixed(2)) + '</td></tr>').join('') +
+        '<tr class="total"><td>' + esc(tier(j.tier)) + ': ' + esc(j.reason) + '</td><td>' +
+        esc(j.votes.toFixed(2)) + '</td></tr></table>' +
+        (j.stale ? '<div class="muted">Listings changed since the last scoring. It is on ' +
+            esc(tier(j.stored_tier)) + ' until the next refresh.</div>' : '');
+}
 async function openWhitelistModal(ip) {
     wlModalIp = ip;
     document.getElementById('wl-modal-ip').textContent = ip;
@@ -934,6 +964,9 @@ async function openWhitelistModal(ip) {
         '<option value="tier:medium">Medium only</option>' +
         '<option value="tier:low">Low only</option>';
     srcBox.textContent = 'Loading…';
+    srcBox.hidden = false;
+    const votesBox = document.getElementById('wl-modal-votes');
+    if (votesBox) { votesBox.textContent = ''; votesBox.hidden = true; }
     const urlField = document.getElementById('wl-modal-url-field');
     const urlCode = document.getElementById('wl-modal-url');
     if (urlCode) { urlCode.textContent = ''; urlCode.title = ''; }   // never carry over
@@ -946,11 +979,7 @@ async function openWhitelistModal(ip) {
         srcBox.innerHTML = sources.length
             ? sources.map(s => '<code>' + esc(s) + '</code>').join(' ')
             : '<span class="muted">no feed sources on record</span>';
-        if (j.effective_votes != null) {
-            srcBox.innerHTML += '<div class="muted" style="margin-top:6px" ' +
-                'title="Independent witnesses after overlap discounting; netblock votes are counted but not listed above.">' +
-                '≈ ' + esc(j.effective_votes.toFixed(1)) + ' independent votes</div>';
-        }
+        loadVotes(ip);
         // The submitted URL of a URL-shaped feed line (issue #17), in the
         // dialog where the block/allow call is actually made. textContent, not
         // innerHTML: this string came from a feed.

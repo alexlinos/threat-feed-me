@@ -24,7 +24,8 @@ from threatfeedme.scheduler import (REFRESH_INTERVAL_KEY, _refresh_interval_minu
                                     _refresh_state, _run_backup)
 from threatfeedme.pipeline import RETENTION_MAX_AGE_KEY, retention_max_age_days
 from threatfeedme.schemas import SettingsRequest
-from threatfeedme.scorer import fp_penalty_factor, FP_DEGRADED_FACTOR
+from threatfeedme.scorer import (FP_DEGRADED_FACTOR, fp_penalty_factor,
+                                 republish_map, tier_rules)
 from threatfeedme.telemetry import feed_telemetry
 
 router = APIRouter()
@@ -159,6 +160,15 @@ def _system_info(request: Request, poll_log: dict) -> dict:
         "taxii_url": f"{_feed_base(request)}/taxii2/",
         "taxii_polls": [{"collection": c, "age": _age_text(v.get("at")),
                          "by": polls.agent_label(v.get("agent", ""))} for c, v in taxii_polls[:6]],
+    }
+
+
+def _lineage_of(name: str, republishes: dict, installed: set) -> dict:
+    """Declared republishing around one feed, among the feeds installed here."""
+    return {
+        "republishes": [u for u in republishes.get(name, ()) if u in installed],
+        "republished_by": sorted(f for f, ups in republishes.items()
+                                 if name in ups and f in installed),
     }
 
 
@@ -405,6 +415,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
                 "agent": last.get("agent", "")}
 
     matrix_rows = []
+    rules = tier_rules(core.config, core.db.get_feed_sources())
     for f in TIER_FEEDS:
         if f.get("hidden"):
             continue
@@ -419,6 +430,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
                 "processing": (key != "all" and n == 0 and total_inds[kind] > 0
                                and not kind_scored[kind]),
                 "polled": _last_poll(kind, key),
+                "rule": rules.get(key, {}).get(kind),
             }
         matrix_rows.append({
             "name": key,
@@ -653,7 +665,10 @@ def dashboard(request: Request, _=Depends(require_auth)):
         "catalog_auto_add": catalog_sync.resolve_auto_add(core.db, core.config),
         "catalog": _catalog_status_payload(),
         "feed_names": [fsrc.name for fsrc in feed_sources],
-        "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"]} for r in feed_rows},
+        "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"],
+                                      **_lineage_of(r["name"], republish_map(core.config),
+                                                    {f.name for f in feed_sources})}
+                          for r in feed_rows},
         "all_feeds": ALL_FEEDS,
         "generated_at": datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
     }, headers=_HTML_SECURITY_HEADERS)

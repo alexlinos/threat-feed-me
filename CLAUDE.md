@@ -1459,6 +1459,14 @@ listing can never lower. Measured on a default roster (2026-12-28):
   28,037 entries (735 up a tier). Largest feed first, always.
 - The blast radius preview now matches a real switch-on exactly for High and
   Medium (Vetter +1,111/+2,108, Trapline +927/+1,218).
+- **Shown on the dashboard** (`tier_rules`, `explain_votes`): the rule on each
+  list card, and a per-entry vote breakdown in the whitelist dialog. Both read
+  the scorer itself: `_count` and `_tier_and_reason` are the only copies of
+  the count and the tier rule, and a test compares the breakdown with a real
+  rescore. Change the rule there and the words change with it. Votes are not
+  the only way into a tier (trusted curators, `authoritative_ip_feeds`), so
+  never show a bare threshold. On 629k entries the first breakdown after a
+  rescore took 3 s (overlap plus netblocks, then cached), the next 30 ms.
 - Open: release notes for the tier changes above, then merge for 2.9.
 
 ## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds

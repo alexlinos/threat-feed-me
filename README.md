@@ -447,9 +447,14 @@ active witnesses it has). That total is compared against fixed thresholds
   domains, plus at least one curated threat-intel feed
   (`require_threat_intel`). The cleanest list. For **domains**, where
   blocklists aggregate each other so heavily that corroboration collapses
-  toward one witness, a primary curator (`authoritative_domain_feeds`:
-  URLhaus (both keyed feeds, opt-in), CERT.PL) also puts a domain in High on
-  its own word, and loses that privilege if its false-positive rate degrades.
+  toward one witness, a trusted curator (`authoritative_domain_feeds`:
+  OpenPhish, Phishunt, C2IntelFeeds, and the opt-in URLhaus and CERT.PL feeds)
+  also puts a domain in High on its own word, and loses that privilege if its
+  false-positive rate degrades.
+
+The dashboard shows this for your install: each list card states what an entry
+needs, and **Whitelist…** next to any entry on the Indicators page adds up its
+votes feed by feed.
 
 The older `medium_floor` and `high_floor` keys still act as minimums if a
 mounted config raises them.
