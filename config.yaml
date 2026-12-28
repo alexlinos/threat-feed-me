@@ -631,13 +631,15 @@ scoring:
     # Feeds that republish other feeds' entries. Such a pair counts as one
     # witness, whatever their measured overlap is that day. Listed per
     # republisher: Spamhaus and DShield are both inside Emerging Threats'
-    # list but are independent of each other.
+    # list but are independent of each other. Leaving this key out keeps the
+    # shipped list; `republishes: {}` turns it off.
     republishes:
       emerging_threats_block: [spamhaus_drop, dshield_block]
       emerging_threats_compromised: [bruteforceblocker]
       phishing_army: [openphish_community, phishunt, phishtank_online_valid, cert_pl]
       hagezi_threat_intel: [hagezi_fake]
       urlhaus_keyed: [urlhaus_keyed_small, urlhaus_hostfile]
+      honeydb_bad_hosts: [honeydb_mydata]
 
   # A feed votes for an indicator while it lists it, and for vote_grace_days
   # after it drops it. Before v2.5.0 a vote lasted until retention aged the

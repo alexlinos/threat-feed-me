@@ -159,3 +159,73 @@ def test_shipped_republishers_name_real_feeds():
     names = {f["name"] for f in cfg["feeds"]}
     for feed, ups in cfg["scoring"]["tiering"]["republishes"].items():
         assert {feed, *ups} <= names
+
+
+def test_lowering_a_feeds_weight_never_raises_votes(db):
+    # The large feed overlaps both small ones, which are independent of each
+    # other. Counted first it discounts them; a penalty must not take it out
+    # of that place, or flagging a false positive would strengthen its IPs.
+    _feed(db, "big", _ips(1, 1, 200))
+    _feed(db, "x", _ips(1, 1, 21) + _ips(2, 1, 21))
+    _feed(db, "y", _ips(1, 100, 121) + _ips(3, 1, 21))
+    votes = []
+    for w in (1.0, 0.95, 0.5, 0.2, 0.0):
+        s = ConfidenceScorer(db, CFG)
+        s.source_weights = {"big": w}
+        votes.append(s._effective_votes(["big", "x", "y"]))
+    assert votes == sorted(votes, reverse=True)
+
+
+def test_one_more_feed_never_lowers_votes_on_heavily_listed_ips(db):
+    names = [f"f{i:02d}" for i in range(12)]
+    s = ConfidenceScorer(db, CFG)
+    s._overlap = {(a, b): ((i * 7 + j * 7) % 10) / 10
+                  for i, a in enumerate(names) for j, b in enumerate(names) if a != b}
+    s._source_sizes = {n: (i * 5) % 12 for i, n in enumerate(names)}
+    full = s._effective_votes(names)
+    for n in names:
+        assert full >= s._effective_votes([x for x in names if x != n]) - 1e-9
+
+
+def test_an_older_config_still_gets_the_shipped_republishers(db):
+    from threatfeedme.scorer import DEFAULT_REPUBLISHES
+    cfg = yaml.safe_load((_ROOT / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["scoring"]["tiering"]["republishes"] == DEFAULT_REPUBLISHES
+    pair = frozenset(("emerging_threats_block", "spamhaus_drop"))
+    assert pair in ConfidenceScorer(db, CFG).lineage
+    off = {"scoring": {"tiering": {"republishes": {}}}}
+    assert ConfidenceScorer(db, off).lineage == set()
+
+
+def test_preview_includes_netblock_corroboration(db):
+    from threatfeedme.feed_preview import preview_feed_impact
+    target = "45.13.9.42"
+    _feed(db, "ranges")
+    db.add_indicators_bulk([("45.13.9.0", {"cidr": "45.13.9.0/24"})], source="ranges")
+    _feed(db, "host_a", [target] + _ips(4, 1, 20))
+    _feed(db, "candidate", [], enabled=False)
+    _rescore(db)
+    cand = next(f for f in db.get_feed_sources() if f.name == "candidate")
+    res = preview_feed_impact(
+        db,
+        CFG,
+        cand,
+        fetch_fn=lambda _f: [{"ip": ip} for ip in [target] + _ips(5, 1, 20)],
+    )
+    # target already has host_a + ranges (~2.0 votes, Medium); adding disjoint
+    # candidate brings it to ~3.0 votes (High) when netblocks are included.
+    assert res["tiers"]["delta"]["high"] == 1
+    assert res["tiers"]["projected"]["high"] == 1
+
+
+def test_invalid_thresholds_fall_back_to_defaults(db):
+    from threatfeedme.scorer import DEFAULT_HIGH_THRESHOLD, DEFAULT_MEDIUM_THRESHOLD
+    s = ConfidenceScorer(db, {"scoring": {"tiering": {
+        "medium_threshold": None,
+        "high_threshold": None,
+        "medium_floor": float("nan"),
+        "high_floor": "bad",
+        "domain_high_threshold": float("nan"),
+    }}})
+    assert s.thresholds_for("ip") == (DEFAULT_MEDIUM_THRESHOLD, DEFAULT_HIGH_THRESHOLD)
+    assert s.thresholds_for("domain") == (DEFAULT_MEDIUM_THRESHOLD, DEFAULT_HIGH_THRESHOLD)

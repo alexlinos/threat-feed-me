@@ -278,11 +278,11 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   forever), all from the dashboard's System view, no restart needed
 - **Deduplication**: Merge duplicate IPs across feeds with source tracking
 - **Confidence Scoring**: High/Medium/Low tiers based on:
-  - **Effective independent votes**: sources are discounted by their
-    measured overlap so echoing feeds count as one witness, and tier
-    boundaries are found from the live vote distribution rather than fixed
-    thresholds. Full algorithm:
-    [How confidence tiering works](#how-confidence-tiering-works).
+  - **Effective independent votes**: sources are discounted by declared
+    republishers and current-listing overlap over enabled feeds so echoing
+    feeds count as one witness, and compared against fixed thresholds per kind
+    so adding or removing a feed never shifts unrelated entries. Full
+    algorithm: [How confidence tiering works](#how-confidence-tiering-works).
   - Feed reputation, equal for every feed by default and *earned* from there:
     flagging false positives automatically lowers the offending feed's weight
   - Age decay
@@ -380,8 +380,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 
 **The one-sentence version.** An IP is dangerous only if *independent*
 sources agree on it, so we count **effective votes**, not raw sources, and
-draw the High/Medium/Low lines from the shape of the vote distribution so the
-tiers stay meaningful as the feed roster changes.
+compare the total against fixed High/Medium thresholds so adding or removing a
+feed never moves unrelated indicators.
 
 **The problem, in plain terms.** Treat every feed as an independent witness
 and you get fooled. Public feeds aren't independent: Emerging Threats bundles
@@ -394,17 +394,24 @@ That's a lie in your blocklist.
 **The fix, as four questions.** Instead of trusting the raw count, each IP
 goes through four checks:
 
-1. **Is this a real agreement?** *(overlap discount)*: We measure how much
-   each pair of feeds overlaps. Two feeds that are 90% the same list are one
-   witness, not two. Their votes get heavily discounted; near-disjoint feeds
-   keep full weight. So `spamhaus_drop + et_block + bbcan177` agreeing on a
-   DROP range is worth ~1.1 votes, not 3.
+1. **Is this a real agreement?** *(lineage and overlap discount)*: Two feeds
+   count as one witness when one is declared to republish the other
+   (`scoring.tiering.republishes`), regardless of that day's overlap.
+   Otherwise, we measure overlap over current active listings of enabled
+   feeds (switched-off feeds are excluded). Two feeds that are 90% the same
+   list are one witness, not two; near-disjoint feeds keep full weight. So
+   `spamhaus_drop + et_block` agreeing on a DROP range is worth ~1.0 vote, not
+   2, while `spamhaus_drop` and `dshield_block` stay independent of each other.
+   The vote total is taken as the best any subset of reporting sources
+   supports, so one more listing can never lower an indicator's vote count.
 2. **Is the witness reliable?** *(reputation weight)*: Every feed starts at
    full weight (1.0). Flag a false positive from the dashboard and that feed's
-   weight drops automatically, so its IPs score lower. The penalty lasts as
-   long as your whitelist entry does: remove the entry, or clear the flag in
-   the feed's ⚠ FP dialog, and the weight comes back. It doesn't fade on a
-   timer.
+   weight drops automatically, scaling both its effective vote and its score
+   contribution. The penalty lasts as long as your whitelist entry does: remove
+   the entry, or clear the flag in the feed's ⚠ FP dialog, and the weight comes
+   back. It doesn't fade on a timer. The reputation part of the score takes the
+   strongest reporting source (`max`), so adding a noisy witness can never
+   lower an indicator's score.
 3. **Is the sighting fresh?** *(recency weight)*: A scan from three days ago
    matters less than one from an hour ago. The recency part of the score
    halves every 72 hours (`scoring.decay_half_life_hours`).
@@ -431,28 +438,29 @@ one is discarded and the current model stays.
 
 **Where the tier lines come from.** After those weights, every IP has one
 number: its *effective votes* (how many genuinely independent, reputable,
-fresh witnesses it has). We then look at the shape of all those numbers,
-find the natural gaps in the crowd, and draw the cut lines there:
+active witnesses it has). That total is compared against fixed thresholds
+(strictly greater than):
 
-- **Medium**: more than one real, independent vote (corroborated by
-  something non-redundant).
-- **High**: more than two independent votes, plus at least one curated
-  threat-intel feed (`require_threat_intel`). The cleanest list. For
-  **domains**, where blocklists aggregate each other so heavily that
-  corroboration collapses toward one witness, a primary curator
-  (`authoritative_domain_feeds`: URLhaus (both keyed feeds, opt-in), CERT.PL) also puts a domain in
-  High on its own word, and loses that privilege if its false-positive rate
-  degrades.
+- **Medium**: more than `1.33` effective votes (`scoring.tiering.medium_threshold`).
+- **High**: more than `2.1` effective votes (`scoring.tiering.high_threshold`)
+  for IPs, or more than `1.85` (`scoring.tiering.domain_high_threshold`) for
+  domains, plus at least one curated threat-intel feed
+  (`require_threat_intel`). The cleanest list. For **domains**, where
+  blocklists aggregate each other so heavily that corroboration collapses
+  toward one witness, a primary curator (`authoritative_domain_feeds`:
+  URLhaus (both keyed feeds, opt-in), CERT.PL) also puts a domain in High on
+  its own word, and loses that privilege if its false-positive rate degrades.
 
-A fresh or tiny database falls back to exactly these floors.
+The older `medium_floor` and `high_floor` keys still act as minimums if a
+mounted config raises them.
 
-**Why the lines stay put.** Recomputing tier boundaries every hour would
-silently re-bucket live firewall IPs as feeds age in and out (e.g. AbuseIPDB's
-3-day list cycling), churn you'd see as noise in your blocklist. So the
-boundaries are held stable and only redrawn when the vote distribution
-*actually* moves: any decile drifts past a threshold, or a feed is added,
-removed, or resized. Stable week-to-week, responsive when the threat
-landscape genuinely changes.
+**Why the lines stay fixed.** Moving the tier boundaries with the vote
+distribution meant adding a feed could demote unrelated entries, removing one
+could promote them, and the order feeds were switched on changed the result.
+Fixed thresholds sit in sparse gaps between common feed-combination clusters
+so small shifts in overlap do not flip thousands of entries at once. Adding a
+feed can only raise votes for the entries it lists; disabling a feed removes
+its vote and drops entries that only that feed ever listed.
 
 **What you'll observe.** Twin feeds stop double-counting; adding a redundant
 feed changes almost nothing; adding a genuinely novel source moves tiers.

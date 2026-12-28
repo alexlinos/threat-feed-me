@@ -39,13 +39,21 @@ def test_overlap_ignores_switched_off_feeds_and_past_listings(db):
     assert pairs == {("a", "b"): 2}
 
 
-def test_switching_a_feed_is_a_roster_change(db):
+def test_switching_a_feed_off_drops_it_from_overlap_and_votes(db):
     _feed(db, "a", _ips(1, 1, 11))
-    _feed(db, "b", _ips(2, 1, 11))
-    before = ConfidenceScorer(db, CFG)._source_fingerprint()
+    _feed(db, "b", _ips(1, 1, 11))
+    s_on = ConfidenceScorer(db, CFG)
+    s_on._load_overlap()
+    assert set(s_on._source_sizes) == {"a", "b"}
+    assert s_on._effective_votes(["a", "b"]) == pytest.approx(1.0)
     db.set_feed_enabled("b", False)
-    assert before == {"a": 10, "b": 10}
-    assert ConfidenceScorer(db, CFG)._source_fingerprint() == {"a": 10}
+    s_off = ConfidenceScorer(db, CFG)
+    s_off._load_overlap()
+    assert set(s_off._source_sizes) == {"a"}
+    s_off.recalculate_all_scores()
+    with db._cursor() as cur:
+        votes = {r["ip"]: r["effective_votes"] for r in cur.execute("SELECT ip, effective_votes FROM indicators")}
+    assert votes["45.13.1.1"] == pytest.approx(1.0)
 
 
 def test_a_switched_off_feeds_own_entries_leave_every_list(db):

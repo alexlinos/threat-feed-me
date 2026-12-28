@@ -1442,7 +1442,7 @@ listing can never lower. Measured on a default roster (2026-12-28):
 - Vote totals come in clusters of up to ~10,000 IPs (everything listed by the
   same feeds has the same total). A line next to a cluster flips all of it on
   a few points of overlap drift: 2.0 sits on one. 1.33 and 2.1 sit in gaps
-  seen in two datasets; recheck them before moving a line.
+  seen on three installs; recheck them before moving a line.
 - Tried and rejected: Jaccard overlap (High 15,000 to 19,000 and weaker
   evidence, since a small feed inside a huge one is hardly discounted), and
   flat lineage groups (Spamhaus and DShield are independent although Emerging
@@ -1451,10 +1451,15 @@ listing can never lower. Measured on a default roster (2026-12-28):
   Everything until retention: dropping every zero-vote row would have removed
   49,472 IPs from one install's Everything list. Only entries whose sole
   source is switched off are dropped.
-- Open: README "How confidence tiering works" still describes the moving
-  lines; the blast radius preview under-predicts High (854 against 1,112 for
-  Vetter) and counts switched-off feeds' entries in "everything"; check the
-  lines against a third install.
+- Third install (28 feeds, 2026-12-28): a 3-point overlap drift flips 25 IPs
+  at 1.33 and 833 at 2.1. High 17,421 to about 19,240 and Medium 64,520 to
+  about 52,607, before range matches: the release notes must say so.
+- **Never order the vote count by weight.** Tried and reverted: a 5% penalty on
+  AbuseIPDB put it last, it stopped discounting the others, and votes rose on
+  28,037 entries (735 up a tier). Largest feed first, always.
+- The blast radius preview now matches a real switch-on exactly for High and
+  Medium (Vetter +1,111/+2,108, Trapline +927/+1,218).
+- Open: release notes for the tier changes above, then merge for 2.9.
 
 ## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
 

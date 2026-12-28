@@ -14,7 +14,7 @@ from threatfeedme.database import CURRENT_ATTRIBUTION_SQL
 from threatfeedme.feed_ingestor import NOT_MODIFIED
 from threatfeedme.models import ConfidenceTier, FeedSource
 from threatfeedme.ownership_guard import OwnershipGuard
-from threatfeedme.pipeline import build_ingestor
+from threatfeedme.pipeline import build_ingestor, scorer_config
 from threatfeedme.safety import SafetyFilter
 from threatfeedme.scorer import ConfidenceScorer, FP_DEGRADED_FACTOR
 
@@ -132,8 +132,9 @@ def preview_feed_impact(
     net_new = len(eligible) - len(overlap_vals)
     already_present = len(overlap_vals)
 
-    scorer = ConfidenceScorer(db, cfg)
+    scorer = ConfidenceScorer(db, scorer_config(db, cfg))
     med_b, high_b = scorer.thresholds_for(kind)
+    netblocks = scorer._load_netblock_sources() if kind == "ip" else None
 
     # Compute exact overlap and active existing sources per indicator in chunks of 500.
     overlap_counts: Counter[str] = Counter()
@@ -180,6 +181,9 @@ def preview_feed_impact(
     scorer._overlap = overlap_map
     scorer._votes_memo = {}
     scorer.source_types[feed.name] = feed.feed_type.value
+    if feed.name not in scorer.source_weights:
+        penalty = scorer.feed_penalty.get(feed.name, 1.0)
+        scorer.source_weights[feed.name] = float(feed.weight) * penalty
 
     fp_ok = scorer.feed_penalty.get(feed.name, 1.0) >= FP_DEGRADED_FACTOR
     config_urls = cfg.get("config_feed_urls") or {
@@ -212,7 +216,13 @@ def preview_feed_impact(
         cur_tier = existing.get(val, (ConfidenceTier.LOW.value, 0.0))[0]
         if is_authoritative and scorer._is_shared_platform(val):
             shared_platform_guarded += 1
-        new_sources = sorted(existing_sources.get(val, set()) | {feed.name})
+        base_sources = set(existing_sources.get(val, set()))
+        if netblocks is not None:
+            base_sources |= {
+                s for s in scorer._netblock_sources_for(val, netblocks)
+                if s != feed.name and s not in scorer.disabled_sources
+            }
+        new_sources = sorted(base_sources | {feed.name})
         new_votes = scorer._effective_votes(new_sources)
         new_tier = scorer._tier_from_votes(
             new_votes, new_sources, med_b, high_b, kind=kind, value=val

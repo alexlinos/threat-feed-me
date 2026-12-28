@@ -160,11 +160,36 @@ DEFAULT_SOURCE_WEIGHT = 1.0
 # set of feeds has the same vote total, so totals come in clusters of up to
 # ~10,000 IPs and a line next to one flips the whole cluster when an overlap
 # moves a few points. These sit in gaps that were empty or nearly so on a
-# default roster (2026-12-28), on variants of it and on an older install's
-# data (2026-11-16): the clusters nearby are at 1.20-1.27, 1.42-1.56,
+# default roster (2026-12-28), on variants of it and on two older installs
+# (2026-11-16 and 2026-12-28): the clusters nearby are at 1.20-1.27, 1.42-1.56,
 # 2.00-2.01 and 2.21-2.53. Recheck the gaps before moving either line.
 DEFAULT_MEDIUM_THRESHOLD = 1.33
 DEFAULT_HIGH_THRESHOLD = 2.1
+
+
+def _threshold_float(raw, default):
+    """Parse a configured threshold/floor defensively: None, invalid strings,
+    and non-finite values (nan/inf) fall back to `default`."""
+    if raw is None:
+        return default
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return v if math.isfinite(v) else default
+
+
+# Feeds that republish other feeds' entries: each pair is one witness. Kept
+# here as well as in config.yaml so an install with an older mounted config
+# gets it too; `republishes: {}` turns it off. A test keeps the two identical.
+DEFAULT_REPUBLISHES = {
+    'emerging_threats_block': ['spamhaus_drop', 'dshield_block'],
+    'emerging_threats_compromised': ['bruteforceblocker'],
+    'phishing_army': ['openphish_community', 'phishunt', 'phishtank_online_valid', 'cert_pl'],
+    'hagezi_threat_intel': ['hagezi_fake'],
+    'urlhaus_keyed': ['urlhaus_keyed_small', 'urlhaus_hostfile'],
+    'honeydb_bad_hosts': ['honeydb_mydata'],
+}
 
 
 def _lineage_pairs(republishes) -> set:
@@ -172,9 +197,13 @@ def _lineage_pairs(republishes) -> set:
 
     Declared per republisher, not as a flat group: Emerging Threats bundles
     both Spamhaus DROP and DShield, which are independent of each other."""
+    if republishes is None:
+        republishes = DEFAULT_REPUBLISHES
     pairs = set()
     if isinstance(republishes, dict):
         for feed, upstreams in republishes.items():
+            if isinstance(upstreams, str):
+                upstreams = [upstreams]
             for up in upstreams or []:
                 if up != feed:
                     pairs.add(frozenset((feed, up)))
@@ -222,14 +251,14 @@ class ConfidenceScorer:
         # depending on the order the feeds were switched on. The older
         # medium_floor/high_floor keys still act as minimums, for a mounted
         # config that raised them.
-        medium = float(tiering.get('medium_threshold', DEFAULT_MEDIUM_THRESHOLD))
-        high = float(tiering.get('high_threshold', DEFAULT_HIGH_THRESHOLD))
-        medium = max(medium, float(tiering.get('medium_floor') or 0.0))
-        high = max(high, float(tiering.get('high_floor') or 0.0), medium)
-        raw_dht = tiering.get('domain_high_threshold')
+        medium = _threshold_float(tiering.get('medium_threshold'), DEFAULT_MEDIUM_THRESHOLD)
+        high = _threshold_float(tiering.get('high_threshold'), DEFAULT_HIGH_THRESHOLD)
+        medium = max(medium, _threshold_float(tiering.get('medium_floor'), 0.0))
+        high = max(high, _threshold_float(tiering.get('high_floor'), 0.0), medium)
+        dht = _threshold_float(tiering.get('domain_high_threshold'), None)
         self.thresholds = {
             'ip': (medium, high),
-            'domain': (medium, high if raw_dht is None else max(float(raw_dht), medium)),
+            'domain': (medium, high if dht is None else max(dht, medium)),
         }
         self.lineage = _lineage_pairs(tiering.get('republishes'))
         # Overlap ratios and per-source sizes are loaded once per rescore
@@ -568,9 +597,10 @@ class ConfidenceScorer:
         w = self.source_weights.get(source, DEFAULT_SOURCE_WEIGHT)
         return min(max(w, 0.0), 1.0) if math.isfinite(w) else 0.0
 
-    # Subsets double with every source; past this many, votes are far above
-    # every threshold and the plain count is enough.
-    _EXACT_VOTES_MAX = 10
+    # Subsets double with every source, so past this many the search drops one
+    # source at a time (the one whose removal costs least) until the rest can
+    # be searched in full. The most seen on one IP so far is 11.
+    _EXACT_VOTES_MAX = 12
 
     def _effective_votes(self, sources: List[str]) -> float:
         """Weighted, overlap-discounted vote count.
@@ -590,14 +620,19 @@ class ConfidenceScorer:
             if 1 < len(sources) <= self._EXACT_VOTES_MAX:
                 best = max(best, max(self._best_votes(sources - {s}) for s in sources))
             elif len(sources) > self._EXACT_VOTES_MAX:
-                top = sorted(sources, key=lambda s: (-self._weight(s), s))
-                best = max(best, self._best_votes(frozenset(top[:self._EXACT_VOTES_MAX])))
+                rest = max((sources - {s} for s in sorted(sources)), key=self._greedy_votes)
+                best = max(best, self._best_votes(rest))
             memo[sources] = best
         return memo[sources]
 
     def _greedy_votes(self, sources) -> float:
         """Largest source first; each later one is discounted by its highest
-        overlap with anything already counted. Ties broken by name."""
+        overlap with anything already counted. Ties broken by name.
+
+        The order must not depend on weight. With the strongest source first,
+        a 5% false-positive penalty moved AbuseIPDB to the back of the count,
+        where it no longer discounted anyone, and votes went UP on 28,037
+        entries of one install."""
         votes, counted = 0.0, []
         for s in sorted(sources, key=lambda s: (-self._source_sizes.get(s, 0), s)):
             votes += self._weight(s) * (1.0 - max(
