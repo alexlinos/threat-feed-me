@@ -396,7 +396,7 @@ html[data-view="system"] #view-system { display:block; }
 
 /* ---- URLs ---- */
 .url-row { display:flex; gap:8px; min-width:0; }
-.url-box { flex:1; min-width:0; padding:9px 12px; border:1px solid var(--line-2); border-radius:10px; background:#0c1117; color:var(--ink-2); font:12.5px var(--mono); direction:rtl; text-align:left; }
+.url-box { flex:1; min-width:0; padding:9px 12px; border:1px solid var(--line-2); border-radius:10px; background:#0c1117; color:var(--ink-2); font:12.5px var(--mono); direction:rtl; text-align:left; text-overflow:ellipsis; }
 .url-box:focus { outline:none; border-color:var(--accent); color:var(--ink); }
 /* Left-ellipsis so the URL's distinctive tail (/feeds/domains/high.txt) stays
    readable; the scheme+host prefix is the same on every card. RTL only while
@@ -676,7 +676,10 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
 .cat-v:hover { background:var(--raised); color:var(--ink); }
 .cat-v.active { background:var(--accent-deep); border-color:#2b6b52; color:var(--accent-hi); font-weight:650; }
 .cat-count { font:600 11px var(--mono); color:var(--accent-hi); white-space:nowrap; }
-.cat-select { display:none; width:100%; padding:9px 10px; font-size:14px; }
+/* Own arrow: one reviewer's browser wrapped the native one to a second line. */
+.cat-select { display:none; width:100%; padding:9px 34px 9px 10px; font-size:14px; appearance:none;
+              background:linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 17px center / 6px 6px no-repeat,
+                         linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 11px center / 6px 6px no-repeat, #0c1117; }
 .cat-panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; min-width:0; }
 .cat-panel h3 { margin:0 0 6px; font-size:17px; }
 .cat-docs { margin:0 0 12px; font-size:13.5px; }
