@@ -317,6 +317,15 @@ FEED_METADATA: Dict[str, Dict[str, Any]] = {
         "First-party AI-infra, SSH/Redis/Docker, and canary-credential honeypot IPs (90-day window).",
         attribution="Trapline IOC feed (https://github.com/Zikmadol/trapline-ioc), CC BY 4.0",
     ),
+    "vetter": _entry(
+        "Vetter (StackLinux)",
+        "https://vetter.sh/",
+        "first_party_honeypot",
+        "Free / Terms",
+        "terms",
+        "IPs caught attacking the publisher's own servers, sites and decoys in the last 7 days.",
+        attribution="Vetter (https://vetter.sh/), used under https://vetter.sh/terms.html",
+    ),
     "netapi_nightwatch": _entry(
         "NetAPI Nightwatch",
         "https://netapi.com/compromised-ips/",
@@ -434,6 +443,10 @@ def format_source_type(source_type: str) -> str:
 
 # Shown in the feed's row: what an operator should know before turning it on.
 FEED_CHOICES: Dict[str, str] = {
+    "bbcan177": "Retired: its author has not updated this list since December 2021. An old list "
+                "still counts as a vote, so switch it off.",
+    "vetter": "Free for your own systems. Sharing these addresses with others, or using them on "
+              "systems you manage for clients, needs Vetter's permission or a paid plan.",
     "talos_snort": "Off by default: Cisco has not updated this list since May 2026. Its "
                    "addresses may have changed hands, and an old list still counts as a vote. "
                    "Leave it off unless updates resume.",

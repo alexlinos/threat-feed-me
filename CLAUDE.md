@@ -1430,6 +1430,25 @@ read-through changed. What to keep in mind:
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
 
+## 2.8.8 (unreleased): dead lists, old installs, Vetter
+
+- **Dead lists that only answer 304** had no `last_content_change_at`, so the
+  frozen-list check could never flag them (`bbcan177`, unchanged since 2021,
+  showed healthy). The first date is now the newest `reported_at` for the
+  feed, not "now"; a later change of the hash still stamps "now".
+- **Rows seeded before fingerprints** (`added_by='seed'`, NULL fingerprint,
+  shipped plumbing) are adopted at start: the shipped fingerprint is recorded
+  and nothing else moves, so only LATER shipped changes reach them. A row on
+  its own URL is still left alone. `add_feed` now also rewrites `added_by`,
+  so an override can't be mistaken for one of these.
+- **Vetter** (issue #59) is opt-in. Its terms forbid republishing: don't turn
+  it on by default without re-reading them. Its free list is cut at 10,000,
+  hence `churn_log_exclude`.
+- **Accepting a vendor alert** (Azure and GitHub, 2026-12-28): run
+  infra_watch + build_catalog on a copy of `infra-snapshots` first and
+  compare the built lists by name and by address space. A 12-21% change in
+  entries was ranges being merged; no list lost more than 0.4% of its addresses.
+
 ## Domain HIGH is provenance-first (v2.4.6, ratified 2026-08-20)
 
 Live data settled it: domain blocklists aggregate each other, so the

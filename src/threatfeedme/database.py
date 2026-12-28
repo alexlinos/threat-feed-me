@@ -2212,15 +2212,42 @@ class Database:
                 (feed_name,),
             )
             row = cur.fetchone()
-            if row is None:
-                return False
-            if row["content_hash"] != content_hash or not row["last_content_change_at"]:
-                cur.execute(
-                    "UPDATE feed_stats SET content_hash = ?, last_content_change_at = ? WHERE feed_name = ?",
-                    (content_hash, _utcnow_iso(), feed_name),
-                )
-                return True
+        if row is None:
             return False
+        if row["content_hash"] == content_hash and row["last_content_change_at"]:
+            return False
+        # A first hash is not a change: the date is when the list last
+        # brought something new, which the attribution log already knows.
+        changed_at = (_utcnow_iso() if row["content_hash"]
+                      else self._last_new_entry_at(feed_name) or _utcnow_iso())
+        with self._cursor() as cur:
+            cur.execute(
+                "UPDATE feed_stats SET content_hash = ?, last_content_change_at = ? WHERE feed_name = ?",
+                (content_hash, changed_at, feed_name),
+            )
+        return True
+
+    def _last_new_entry_at(self, feed_name: str) -> Optional[str]:
+        """When this feed last listed something it had not listed before."""
+        with self._cursor() as cur:
+            cur.execute("SELECT MAX(reported_at) AS t FROM indicator_sources "
+                        "WHERE source_name = ?", (feed_name,))
+            return cur.fetchone()["t"]
+
+    def start_content_clock(self, feed_name: str) -> None:
+        """Date a feed that has only ever answered 304 since the column was
+        added. Without a date it could never be flagged as frozen, and a
+        list unchanged since 2021 showed as healthy (bbcan177, 2026-12-28)."""
+        with self._cursor() as cur:
+            cur.execute("SELECT 1 FROM feed_stats WHERE feed_name = ? "
+                        "AND last_content_change_at IS NULL", (feed_name,))
+            if cur.fetchone() is None:
+                return
+        changed_at = self._last_new_entry_at(feed_name) or _utcnow_iso()
+        with self._cursor() as cur:
+            cur.execute("UPDATE feed_stats SET last_content_change_at = ? "
+                        "WHERE feed_name = ? AND last_content_change_at IS NULL",
+                        (changed_at, feed_name))
 
     def get_feed_last_updates(self) -> Dict[str, str]:
         """Raw {feed_name: last_update} strings from feed_stats."""
@@ -2332,8 +2359,11 @@ class Database:
             where the shipped value has changed -> follows the ship
                                                     (untouched preference)
           - operator-overridden row (dashboard
-            add nulls seed_fingerprint) or
-            predating fingerprints               -> left exactly as-is
+            add nulls seed_fingerprint)          -> left exactly as-is
+          - seeded before fingerprints existed
+            and still on the shipped plumbing    -> gets a fingerprint, no
+                                                    other change; follows
+                                                    LATER shipped changes
 
         Indicators, whitelist entries, feedback, scores, and HTTP validators
         are never modified here — accumulated state (e.g. a multi-day rolling
@@ -2344,10 +2374,10 @@ class Database:
         with self._cursor() as cur:
             cur.execute("SELECT name FROM deleted_feeds")
             tombstoned = {r['name'] for r in cur.fetchall()}
-            fingerprints = {
-                r['name']: r['seed_fingerprint']
-                for r in cur.execute("SELECT name, seed_fingerprint FROM feeds").fetchall()
-            }
+            fingerprints, added_by = {}, {}
+            for r in cur.execute("SELECT name, seed_fingerprint, added_by FROM feeds").fetchall():
+                fingerprints[r['name']] = r['seed_fingerprint']
+                added_by[r['name']] = r['added_by']
         for feed_cfg in config.get('feeds', []):
             try:
                 feed = FeedSource(**feed_cfg)
@@ -2394,6 +2424,17 @@ class Database:
             # customized from then on.
             row = existing[feed.name]
             fp = fingerprints.get(feed.name)
+            if fp is None and added_by.get(feed.name) == 'seed' and not _plumbing_differs(row, feed):
+                # Seeded before fingerprints existed (2026-07-30), so no
+                # shipped fix or switch-off ever reached it (15 feeds on one
+                # install, Talos among them). Recording the shipped values
+                # changes nothing now, and a switch or interval that differs
+                # from them stays the operator's.
+                with self._cursor() as cur:
+                    cur.execute("UPDATE feeds SET seed_fingerprint = ? "
+                                "WHERE name = ? AND seed_fingerprint IS NULL",
+                                (new_fp, feed.name))
+                continue
             seeded = _fingerprint_value(fp, 'update_interval')
             interval = (feed.update_interval
                         if seeded is not None and row.update_interval == seeded
@@ -2494,6 +2535,9 @@ class Database:
                 "requires_auth = excluded.requires_auth, auth_env = excluded.auth_env, "
                 "auth_header = excluded.auth_header, local_file = excluded.local_file, "
                 "scraper = excluded.scraper, enabled = excluded.enabled, "
+                # Whoever wrote the row last owns it: an override must not
+                # keep 'seed' and be taken for an old untouched default.
+                "added_by = excluded.added_by, "
                 "seed_fingerprint = excluded.seed_fingerprint, "
                 "indicator_kind = excluded.indicator_kind, "
                 "include_ipv6 = excluded.include_ipv6",

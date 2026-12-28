@@ -1015,6 +1015,8 @@ class FeedIngestor:
                         total_indicators=touched,
                         status='success',
                     )
+                    if hasattr(self.db, "start_content_clock"):
+                        self.db.start_content_clock(feed.name)
                     return touched
                 # 304 but nothing live: retention already purged everything
                 # this feed contributed (e.g. it sat disabled or erroring past

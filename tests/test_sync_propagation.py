@@ -188,3 +188,50 @@ def test_shipped_talos_deprecation_reaches_an_untouched_install(db):
     assert db.get_feed_source("talos_snort").enabled is True
     db.sync_default_feeds(shipped)
     assert db.get_feed_source("talos_snort").enabled is False
+
+
+# ------------------------------------------------ rows older than fingerprints ----
+
+def _age(db, name="a"):
+    """The row as an install from before fingerprints has it."""
+    with db._cursor() as cur:
+        cur.execute("UPDATE feeds SET seed_fingerprint = NULL WHERE name = ?", (name,))
+
+
+def test_an_old_seed_row_follows_later_shipped_changes(db):
+    db.seed_feeds_from_config(_ship())
+    _age(db)
+    assert db.sync_default_feeds(_ship())["updated"] == []      # adopted, nothing changed
+    db.sync_default_feeds(_ship(url="http://a/moved.txt", enabled=False))
+    feed = db.get_feed_source("a")
+    assert feed.url == "http://a/moved.txt" and feed.enabled is False
+
+
+def test_adopting_an_old_row_never_moves_the_operators_settings(db):
+    """OTX and bbcan177: switched on by the operator while they ship off."""
+    db.seed_feeds_from_config(_ship(enabled=True, update_interval=3600))
+    _age(db)
+    ship = _ship(enabled=False, update_interval=21600)
+    for _ in range(3):
+        db.sync_default_feeds(ship)
+        feed = db.get_feed_source("a")
+        assert feed.enabled is True and feed.update_interval == 3600
+
+
+def test_an_old_row_with_its_own_url_stays_the_operators(db):
+    db.seed_feeds_from_config(_ship(url="http://mirror/x.txt"))
+    _age(db)
+    for _ in range(2):
+        db.sync_default_feeds(_ship(enabled=False))
+    feed = db.get_feed_source("a")
+    assert feed.url == "http://mirror/x.txt" and feed.enabled is True
+
+
+def test_a_dashboard_override_is_not_taken_for_an_old_seed_row(db):
+    from threatfeedme.models import FeedSource
+    db.seed_feeds_from_config(_ship())
+    db.add_feed(FeedSource(name="a", url="http://a/x.txt", weight=1.0,
+                           update_interval=3600, enabled=True))
+    db.sync_default_feeds(_ship())
+    db.sync_default_feeds(_ship(enabled=False))
+    assert db.get_feed_source("a").enabled is True

@@ -383,6 +383,21 @@ feeds:
     update_interval: 3600
     enabled: false
 
+  # --- Vetter (opt-in, vendor's own request, issue #59) --------------------
+  # First-party list of attacking IPs, last 7 days, rebuilt hourly. The free
+  # list holds the strongest 10,000. Terms (https://vetter.sh/terms.html):
+  # free on your own systems; republishing it, or using it on systems you
+  # manage for clients, needs their permission or a paid plan. Open-source
+  # projects may list the URL as long as each install downloads it itself.
+  # Vetted 2026-12-28: 9,717 IPs, none malformed or private, none inside the
+  # CDN, crawler, Microsoft 365, GitHub or DNS ranges checked; 63% on
+  # another enabled feed of one live install.
+  - name: vetter
+    url: https://vetter.sh/lists/vetter-all-7d.v4.txt
+    feed_type: "threat_intel"
+    update_interval: 3600
+    enabled: false
+
   # --- NetAPI Nightwatch Compromised IPs (CC BY 4.0) ----------------------
   # First-party honeypot network tracking attacking IPs over a rolling
   # 48-hour window, rebuilt hourly. Attribution: NetAPI Nightwatch
@@ -773,6 +788,9 @@ retention:
     # cins_army). Excluded so it stops poisoning the predictor's positive class
     # and inflating the sightings log (~140k transitions/3d).
     - honeydb_bad_hosts
+    # vetter: the free list is cut at the strongest 10,000, so addresses near
+    # the cut leave and return without their owners doing anything.
+    - vetter
 
 # Recurrence predictor: an optional within-tier ranking nudge (tiers stay pure
 # feed-vote math). enabled:true is safe to ship because the factor is INERT
