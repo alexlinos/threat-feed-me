@@ -7,9 +7,10 @@ Self-contained: `index.html`, `minemeld.html` and `graylog.html`, `robots.txt` a
 `sitemap.xml`, plus the brand assets in `assets/` (copied from the repo-root
 `assets/`). No build step, no dependencies, no backend.
 
-There is no `CNAME` file: `threatfeedme.app` is a registrar-level redirect to
-the github.io address, which drops the path, so the page's canonical and social
-tags use absolute github.io URLs. To serve the site on the custom domain
-properly, point the domain's DNS at GitHub Pages first, then add `CNAME` here;
-adding `CNAME` while the redirect is still in place creates a redirect loop.
+`CNAME` holds the custom domain; GitHub Pages reads it, so don't delete it. The
+domain's DNS points at GitHub Pages (four A records, and `www` as a CNAME to the
+Pages host), and Pages issues the HTTPS certificate. Don't turn on URL forwarding
+for the domain at the registrar: GitHub redirects its own address to the domain,
+so forwarding back would loop. Canonical links, social tags and the sitemap use
+`https://threatfeedme.app/`.
 See the repo README for the product itself.

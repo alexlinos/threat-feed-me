@@ -196,7 +196,7 @@ Basic auth credentials are not logged.
 ## Third parties you may deal with because of this project
 
 - **GitHub** hosts the source, releases and the project page.
-  `threatfeedme.app` redirects to that GitHub Pages site. The page contains
+  `threatfeedme.app` is served by GitHub Pages. The page contains
   no analytics or tracking script; the only scripts are the copy-to-clipboard
   button and a check that pauses the hero animation for visitors who ask
   their system for reduced motion. The animation and the tour video are

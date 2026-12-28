@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Graylog threat intelligence lookup: set-up guide for Threat Feed Me</title>
 <meta name="description" content="Tag Graylog messages with threat-feed matches from your own server: allowlist, HTTP JSONPath data adapter, cache, lookup table and pipeline rule, ready to paste.">
-<link rel="canonical" href="https://alexlinos.github.io/threat-feed-me/graylog.html">
+<link rel="canonical" href="https://threatfeedme.app/graylog.html">
 <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Graylog threat intelligence lookup: set-up guide for Threat Feed Me">
 <meta property="og:description" content="Tag Graylog messages with threat-feed matches from your own server: allowlist, HTTP JSONPath data adapter, cache, lookup table and pipeline rule, ready to paste.">
-<meta property="og:url" content="https://alexlinos.github.io/threat-feed-me/graylog.html">
-<meta property="og:image" content="https://alexlinos.github.io/threat-feed-me/assets/social-preview.png">
+<meta property="og:url" content="https://threatfeedme.app/graylog.html">
+<meta property="og:image" content="https://threatfeedme.app/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does an unlisted address mean it is safe?", "acceptedAnswer": {"@type": "Answer", "text": "No. It means none of your feeds lists it right now."}}, {"@type": "Question", "name": "Are my lookups sent to anyone?", "acceptedAnswer": {"@type": "Answer", "text": "No. Graylog asks your own Threat Feed Me server, which answers from its own database. Looked-up values are not stored and are left out of its access log."}}, {"@type": "Question", "name": "Can I look up domains too?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with the same adapter and lookup table. Domains match by exact name, so a listed example.com does not match www.example.com."}}, {"@type": "Question", "name": "Can I run it beside another threat intel lookup?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Give each its own field prefix, so alerts built on one do not fire on the other."}}]}</script>
 <style>

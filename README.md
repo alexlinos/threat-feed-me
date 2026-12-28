@@ -44,7 +44,7 @@ served strictly as the vendor publishes them. A firewall URL builder under every
 list: pick FortiGate, Palo Alto, Sophos, pfSense and more, and copy the exact
 URL. And `?family=4|6` on every list for firewalls that take one IP version.
 Live daily cloud IP churn and public feed health/overlap telemetry are also
-published on [Threat Feed Me Radar](https://alexlinos.github.io/threat-feed-me/radar.html).
+published on [Threat Feed Me Radar](https://threatfeedme.app/radar.html).
 Coming from 2.4 or earlier? See [Upgrading](#upgrading) first: High gets
 smaller on purpose.
 
@@ -68,7 +68,7 @@ hand it to firewalls and SIEMs, with less to maintain:
 
 What it doesn't do (yet): per-region cloud allow-lists, arbitrary processing graphs, TAXII 1.x, writes over TAXII, syslog-driven lists,
 or pushing PAN-OS Dynamic Address Groups. The
-[migration guide](https://alexlinos.github.io/threat-feed-me/minemeld.html)
+[migration guide](https://threatfeedme.app/minemeld.html)
 goes through every common MineMeld use. If you need a full threat-intel platform with case
 management, look at OpenCTI or MISP; Threat Feed Me is the lightweight piece
 that turns public intel into lists your devices enforce.
@@ -764,7 +764,7 @@ not. Domains match by exact name. An unlisted value answers
 only something that isn't a single address or domain gets a 400. *Not listed*
 means no feed reports it, not that it is safe.
 
-**Graylog set-up.** The [step-by-step guide](https://alexlinos.github.io/threat-feed-me/graylog.html) adds a source
+**Graylog set-up.** The [step-by-step guide](https://threatfeedme.app/graylog.html) adds a source
 rule, alert suggestions and troubleshooting. In short:
 
 1. *System → Configurations → URL Allowlist* (URL Whitelist before Graylog 7.0): add a **regex** entry such as
