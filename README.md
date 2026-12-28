@@ -764,7 +764,8 @@ not. Domains match by exact name. An unlisted value answers
 only something that isn't a single address or domain gets a 400. *Not listed*
 means no feed reports it, not that it is safe.
 
-**Graylog set-up.**
+**Graylog set-up.** The [step-by-step guide](https://alexlinos.github.io/threat-feed-me/graylog.html) adds a source
+rule, alert suggestions and troubleshooting. In short:
 
 1. *System → Configurations → URL Allowlist*: add a **regex** entry such as
    `^http://<server>:8080/api/lookup/.*$`. An exact entry isn't enough, because
@@ -775,7 +776,7 @@ means no feed reports it, not that it is safe.
    - Multi value JSONPath: `$`
    - With the dashboard sign-in on, add an HTTP header `Authorization` with the
      value `Basic <base64 of user:password>`, and use HTTPS.
-3. Create a cache that expires entries after about 15 minutes, then a lookup
+3. Create a cache with *Expire after write* set to about 15 minutes, then a lookup
    table named `threatfeedme` using both. The cache matters: without it, every
    message makes a request.
 4. Add a pipeline rule. Change `dstip` to your own field:
