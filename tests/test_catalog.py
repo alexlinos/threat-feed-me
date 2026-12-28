@@ -503,3 +503,39 @@ def test_catalog_sync_now_endpoint(db, monkeypatch):
     with pytest.raises(HTTPException) as exc2:
         sysmod.catalog_sync_now(_=True, _csrf=True)
     assert exc2.value.status_code == 400
+
+
+@pytest.mark.parametrize("sync", ["catalog", "baked"])
+def test_rows_added_before_ipv6_support_get_the_flag_on_sync(db, sync):
+    """An app too old to know include_ipv6 stored an IPv6-only list without
+    it, so the feed read zero entries for good, even after an upgrade."""
+    v6 = {**ALPHA, "include_ipv6": True, "enabled": False}
+    db.sync_catalog_feeds([v6], auto_add=False)
+    db.catalog_add_pending("alpha_bl")
+    with db._cursor() as cur:
+        cur.execute("UPDATE feeds SET include_ipv6 = 0 WHERE name = 'alpha_bl'")
+    db.update_feed_stats("alpha_bl", 0, "success")
+    db.set_feed_http_cache("alpha_bl", '"etag"', None)
+
+    if sync == "catalog":
+        db.sync_catalog_feeds([v6], auto_add=False)
+    else:
+        db.sync_default_feeds({"feeds": [v6]})
+
+    feed = db.get_feed_source("alpha_bl")
+    assert feed.include_ipv6 is True
+    assert feed.enabled is True                      # the operator's Add stands
+    # a kept ETag would answer 304 and the list would stay empty
+    assert not any(db.get_feed_http_cache("alpha_bl") or ())
+
+
+def test_unreadable_list_is_not_reported_as_frozen_upstream(db):
+    from threatfeedme.telemetry import _health
+    db.sync_catalog_feeds([ALPHA], auto_add=True)
+    db.update_feed_stats("alpha_bl", 0, "success")
+    with db._cursor() as cur:
+        cur.execute("UPDATE feed_stats SET last_content_change_at = ?",
+                    ((datetime.now(timezone.utc) - timedelta(days=16)).isoformat(),))
+    stat = {s.feed_name: s for s in db.get_feed_stats()}["alpha_bl"]
+    health = _health(db.get_feed_source("alpha_bl"), stat, 0)
+    assert health["level"] == "warn" and "no entries" in health["detail"]

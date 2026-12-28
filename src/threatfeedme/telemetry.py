@@ -119,6 +119,9 @@ def _health(feed, stat, new_count: int, *, refreshing: bool = False) -> Dict[str
         unchanged_s = (datetime.now(timezone.utc) - changed_at).total_seconds()
         if unchanged_s > ZOMBIE_UNCHANGED_DAYS * 86400:
             days = int(unchanged_s // 86400)
+            if not stat.total_indicators:
+                return {"state": "stale", "level": "warn",
+                        "detail": "the list downloads, but no entries could be read from it"}
             return {"state": "stale", "level": "warn",
                     "detail": f"content unchanged for {days}d (may be frozen upstream)"}
     if new_count == 0:
