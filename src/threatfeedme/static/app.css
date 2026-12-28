@@ -76,7 +76,9 @@ input::placeholder { color:var(--dim); }
 .wl-form input.reason { flex:1; min-width:160px; }
 .wl-form button { padding:8px 16px; border:none; border-radius:10px; cursor:pointer; background:var(--accent-hi); color:#05180f; font-weight:700; font-family:var(--sans); }
 .wl-form button:hover { filter:brightness(1.08); }
-.rm-btn { padding:4px 10px; border:1px solid rgba(248,113,113,.35); border-radius:8px; background:transparent; color:var(--red); cursor:pointer; font-size:.8em; font-family:var(--sans); }
+.rm-btn { padding:5px 11px; border:1px solid rgba(248,113,113,.35); border-radius:8px; background:transparent; color:var(--red); cursor:pointer; font-size:12.5px; font-weight:600; font-family:var(--sans); }
+.mini-btn, .rm-btn { line-height:1.25; }   /* they sit side by side: same box */
+.row-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .rm-btn:hover { background:rgba(248,113,113,.12); }
 .vt-btn { padding:2px 8px; border:1px solid rgba(96,165,250,.5); border-radius:6px; background:transparent; color:var(--blue); cursor:pointer; font-size:.78em; font-weight:600; text-decoration:none; margin-left:6px; font-family:var(--mono); }
 .vt-btn:hover { background:rgba(96,165,250,.12); }
@@ -85,8 +87,11 @@ input::placeholder { color:var(--dim); }
 /* The FP badge is a button (opens the review/clear modal) but must look
    identical to the static badges beside it. */
 .fp-badge { cursor:pointer; font-family:var(--mono); }
-.feed-info-btn { cursor:pointer; font-family:var(--mono); background:transparent; color:var(--muted); border:1px solid var(--line); }
-.feed-info-btn:hover { color:var(--ink); border-color:#2b6b52; }
+/* Blue like the VT lookup: grey, it read as a label beside the status badges. */
+.feed-info-btn { cursor:pointer; font-family:var(--sans); background:rgba(96,165,250,.1); color:var(--blue); border-color:rgba(96,165,250,.35); }
+.feed-info-btn:hover { background:rgba(96,165,250,.2); }
+.feed-name { display:block; max-width:100%; padding:0; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; }
+.feed-name:hover b, .feed-name:focus-visible b { text-decoration:underline; }
 .fp-badge:hover { filter:brightness(1.25); }
 /* --- Feed table telemetry (merged into the feeds table, not a separate panel) --- */
 .callout { background:rgba(251,191,36,.06); border:1px solid rgba(251,191,36,.25); border-radius:12px; padding:14px 18px; margin:12px 0; font-size:.9em; }
@@ -110,7 +115,7 @@ input::placeholder { color:var(--dim); }
    with white-space:nowrap on the cell it renders full-width and pushes the
    whole table past the 1000px container — the scrollbar that keeps coming back.
    Cap it so it ellipsises instead of inflating the first column. */
-.feeds td:first-child > b { display:block; max-width:200px; overflow:hidden;
+.feed-name b { display:block; max-width:200px; overflow:hidden;
                text-overflow:ellipsis; white-space:nowrap; }
 /* Submitted URL (issue #17), the indicators table's sixth column. A
    release-asset URL is long and the TAIL (…/releases/download/v1/setup.zip) is
@@ -560,7 +565,6 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
 @media (max-width: 1420px) {
   .feeds td:first-child { white-space:normal; min-width:230px; }
   .feeds td:last-child { white-space:normal; min-width:92px; }
-  .feeds td:last-child .mini-btn, .feeds td:last-child .rm-btn { margin-bottom:4px; }
 }
 @media (max-width: 1000px) {
   .feeds tr > :nth-child(5), .feeds tr > :nth-child(6) { display:none; }   /* First 7d, New 24h */
@@ -587,7 +591,7 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
   .rail.more-start.more-end { -webkit-mask-image:linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
                               mask-image:linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
   /* Legible and tappable on a phone: nothing below 12px, controls >= 36px. */
-  .feed-url, .health-detail, .badge, th, .reorder-flag, .rm-btn, .hl-col, .hl-row,
+  .feed-url, .health-detail, .badge, th, .reorder-flag, .hl-col, .hl-row,
   .geo-bar-val, .geo-credit, .rail-link, .modal label, .vt-btn, .sysinfo dt { font-size:12px; }
   .heat .hl-row, .heat .hl-col, .heat-title { font-size:12px; }   /* out-specify .heat's own */
   .mini-btn, .rm-btn, .vt-btn, .fmt a { min-height:36px; display:inline-flex; align-items:center; }
