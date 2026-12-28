@@ -59,7 +59,10 @@ tr.row-problem td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
 .votes td:last-child { text-align:right; padding-left:12px; font-family:var(--mono); white-space:nowrap; }
 .votes .zero td { color:var(--muted); }
 .votes .total td { font-weight:650; border-top-color:var(--line-2); }
-.modal .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:16px; }
+/* Sticky: a breakdown of nine sources pushed the buttons below the window. */
+.modal .actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; position:sticky; bottom:-12px;  /* the overlay's padding */
+                  margin:16px -22px -22px; padding:14px 22px 18px; background:var(--card); border-radius:0 0 16px 16px; }
+.modal .actions .btn, .modal .actions .cancel { padding:9px 16px; border-radius:10px; font:600 13.5px/1.25 var(--sans); }
 .modal .cancel { background:transparent; border:1px solid var(--line); color:var(--ink); padding:9px 16px; border-radius:10px; cursor:pointer; }
 .modal .cancel:hover { border-color:var(--muted); }
 code { background:#0c1117; border:1px solid var(--line); color:var(--accent-hi); font-family:var(--mono); padding:1px 5px; border-radius:6px; font-size:.92em; border-color:var(--line-2); }
@@ -109,7 +112,7 @@ input::placeholder { color:var(--dim); }
 /* The twin partner's name is often long (emerging_threats_compromised); cap it
    so the Unique column can't drive the whole table into horizontal scroll.
    Full name is in the title. */
-.feeds .twin { display:block; max-width:104px; margin-top:4px; overflow:hidden;
+.feeds .twin { cursor:pointer; display:block; max-width:104px; margin-top:4px; overflow:hidden;
                text-overflow:ellipsis; white-space:nowrap; }
 /* The feed's own name is a long unbroken string (emerging_threats_compromised);
    with white-space:nowrap on the cell it renders full-width and pushes the
@@ -136,9 +139,10 @@ input::placeholder { color:var(--dim); }
 .heat .hl-row { font-family:var(--mono); font-size:.78em; color:var(--muted);
                 text-align:right; padding-right:6px; overflow:hidden;
                 text-overflow:ellipsis; white-space:nowrap; }
-.heat .hl-col { font-family:var(--mono); font-size:.7em; color:var(--muted);
-                writing-mode:vertical-rl; transform:rotate(180deg);
-                height:86px; overflow:hidden; white-space:nowrap; }
+.heat .hl-col { font-family:var(--mono); font-size:.78em; color:var(--muted); text-align:center; }
+.pairs { width:auto; min-width:min(640px, 100%); margin-bottom:14px; }
+.pairs th, .pairs td { padding:7px 14px; font-size:13px; }
+.pairs td:nth-child(odd) { font-family:var(--mono); }
 .heat .hc { width:26px; height:26px; border-radius:3px; background:rgba(255,255,255,.03);
             border:1px solid rgba(255,255,255,.04); }
 /* Hover zoom: magnify the cell under the cursor so small overlaps are readable.

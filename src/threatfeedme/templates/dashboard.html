@@ -381,8 +381,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                         <span class="muted">{{ row.tele.exclusive_pct }}%</span>
                         {% if row.tele.twin %}
                         {# Compact on purpose: the partner's full name here made
-                           this the widest column and forced the table to scroll. #}
-                        <span class="badge badge-warn twin" title="{{ row.tele.twin.pct }}% of this feed is already inside {{ row.tele.twin.name }} : agreement between them is not independent corroboration, so it inflates confidence tiers without adding evidence">≈ {{ row.tele.twin.name }}</span>
+                           this the widest column. It is in the title and in Info. #}
+                        <button type="button" class="badge badge-warn twin" onclick='openFeedInfo({{ row.name|tojson }})'
+                            title="{{ row.tele.twin.pct }}% also in {{ row.tele.twin.name }} ({{ 'the two count as one vote' if row.tele.twin.declared else 'discounted in votes' }})">{{ 'Republished' if row.tele.twin.declared else row.tele.twin.pct ~ '% overlap' }}</button>
                         {% endif %}
                     {% else %}<span class="muted">—</span>{% endif %}
                 </td>
@@ -479,15 +480,31 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         {% for k in telemetry.kinds %}
         <h3 class="heat-title heat-title-{{ k.kind }}">{{ 'IP feeds' if k.kind == 'ip' else 'Domain feeds' }}</h3>
         {% if k.has_overlap %}
+        {% if k.pairs %}
+        <p class="hint" style="margin-top:8px">Pairs that share at least half of the smaller feed.
+           Scoring already allows for it: overlapping feeds add less than a full vote each.</p>
+        <div class="table-scroll">
+        <table class="pairs">
+            <thead><tr><th>Feed</th><th>Shared</th><th>Also in</th><th>In the votes</th></tr></thead>
+            <tbody>
+            {% for p in k.pairs[:10] %}
+            <tr><td>{{ p.smaller }}</td><td>{{ p.pct }}%</td><td>{{ p.larger }}</td>
+                <td class="muted">{{ 'Republished: count as one' if p.declared else 'Discounted' }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if k.pairs|length > 10 %}<p class="hint">And {{ k.pairs|length - 10 }} more in the map.</p>{% endif %}
+        {% endif %}
         <p class="hint" style="margin-top:8px">Each cell is the share of the <i>smaller</i> feed that
            both report. Red cells are pairs that are nearly one list, so their agreement counts for little.
-           Only feeds that are switched on are shown. Hover a cell to zoom it.</p>
+           Columns are numbered like the rows. Only feeds that are switched on are shown. Hover a cell to zoom it.</p>
         <div class="table-scroll">
-        <div class="heat" style="grid-template-columns: 132px repeat({{ k.names|length }}, 26px)">
+        <div class="heat" style="grid-template-columns: 220px repeat({{ k.names|length }}, 26px)">
             <div></div>
-            {% for n in k.names %}<div class="hl-col" title="{{ n }}">{{ n }}</div>{% endfor %}
+            {% for n in k.names %}<div class="hl-col" title="{{ n }}">{{ loop.index }}</div>{% endfor %}
             {% for r in k.matrix %}
-                <div class="hl-row" title="{{ r.name }}">{{ r.name }}</div>
+                <div class="hl-row" title="{{ r.name }}">{{ loop.index }}. {{ r.name }}</div>
                 {% for c in r.cells %}
                     {% if c.pct is none %}<div class="hc diag"></div>
                     {% else %}<div class="hc ov-{{ (c.pct // 20) if c.pct < 100 else 5 }}" tabindex="0"
@@ -888,7 +905,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <p class="muted" id="feed-info-summary"></p>
         <dl class="sysinfo" id="feed-info-details"></dl>
         <div class="actions">
-            <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
+            <a class="btn sec" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
             <button class="cancel" onclick="closeFeedInfoModal()">Close</button>
         </div>
     </div>

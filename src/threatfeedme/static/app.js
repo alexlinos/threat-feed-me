@@ -860,6 +860,7 @@ function openFeedInfo(name) {
         ['Commercial use', comm, ''],
     ];
     if (m.attribution) rows.push(['Attribution', m.attribution, '']);
+    if ((m.overlaps || []).length) rows.push(['Overlap', m.overlaps.join('; '), '']);
     // Declared lineage: why two of these on one entry count as one vote.
     const one = ' (each pair counts as one vote)';
     if ((m.republishes || []).length) rows.push(['Republishes', m.republishes.join(', ') + one, '']);

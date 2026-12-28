@@ -38,6 +38,8 @@ REDUNDANT_OVERLAP = 0.9
 # trivially "100% contained" and would otherwise dominate the redundancy list
 # (abuse.ch Feodo's recommended list is routinely a single IP).
 MIN_REDUNDANT_SIZE = 25
+# Pairs listed above the overlap map, in percent of the smaller feed.
+NOTABLE_OVERLAP = 50
 
 
 def _iso_ago(**kwargs) -> str:
@@ -230,6 +232,19 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
         by_pair[(pair["a"], pair["b"])] = pair["pct"]
         by_pair[(pair["b"], pair["a"])] = pair["pct"]
 
+    # The same shares with the direction spelled out: ``pct`` percent of
+    # ``smaller`` is also in ``larger``. Enabled feeds only, strongest first.
+    pairs = []
+    for pair in overlap:
+        a, b = pair["a"], pair["b"]
+        if not all(n in feeds and feeds[n].enabled for n in (a, b)):
+            continue
+        smaller, larger = (a, b) if reported.get(a, 0) <= reported.get(b, 0) else (b, a)
+        if reported.get(smaller, 0) >= MIN_REDUNDANT_SIZE:
+            pairs.append({"smaller": smaller, "larger": larger, "pct": pair["pct"],
+                          "kind": getattr(feeds[smaller], "indicator_kind", "ip") or "ip"})
+    pairs.sort(key=lambda p: (-p["pct"], p["smaller"], p["larger"]))
+
     # A feed's closest twin, recorded on the SMALLER feed only: it is the one
     # whose removal would cost you almost nothing.
     twins: Dict[str, Dict[str, Any]] = {}
@@ -276,6 +291,7 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
             "kind": kind,
             "names": knames,
             "matrix": kmatrix,
+            "pairs": [p for p in pairs if p["kind"] == kind and p["pct"] >= NOTABLE_OVERLAP],
             "has_overlap": any(c["pct"] for r in kmatrix for c in r["cells"] if c["pct"]),
         }
 
@@ -288,6 +304,7 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
         "rows": rows,
         "overlap": sorted(overlap, key=lambda p: -p["n"]),
         "redundant_pairs": redundant,
+        "pairs": pairs,
         "matrix": matrix,
         "names": names,
         # Per-kind overlap blocks for the dashboard (only kinds with feeds).

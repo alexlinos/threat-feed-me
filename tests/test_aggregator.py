@@ -644,6 +644,8 @@ def test_twin_is_recorded_on_the_smaller_feed(db):
     assert rows["small"]["twin"]["name"] == "big"
     assert rows["small"]["twin"]["pct"] == 100
     assert rows["big"]["twin"] is None
+    ip = next(k for k in feed_telemetry(db)["kinds"] if k["kind"] == "ip")
+    assert [(p["smaller"], p["larger"], p["pct"]) for p in ip["pairs"]] == [("small", "big", 100)]
 
 
 def test_tiny_feeds_are_not_flagged_redundant(db):

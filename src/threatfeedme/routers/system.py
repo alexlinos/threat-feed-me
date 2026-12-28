@@ -172,6 +172,23 @@ def _lineage_of(name: str, republishes: dict, installed: set) -> dict:
     }
 
 
+def _declared(a: str, b: str, republishes: dict) -> bool:
+    """One of the two is declared to republish the other."""
+    return a in republishes.get(b, ()) or b in republishes.get(a, ())
+
+
+def _overlap_lines(name: str, pairs: list, republishes: dict) -> list:
+    """The strongest overlaps of one feed in words, for its Info dialog."""
+    out = []
+    for p in pairs:
+        if name not in (p["smaller"], p["larger"]) or p["pct"] < 25:
+            continue
+        out.append((f"{p['pct']}% of it is also in {p['larger']}" if p["smaller"] == name
+                    else f"holds {p['pct']}% of {p['smaller']}")
+                   + (" (count as one vote)" if _declared(p["smaller"], p["larger"], republishes) else ""))
+    return out[:4]
+
+
 def _shelve(row: dict, covered_by: list, is_new: bool) -> None:
     """File a switched-off feed under "try" or "retired", and say in a few
     words what turning it on takes, so nobody has to open info to find out."""
@@ -531,6 +548,13 @@ def dashboard(request: Request, _=Depends(require_auth)):
     for r in feed_rows:
         _shelve(r, _lineage_of(r["name"], lineage, on)["republished_by"], r["name"] in new_feeds)
 
+    for p in telemetry["pairs"]:
+        p["declared"] = _declared(p["smaller"], p["larger"], lineage)
+    for r in feed_rows:
+        twin = r["tele"] and r["tele"]["twin"]
+        if twin:
+            twin["declared"] = _declared(r["name"], twin["name"], lineage)
+
     # Within each kind group: problems first, then the feeds you would most
     # miss (exclusive contribution), then size, then name. Switched-off feeds
     # go last, the ones to try (new, then easiest to turn on) above retired.
@@ -704,7 +728,8 @@ def dashboard(request: Request, _=Depends(require_auth)):
         "catalog": _catalog_status_payload(),
         "feed_names": [fsrc.name for fsrc in feed_sources],
         "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"],
-                                      **_lineage_of(r["name"], republish_map(core.config),
+                                      "overlaps": _overlap_lines(r["name"], telemetry["pairs"], lineage),
+                                      **_lineage_of(r["name"], lineage,
                                                     {f.name for f in feed_sources})}
                           for r in feed_rows},
         "all_feeds": ALL_FEEDS,

@@ -122,6 +122,14 @@ def test_switched_off_feeds_fold_at_the_end_of_their_group(client):
             db.set_feed_enabled(name, True)
 
 
+def test_overlap_wording():
+    from threatfeedme.routers.system import _overlap_lines
+    pairs = [{"smaller": "small", "larger": "big", "pct": 98, "kind": "ip"},
+             {"smaller": "small", "larger": "other", "pct": 10, "kind": "ip"}]
+    assert _overlap_lines("small", pairs, {}) == ["98% of it is also in big"]
+    assert _overlap_lines("big", pairs, {"big": ["small"]}) == ["holds 98% of small (count as one vote)"]
+
+
 def test_retired_feeds_are_kept_apart_from_feeds_to_try(client):
     from threatfeedme import core
     from threatfeedme.models import FeedSource, FeedType
