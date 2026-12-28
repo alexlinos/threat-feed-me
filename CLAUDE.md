@@ -1404,7 +1404,7 @@ read-through changed. What to keep in mind:
   whole-body cap for other feeds is unchanged.
 - The server also closes connections after about 70 seconds and no longer
   compresses the file. `_iter_capped_lines` continues a dropped download with
-  Range + If-Range (8 resumes, 300 s, 300 MB); a file that changed in between
+  Range + If-Range (12 resumes, 600 s, 300 MB; 8 and 300 s until 2.8.7); a file that changed in between
   is read again from its start. A short body is an error, never membership.
 - Measured on a live network with the real export: 287,510 lines, two drops,
   140 s, 1,484 domains, 47 MB peak memory.

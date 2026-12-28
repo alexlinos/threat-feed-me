@@ -117,8 +117,11 @@ _MAX_STREAM_BYTES = 300 * 1024 * 1024
 _MAX_STREAM_LINE = 1024 * 1024
 # How often a dropped download is continued, and how long the whole of it may
 # take. Feeds are fetched one after another, so a crawling one must give up.
-_MAX_RESUMES = 8
-_MAX_STREAM_SECONDS = 300
+# 300 s was too tight: a live install was cut off with 69 of about 71 MB in
+# (2026-12-28). The server closes a connection after about 70 s, so the
+# resumes have to outlast the time limit or they become the real limit.
+_MAX_RESUMES = 12
+_MAX_STREAM_SECONDS = 600
 
 
 def _iter_capped_lines(response, label: str, reopen=None):
