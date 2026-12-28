@@ -61,7 +61,7 @@
   .meta { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin-bottom: 18px;
   }
@@ -100,6 +100,7 @@
   a { color: #6ee7b7; }
   .pill {
     display: inline-block;
+    white-space: nowrap;
     padding: 1px 7px;
     border-radius: 999px;
     font-size: 11px;
@@ -112,6 +113,8 @@
   ul.attrs { margin: 8px 0 0; padding-left: 20px; }
   ul.attrs li { margin-bottom: 6px; }
 
+  @media screen and (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media screen and (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
   @media print {
     body { background: #ffffff; color: #111827; padding: 0; font-size: 11.5px; }
     .actions { display: none; }
@@ -234,7 +237,7 @@
         <td><code>{{ r.name }}</code></td>
         <td class="num">{{ '{:,}'.format(r.indicators) }}</td>
         <td class="num">{{ r.exclusive_pct }}% ({{ '{:,}'.format(r.exclusive) }})</td>
-        <td>{% if r.top_overlap %}{{ r.top_overlap.pct }}% in <code>{{ r.top_overlap.feed }}</code>{% else %}none{% endif %}</td>
+        <td>{% if r.top_overlap %}{{ 'holds ' if r.top_overlap.holds }}{{ r.top_overlap.pct }}% {{ 'of' if r.top_overlap.holds else 'in' }} <code>{{ r.top_overlap.feed }}</code>{% else %}none{% endif %}</td>
         <td class="num">{{ r.fp_count }}</td>
         <td class="num">{{ '%.2f'|format(r.fp_penalty_factor) }}</td>
         <td>

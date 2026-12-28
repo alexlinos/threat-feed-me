@@ -182,6 +182,12 @@ async function removeFeed(name, btn) {
 // Flip a feed on/off. Update the row's dimmed styling immediately so the
 // change is visible without waiting for a full page reload (the row used to
 // stay greyed until refresh). Revert the toggle if the server rejects it.
+// Links to a folded panel open it: <a href="#integrations" data-open="firewall-howto">.
+document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-open]');
+    const panel = a && document.getElementById(a.dataset.open);
+    if (panel) panel.open = true;
+});
 // Switched-off feeds fold into one row per kind. An opened fold stays open
 // across the reload that follows a switch, a refresh or a remove.
 function toggleOffFeeds(btn, open) {
@@ -732,6 +738,8 @@ async function loadIndicators() {
     if (!j.indicators.length) {
         body.innerHTML = '<tr><td colspan="7" class="muted">No matching indicators.</td></tr>';
     } else {
+        // Most pages have no submitted URL at all; the empty column squeezed Sources.
+        body.closest('table').classList.toggle('no-sub', !j.indicators.some(i => i.submitted_url));
         body.innerHTML = j.indicators.map(i => {
             const badge = 'tier-' + i.tier;
             // Effective votes can exceed the source count (netblock votes are
@@ -747,12 +755,13 @@ async function loadIndicators() {
                 ? '<code class="ind-url" title="' + esc(i.submitted_url) + '">' +
                   esc(i.submitted_url) + '</code>'
                 : '<span class="muted">—</span>';
-            return '<tr><td><code>' + esc(i.value) + '</code></td>' +
+            return '<tr><td><button type="button" class="ind-open" title="Why it is listed" data-ip="' + esc(i.ip) +
+                '" onclick="openWhitelistModal(this.dataset.ip)"><code>' + esc(i.value) + '</code></button></td>' +
                 '<td><span class="badge ' + badge + '">' + esc(i.tier) + '</span></td>' +
                 '<td>' + esc(i.confidence_score) + '</td>' +
                 '<td title="independent witnesses (overlap-discounted)">' + esc(votes) + '</td>' +
                 '<td class="muted" style="font-size:.82em">' + esc(i.sources.join(', ')) + '</td>' +
-                '<td>' + sub + '</td>' +
+                '<td class="ind-sub">' + sub + '</td>' +
                 '<td><button class="mini-btn" data-ip="' + esc(i.ip) + '" onclick="openWhitelistModal(this.dataset.ip)">Whitelist…</button> <a class="vt-btn" href="https://www.virustotal.com/gui/search/' + encodeURIComponent(i.value) + '" target="_blank" rel="noopener noreferrer" title="Look up on VirusTotal">VT</a></td></tr>';
         }).join('');
     }
@@ -899,7 +908,7 @@ async function previewFeedImpact(name, btn) {
         const ov = (j.top_overlaps || []).map(o => o.pct + '% in ' + o.feed).join(', ') || 'none';
         const rows = [
             ['Parsed / Eligible', Number(j.parsed_count).toLocaleString() + ' / ' + Number(j.eligible_count).toLocaleString()],
-            ['Net-new (' + j.kind + ')', '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
+            ['Net-new ' + (j.kind === 'domain' ? 'domains' : 'IPs'), '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
             ['High tier', Number(proj.high).toLocaleString() + ' (' + fmtDelta(del.high) + ' from ' + Number(cur.high).toLocaleString() + ')'],
             ['Medium tier', Number(proj.medium).toLocaleString() + ' (' + fmtDelta(del.medium) + ' from ' + Number(cur.medium).toLocaleString() + ')'],
             ['Everything tier', Number(proj.everything).toLocaleString() + ' (' + fmtDelta(del.everything) + ' from ' + Number(cur.everything).toLocaleString() + ')'],
@@ -975,7 +984,7 @@ async function openWhitelistModal(ip) {
     scope.innerHTML = '<option value="*">All tiers</option>' +
         '<option value="tier:high">High only</option>' +
         '<option value="tier:medium">Medium only</option>' +
-        '<option value="tier:low">Low only</option>';
+        '<option value="tier:low">Everything only</option>';
     srcBox.textContent = 'Loading…';
     srcBox.hidden = false;
     const votesBox = document.getElementById('wl-modal-votes');

@@ -237,6 +237,9 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
     for pair in overlap:
         a, b = pair["a"], pair["b"]
         smaller, larger = (a, b) if reported.get(a, 0) <= reported.get(b, 0) else (b, a)
+        # A switched-off feed doesn't vote, so being inside one costs nothing.
+        if larger in feeds and not feeds[larger].enabled:
+            continue
         if (pair["pct"] < REDUNDANT_OVERLAP * 100
                 or reported.get(smaller, 0) < MIN_REDUNDANT_SIZE):
             continue
@@ -248,8 +251,9 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
         row["twin"] = twins.get(row["name"])
 
     # Square matrix for the heatmap: ordered like the rows so the grid and the
-    # feeds table read in the same sequence.
-    names = [r["name"] for r in rows]
+    # feeds table read in the same sequence. Enabled feeds only: the others
+    # don't vote, and their old listings made up most of the grid.
+    names = [r["name"] for r in rows if r["enabled"]]
     matrix = [
         {"name": a,
          "cells": [{"other": b, "pct": (None if a == b else by_pair.get((a, b), 0))}
@@ -261,7 +265,7 @@ def feed_telemetry(db: Database) -> Dict[str, Any]:
         """Per-kind overlap block (D9): cross-kind overlap is structurally
         zero, so a mixed grid wastes most of its cells on guaranteed blanks.
         One block per kind, ordered like the (kind-filtered) rows."""
-        knames = [r["name"] for r in rows if r["kind"] == kind]
+        knames = [r["name"] for r in rows if r["kind"] == kind and r["enabled"]]
         kmatrix = [
             {"name": a,
              "cells": [{"other": b, "pct": (None if a == b else by_pair.get((a, b), 0))}

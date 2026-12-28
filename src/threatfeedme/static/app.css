@@ -120,6 +120,10 @@ input::placeholder { color:var(--dim); }
 .ind-url { display:block; max-width:300px; overflow:hidden; text-overflow:ellipsis;
            white-space:nowrap; direction:rtl; text-align:left;
            font-size:.76em; color:var(--dim); }
+.no-sub .ind-sub { display:none; }
+.ind-open { padding:0; border:0; background:none; font:inherit; color:inherit; cursor:pointer; text-align:left; }
+.ind-open:hover code, .ind-open:focus-visible code { text-decoration:underline; }
+.wl-modal-sub { margin:16px 0 8px; padding-top:14px; border-top:1px solid var(--line); font-size:14px; }
 .wl-url { display:block; word-break:break-all; font-size:.8em; color:var(--dim); }
 .row-off td { opacity:.5; }
 /* Overlap heatmap (collapsed by default) */
@@ -388,6 +392,7 @@ html[data-view="system"] #view-system { display:block; }
 
 /* ---- block-list cards (Lists view) ---- */
 .list-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; }
+.list-grid:has(.ub[open]) { align-items:start; }   /* an open URL builder must not stretch the card beside it */
 .lc { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px;
       display:flex; flex-direction:column; gap:11px; min-width:0; }
 .lc-rec { border-color:#2b6b52; background:linear-gradient(180deg, rgba(52,211,153,.05), transparent 60%), var(--card); }
@@ -543,10 +548,22 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
   .processing { animation:none; }
 }
 
+/* The feeds table needs about 1250px. Below that the buttons stack and the
+   text under a feed's name wraps, so Status and the actions stay on screen. */
+@media (max-width: 1420px) {
+  .feeds td:first-child { white-space:normal; min-width:230px; }
+  .feeds td:last-child { white-space:normal; min-width:92px; }
+  .feeds td:last-child .mini-btn, .feeds td:last-child .rm-btn { margin-bottom:4px; }
+}
+@media (max-width: 1000px) {
+  .feeds tr > :nth-child(5), .feeds tr > :nth-child(6) { display:none; }   /* First 7d, New 24h */
+  .panel-grid { grid-template-columns:1fr; }
+}
 /* ---- narrow screens: the rail becomes a scrolling top strip ---- */
 @media (max-width: 1100px) {
   .guide-grid { grid-template-columns:1fr; }
   .guide-more { grid-template-columns:1fr 1fr; }
+  .guide-more > :last-child:nth-child(odd) { grid-column:1 / -1; }
 }
 @media (max-width: 820px) {
   .shell { flex-direction:column; }
@@ -658,6 +675,7 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
    its panel (it did, and the page scrolled sideways at ~820px) */
 .cat-table { table-layout:fixed; }
 .cat-table th:nth-child(2), .cat-table td:nth-child(2) { width:84px; text-align:right; white-space:nowrap; font-family:var(--mono); font-size:13px; }
+.cat-table th:nth-child(2) { font-family:inherit; font-size:11px; }
 .cat-table th:last-child, .cat-table td:last-child { width:78px; text-align:center; }
 /* long list names may break anywhere; not the detail row under them, where
    it let the URL builder's buttons shrink to one character per line */

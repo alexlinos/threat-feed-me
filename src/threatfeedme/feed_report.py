@@ -23,6 +23,11 @@ from threatfeedme.scorer import fp_penalty_factor
 from threatfeedme.telemetry import feed_telemetry
 
 
+# How a shipped feed's row can have arrived (feeds.added_by). A shipped feed
+# that later left the metadata table is still not the operator's own.
+_SHIPPED_BY = frozenset({"seed", "sync-defaults", "sync-catalog"})
+
+
 def _top_overlap_map(matrix: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """Return {feed_name: {'feed': partner, 'pct': int}} for highest overlap > 0."""
     top: Dict[str, Dict[str, Any]] = {}
@@ -127,10 +132,18 @@ def build_feed_report(db, config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
                     "homepage": meta["homepage"],
                 })
 
-        if name in FEED_METADATA:
+        if name in FEED_METADATA or provenance.get(name) in _SHIPPED_BY:
             catalog_feeds.append(row)
         else:
             custom_feeds.append(row)
+
+    # The percentage is a share of the SMALLER feed, so the larger one "holds"
+    # it: "98% in phishunt" on a feed 100 times phishunt's size was backwards.
+    sizes = {n: t.get("indicators", 0) for n, t in tele_by_name.items()}
+    for r in catalog_feeds + custom_feeds:
+        top = r["top_overlap"]
+        if top:
+            top["holds"] = r["indicators"] > sizes.get(top["feed"], 0)
 
     # Sort enabled feeds first, then by exclusive indicator contribution.
     catalog_feeds.sort(key=lambda r: (not r["enabled"], r["kind"], -r["exclusive"], r["name"]))
@@ -257,7 +270,9 @@ def render_feed_report_markdown(report: Dict[str, Any]) -> str:
         "|---|---:|---:|---|---:|---:|---|",
     ])
     for r in enabled:
-        ov = f"{r['top_overlap']['pct']}% in `{r['top_overlap']['feed']}`" if r["top_overlap"] else "none"
+        top = r["top_overlap"]
+        ov = (f"{'holds ' if top['holds'] else ''}{top['pct']}% {'of' if top['holds'] else 'in'} `{top['feed']}`"
+              if top else "none")
         lines.append(
             f"| `{r['name']}` | {r['indicators']:,} | {r['exclusive_pct']}% ({r['exclusive']:,}) | "
             f"{ov} | {r['fp_count']} | {r['fp_penalty_factor']:.2f} | {r['health']['state']} |"

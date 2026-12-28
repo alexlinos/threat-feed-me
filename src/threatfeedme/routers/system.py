@@ -431,11 +431,11 @@ def dashboard(request: Request, _=Depends(require_auth)):
                                and not kind_scored[kind]),
                 "polled": _last_poll(kind, key),
                 "rule": rules.get(key, {}).get(kind),
+                "blurb": f.get("description_" + kind) or f["description"],
             }
         matrix_rows.append({
             "name": key,
             "label": f["label"],
-            "blurb": f["description"],
             "recommended": f["recommended"],
             "ip": cells["ip"],
             "domain": cells["domain"],

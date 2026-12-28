@@ -79,8 +79,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             <span class="polled{% if not m.polled %} never{% endif %}"><i aria-hidden="true"></i>{{ polled(m.polled) }}</span>
             {% endif %}
             <p class="vendor-links">Steps for
-                <a href="#integrations">FortiGate</a> · <a href="#integrations">Palo Alto</a> ·
-                <a href="#integrations">pfSense / OPNsense</a> · <a href="#integrations">every firewall</a></p>
+                <a href="#integrations" data-open="firewall-howto">FortiGate</a> · <a href="#integrations" data-open="firewall-howto">Palo Alto</a> ·
+                <a href="#integrations" data-open="firewall-howto">pfSense / OPNsense</a> · <a href="#integrations" data-open="firewall-howto">every firewall</a></p>
         </div>
         <div class="guide-more">
             {% if guide.high %}
@@ -124,7 +124,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     <span class="num" aria-hidden="true">2</span>
                     <div class="step-body">
                         <b>Your firewall is pulling</b>
-                        {% if guide.ip_poll %}<p>{{ guide.ip_poll.by }} fetched the {{ guide.ip_poll.tier }} IP list {% if guide.ip_poll.age_min < 1 %}just now{% elif guide.ip_poll.age_min < 120 %}{{ guide.ip_poll.age_min }} minutes ago{% else %}{{ guide.ip_poll.age_min // 60 }} hours ago{% endif %}.</p>
+                        {% if guide.ip_poll %}<p>{{ guide.ip_poll.by }} fetched the {{ guide.ip_poll.tier }} IP list {% if guide.ip_poll.age_min < 1 %}just now{% elif guide.ip_poll.age_min < 120 %}{{ guide.ip_poll.age_min }} minute{{ "s" if guide.ip_poll.age_min != 1 }} ago{% else %}{{ guide.ip_poll.age_min // 60 }} hours ago{% endif %}.</p>
                         {% else %}<p>Paste the URL into your firewall's external block list or threat feed setting. This ticks when it first polls, so a mistyped URL can't fail silently.</p>{% endif %}
                     </div>
                 </li>
@@ -208,7 +208,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 {% if cell.processing %}<span class="feeding" title="First fetch for this kind is running">Feeding<span class="feeding-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
                 {% else %}<span class="count-full">{{ '{:,}'.format(cell.count) }}</span><span class="count-compact">{{ cell.compact }}</span>{% endif %}
             </div>
-            <p class="lc-blurb">{{ row.blurb }}</p>
+            <p class="lc-blurb">{{ cell.blurb }}</p>
             {% if cell.rule %}<p class="lc-rule"{% if cell.rule.detail %} title="{{ cell.rule.detail }}"{% endif %}>{{ cell.rule.rule }}</p>{% endif %}
             <div class="url-row">
                 <input class="url-box" type="text" readonly value="{{ feed_base }}{{ cell.path }}.txt"
@@ -233,7 +233,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         DNS filter. Lists are cumulative (Medium includes High), whitelisted entries are removed, and an IP list
         never contains a domain. Use <b>Medium</b> for general outbound egress; for inbound rules protecting exposed
         public servers, consider <b>Everything</b> (or <b>Medium</b> plus <code>crowdsec_local</code> via <a href="#integrations">Connect</a>) to catch
-        single-source day-0 exploiters. <a href="#integrations">Step-by-step for your firewall →</a></p>
+        single-source day-0 exploiters. <a href="#integrations" data-open="firewall-howto">Step-by-step for your firewall →</a></p>
 </section>
 
 {# ======================= APPLICATIONS (vendor allow-lists) ============= #}
@@ -267,15 +267,15 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     </table>
     </div>
 
-    <form id="apps-add-form" class="wl-form apps-add" aria-label="Add an application list">
+    <form id="apps-add-form" onreset="this.filter_expr.hidden = true" class="wl-form apps-add" aria-label="Add an application list">
         <input class="ip" name="name" required pattern="[a-z0-9][a-z0-9-]{0,62}[a-z0-9]" maxlength="64"
                placeholder="list name" title="Lowercase letters, digits and dashes" aria-label="List name">
         <input class="reason" name="url" required type="url" maxlength="2048"
                placeholder="https://vendor.example/ip-ranges.txt" aria-label="Source URL">
-        <select name="format" aria-label="Format">
+        <select name="format" aria-label="Format" onchange="const f = this.form.filter_expr; f.hidden = this.value !== 'json'; if (f.hidden) f.value = ''">
             <option value="list">Plain list</option><option value="json">JSON</option>
         </select>
-        <input name="filter_expr" maxlength="512" placeholder="JSON filter, e.g. $.prefixes[*].ipv4Prefix"
+        <input name="filter_expr" hidden maxlength="512" placeholder="JSON filter, e.g. $.prefixes[*].ipv4Prefix"
                aria-label="JSON filter (JSON format only)">
         <select name="update_interval" aria-label="Refresh every">
             <option value="3600">Refresh hourly</option>
@@ -458,8 +458,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <h3 class="heat-title heat-title-{{ k.kind }}">{{ 'IP feeds' if k.kind == 'ip' else 'Domain feeds' }}</h3>
         {% if k.has_overlap %}
         <p class="hint" style="margin-top:8px">Each cell is the share of the <i>smaller</i> feed that
-           both report. Dark cells are pairs that are effectively one list: their agreement inflates
-           confidence tiers without adding evidence. Hover a cell to zoom it.</p>
+           both report. Red cells are pairs that are nearly one list, so their agreement counts for little.
+           Only feeds that are switched on are shown. Hover a cell to zoom it.</p>
         <div class="table-scroll">
         <div class="heat" style="grid-template-columns: 132px repeat({{ k.names|length }}, 26px)">
             <div></div>
@@ -513,7 +513,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <p class="hint">Firewalls poll the list URLs. UniFi and CrowdSec can't poll, so threat-feed-me pushes to
            them after every refresh. SIEMs and TIPs read the same lists over TAXII 2.1.</p>
     </div>
-    <details class="panel" open id="firewall-howto">
+    {# Folded: four open panels buried the CrowdSec and UniFi forms. One that
+       is switched on starts open, so its status and notices stay in view. #}
+    <details class="panel" id="firewall-howto">
         <summary><b>Firewalls and DNS filters</b>: where each URL goes</summary>
         <ul>
             <li><b>FortiGate:</b> Security Fabric → External Connectors → Create New → <i>IP Address Threat Feed</i> for IP URLs, <i>Domain Name Threat Feed</i> for domain URLs, then paste the URL. IP connectors are used as address objects in firewall policies. Domain connectors are used in <b>DNS Filter profiles</b>: Security Profiles → DNS Filter → the connector appears in the category table under the <i>Threat Feeds</i> group (top or bottom of the list depending on firmware) → set it to <i>Redirect to Block Portal</i>, then apply the profile to the policy carrying client DNS. Bonus: adding the IP connector under the same profile's <i>External IP Block Lists</i> also blocks lookups whose answers resolve to blocked IPs.</li>
@@ -524,7 +526,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             <li><b>Check Point</b> (R81+ SmartConsole): Security Policies → Threat Prevention → Custom Policy Tools → Indicators → New → <i>External IOC Feed</i>, paste the URL.</li>
             <li><b>UniFi (UDM / UDM Pro / SE):</b> can't poll a URL — use the <i>UniFi integration</i>
                 panel below instead: it pushes the tier into network lists on the
-                gateway after every refresh. Device limitations to know: lists cap ~10k entries and
+                gateway after every refresh. Device limitations to know: each list it pushes holds 5,000 addresses and
                 <b>a policy can reference only ONE list</b> (every firmware), so <b>High = 1 list =
                 1 policy per direction</b>, Medium = 4 lists, Everything = 10 — one policy each.
                 Push High unless you enjoy policy bookkeeping.</li>
@@ -544,7 +546,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         If a URL shows a loopback address, replace the host with this server's LAN IP or hostname.
     </details>
 
-    <details class="panel" open id="taxii-panel">
+    <details class="panel" id="taxii-panel">
         <summary><b>TAXII 2.1</b>: read-only STIX for SIEMs and TIPs</summary>
         <p class="hint">Sentinel, QRadar, MISP and OpenCTI can subscribe to the same six lists as the feed URLs.</p>
         <div class="url-row" style="max-width:560px">
@@ -557,7 +559,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     {# CrowdSec, both directions (v2.5.0). Settings in a DB row; the machine
        login and bouncer key are write-only into the data-volume .env and
        bound to the LAPI (changing it clears them). Test is read-only. #}
-    <details class="panel" open id=crowdsec-panel>
+    <details class="panel"{% if pulse.crowdsec %} open{% endif %} id=crowdsec-panel>
         <summary><b>CrowdSec integration</b>: publish tiers to your bouncers, pull its decisions as feeds</summary>
         <p class="hint" style="margin-top:8px"><b>Publish:</b> after every refresh, the chosen IP
            tier is written into your CrowdSec Local API as ban decisions, so every CrowdSec
@@ -602,7 +604,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
        tier into firewall groups after every refresh. Everything managed
        here — settings in a DB row, credentials write-only into the
        data-volume .env (feed-API-key mechanics), Test = read-only. #}
-    <details class="panel" open id=unifi-panel>
+    <details class="panel"{% if pulse.unifi %} open{% endif %} id=unifi-panel>
         <summary><b>UniFi integration</b>: push IP tiers into UDM firewall groups</summary>
         <p class="hint" style="margin-top:8px">UniFi gateways can't poll a blocklist URL, so
            threat-feed-me pushes instead: after every refresh it maintains firewall groups named
@@ -746,7 +748,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                        value="{{ a.username or '' }}" placeholder="Username" aria-label="Username">
                 <input id="si-pass" class="text-input" type="password" autocomplete="new-password" required
                        minlength="{{ a.min_password }}" maxlength="128"
-                       placeholder="New password ({{ a.min_password }}+ characters)" aria-label="New password">
+                       placeholder="New password ({{ a.min_password }}+)" title="At least {{ a.min_password }} characters" aria-label="New password, at least {{ a.min_password }} characters">
                 <input id="si-pass2" class="text-input" type="password" autocomplete="new-password" required
                        placeholder="Repeat the new password" aria-label="Repeat the new password">
                 {% if a.source == 'dashboard' %}<input id="si-current" class="text-input" type="password"

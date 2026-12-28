@@ -13,6 +13,7 @@ RETIRED_CATALOG_FEEDS: frozenset[str] = frozenset({
     "urlhaus_hostfile",
     "abuse_ch_threatfox",
     "bbcan177",
+    "joewein_dom_bl",
 })
 
 REQUIRED_METADATA_FIELDS: tuple[str, ...] = (

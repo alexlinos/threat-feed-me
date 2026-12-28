@@ -3,7 +3,7 @@
 {% block content %}
     <div class="view-head">
         <h1>Indicators</h1>
-        <p class="hint">The deduplicated result across all feeds. Search for an IP or domain, add one manually,
+        <p class="hint">The deduplicated result across all feeds. Search for an IP or domain, click one to see why it is listed, add one manually,
            or remove one (removing whitelists it everywhere, so a refresh won't bring it back).</p>
     </div>
     <div class="toolbar">
@@ -22,7 +22,7 @@
         <thead><tr><th>Indicator</th><th>Tier</th><th>Score</th>
             <th title="Independent witnesses: each source's vote is discounted by its measured overlap with sources already counted. Includes netblock votes, so it can exceed the listed sources.">Votes</th>
             <th>Sources</th>
-            <th title="The URL a URL-shaped feed submitted, for feeds published as a list of URLs. It is what separates a payload parked on a shared platform from malware on a domain the attacker owns. Blank for domain and IP feeds, and for rows ingested before it was retained.">Submitted URL</th>
+            <th class="ind-sub" title="The URL a URL-shaped feed submitted, for feeds published as a list of URLs. It is what separates a payload parked on a shared platform from malware on a domain the attacker owns. Blank for domain and IP feeds, and for rows ingested before it was retained.">Submitted URL</th>
             <th></th></tr></thead>
         <tbody id="ind-body"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
     </table>
@@ -39,7 +39,7 @@
             <option value="{{ all_feeds }}">All tiers</option>
             <option value="tier:high">High only</option>
             <option value="tier:medium">Medium only</option>
-            <option value="tier:low">Low only</option>
+            <option value="tier:low">Everything only</option>
         </select>
         {# No preselected reason: "False positive" sorts first and lowers the
            reporting feeds' reputation, so defaulting to it penalized feeds
@@ -54,12 +54,12 @@
     </form>
     <div class="table-scroll">
     <table>
-        <thead><tr><th>IP</th><th>Scope</th><th>Reason</th><th>Added by</th><th></th></tr></thead>
+        <thead><tr><th>Value</th><th>Scope</th><th>Reason</th><th>Added by</th><th></th></tr></thead>
         <tbody>
         {% for w in whitelist_rows %}
             <tr>
                 <td><code>{{ w.ip }}</code> <a class="vt-btn" href="https://www.virustotal.com/gui/search/{{ w.ip|urlencode }}" target="_blank" rel="noopener noreferrer" title="Look up on VirusTotal">VT</a></td>
-                <td>{% if w.feed_name == all_feeds %}All tiers{% elif w.feed_name.startswith('tier:') %}<code>{{ w.feed_name.split(':')[1]|capitalize }} only</code>{% else %}<code>{{ w.feed_name }}</code>{% endif %}</td>
+                <td>{% if w.feed_name == all_feeds %}All tiers{% elif w.feed_name.startswith('tier:') %}<code>{{ 'Everything' if w.feed_name == 'tier:low' else w.feed_name.split(':')[1]|capitalize }} only</code>{% else %}<code>{{ w.feed_name }}</code>{% endif %}</td>
                 <td><span class="{{ w.reason_class }}">{{ w.reason_label }}</span><span class="muted" style="font-size:.85em">{% if w.reason %} {{ w.reason }}{% endif %}</span></td>
                 <td>{{ w.added_by }}</td>
                 <td><button class="rm-btn" onclick='removeWl({{ w.ip|tojson }}, {{ w.feed_name|tojson }})'>Remove</button></td>
@@ -105,9 +105,9 @@
 {% endblock %}
 
 {% block modals %}
-<div class="modal-overlay" id="wl-modal" role="dialog" aria-modal="true" aria-label="Whitelist indicator">
+<div class="modal-overlay" id="wl-modal" role="dialog" aria-modal="true" aria-label="Indicator details">
     <div class="modal">
-        <h3>Whitelist indicator</h3>
+        <h3>Indicator details</h3>
         <p class="muted" id="wl-modal-ip"></p>
         <div class="field">
             <label>Reported by</label>
@@ -118,6 +118,7 @@
             <label>Submitted URL (from the feed)</label>
             <code class="wl-url" id="wl-modal-url"></code>
         </div>
+        <h4 class="wl-modal-sub">Whitelist it</h4>
         <div class="field">
             <label for="wl-modal-scope">Scope: whitelist from which tier?</label>
             <select id="wl-modal-scope"></select>
