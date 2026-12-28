@@ -96,6 +96,32 @@ def test_list_cards_state_their_votes(client):
     assert "More than 2.1 votes" in html and "More than 1.33 votes" in html
 
 
+def test_switched_off_feeds_fold_at_the_end_of_their_group(client):
+    from threatfeedme import core
+    db = core.db
+    def table():
+        html = client.get("/").text
+        return html[html.index('<table class="feeds">'):html.index("</table>", html.index('<table class="feeds">'))]
+    try:
+        db.set_feed_enabled("spamhaus_drop", True)
+        db.set_feed_enabled("custom_honeypot", True)
+        assert "off-toggle" not in table()
+        for off, on in (("custom_honeypot", "spamhaus_drop"),
+                        ("spamhaus_drop", "custom_honeypot")):
+            db.set_feed_enabled(on, True)
+            db.set_feed_enabled(off, False)
+            live, folded = table().split("Switched off (1)")
+            assert f"<b>{on}</b>" in live and "hidden" not in live
+            assert f"<b>{off}</b>" in folded and 'data-off="ip" hidden' in folded
+        # a feed waiting for review is off too, but the operator has to see it
+        db.set_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop", "1")
+        assert "off-toggle" not in table()
+    finally:
+        db.delete_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop")
+        for name in ("spamhaus_drop", "custom_honeypot"):
+            db.set_feed_enabled(name, True)
+
+
 def test_unknown_feed_returns_404(client):
     assert client.get("/feeds/bogus.txt").status_code == 404
 

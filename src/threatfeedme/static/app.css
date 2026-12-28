@@ -212,6 +212,13 @@ input::placeholder { color:var(--dim); }
 .feeds .group-row td { background:var(--card-2); font-size:.78em; font-weight:650; text-transform:uppercase; letter-spacing:.12em; padding:7px 8px; border-left:3px solid var(--dim); }
 .feeds .group-ip td { color:var(--accent-hi); border-left-color:var(--accent); }
 .feeds .group-domain td { color:var(--purple); border-left-color:var(--purple); }
+.feeds tr[hidden] { display:none; }
+.feeds .off-row td { padding:0; }
+.off-toggle { width:100%; padding:11px 9px; text-align:left; background:none; border:0; color:var(--muted);
+              font:inherit; font-weight:600; cursor:pointer; }
+.off-toggle:hover { color:var(--ink); }
+.off-toggle::before { content:'▸'; display:inline-block; width:1.3em; color:var(--dim); }
+.off-toggle[aria-expanded="true"]::before { content:'▾'; }
 .feeds .group-row .muted { text-transform:none; letter-spacing:normal; font-weight:400; }
 
 /* Per-kind overlap block titles inside the disclosure */

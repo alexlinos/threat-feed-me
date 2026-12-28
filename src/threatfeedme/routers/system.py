@@ -491,9 +491,10 @@ def dashboard(request: Request, _=Depends(require_auth)):
             # Problems float (D9): a feed that is erroring, stale, or
             # reputation-degraded surfaces above healthy rows within its kind
             # group — a monitoring table must not hide its alarms mid-scroll.
-            "problem": bool(
+            # A feed that is switched off has nothing to fix.
+            "problem": bool(fsrc.enabled and (
                 (tele and tele["health"]["state"] in ("error", "stale"))
-                or degraded_pct is not None),
+                or degraded_pct is not None)),
             # API-key UI: only whether a key exists — never the value.
             "auth_env": fsrc.auth_env,
             # Multi-credential feeds (comma-separated auth_env): the badge
@@ -506,9 +507,11 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "meta": get_feed_metadata(fsrc.name),
         })
     # Within each kind group: problems first, then the feeds you would most
-    # miss (exclusive contribution), then size, then name.
+    # miss (exclusive contribution), then size, then name. Switched-off feeds
+    # go last: their old counts used to sort them in among the live ones.
     feed_rows.sort(key=lambda r: (
         0 if r["pending"] else 1,      # waiting on the operator: top bar links here
+        0 if r["enabled"] else 1,
         0 if r["problem"] else 1,
         -(r["tele"]["exclusive"] if r["tele"] else 0),
         -(r["indicators"] or 0),
@@ -529,6 +532,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "kind": kind,
             "label": label,
             "feed_count": len(rows),
+            "off_count": sum(not r["enabled"] and not r["pending"] for r in rows),
             "entry_count": total_inds[kind],
         })
 

@@ -182,6 +182,19 @@ async function removeFeed(name, btn) {
 // Flip a feed on/off. Update the row's dimmed styling immediately so the
 // change is visible without waiting for a full page reload (the row used to
 // stay greyed until refresh). Revert the toggle if the server rejects it.
+// Switched-off feeds fold into one row per kind. An opened fold stays open
+// across the reload that follows a switch, a refresh or a remove.
+function toggleOffFeeds(btn, open) {
+    if (open === undefined) open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    document.querySelectorAll('tr[data-off="' + btn.dataset.kind + '"]').forEach(r => { r.hidden = !open; });
+    try { sessionStorage.setItem('tfm.off.' + btn.dataset.kind, open ? '1' : ''); } catch (e) {}
+}
+document.querySelectorAll('.off-toggle').forEach(b => {
+    let open = false;
+    try { open = sessionStorage.getItem('tfm.off.' + b.dataset.kind) === '1'; } catch (e) {}
+    if (open) toggleOffFeeds(b, true);
+});
 async function toggleFeed(el, name) {
     const enabled = el.checked;
     const row = el.closest('tr');

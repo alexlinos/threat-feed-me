@@ -295,7 +295,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     <div class="view-head">
         <h1 id="feeds-title">Feeds</h1>
         <p class="hint">Grouped by what the feeds produce, and sorted within each group by what each one
-           contributes that nothing else does, after any feed with a problem, which always floats to the top.
+           contributes that nothing else does. Feeds with a problem come first; switched-off feeds are folded at the end.
            <b>Unique</b> is the share of a feed's entries no other feed reports (within its own kind);
            <b>first</b> is how often it saw a threat before anyone else; <b>new</b> and the status catch a feed
            that has quietly gone stale.</p>
@@ -320,15 +320,24 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         </tr></thead>
         <tbody>
         {% for g in feed_groups %}
-            {# Slim kind-group header (D9). No collapse on purpose: this is a
+            {# Slim kind-group header (D9). Live feeds never collapse: this is a
                monitoring surface, and a collapsed group is where a feed rots
-               unseen. Long scroll is the honest trade. #}
+               unseen. Switched-off feeds can't rot, so they fold into one row
+               (maintainer, 2026-12-28); feeds awaiting review stay out of it. #}
             <tr class="group-row group-{{ g.kind }}"><td colspan="8">
                 {{ g.label }} <span class="muted">· {{ g.feed_count }} feed{{ 's' if g.feed_count != 1 }} ·
                 {{ '{:,}'.format(g.entry_count) }} distinct indicators</span>
             </td></tr>
+            {% set ns = namespace(fold=false) %}
             {% for row in feed_rows if row.kind == g.kind %}
-            <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}>
+            {% set folded = not row.enabled and not row.pending %}
+            {% if folded and not ns.fold %}{% set ns.fold = true %}
+            <tr class="off-row"><td colspan="8">
+                <button type="button" class="off-toggle" aria-expanded="false" data-kind="{{ g.kind }}"
+                    onclick="toggleOffFeeds(this)">Switched off ({{ g.off_count }})</button>
+            </td></tr>
+            {% endif %}
+            <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}{% if folded %} data-off="{{ g.kind }}" hidden{% endif %}>
                 <td>
                     <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
