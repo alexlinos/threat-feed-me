@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T13:30:48Z",
+ "generated_at": "2026-12-28T03:41:09Z",
  "vendors": {
   "AWS": {
    "description": "Amazon Web Services address ranges per service, across all regions. AMAZON and EC2 are rentable space. These ranges also host other customers' workloads, so allowing them lets anything running there through.",
@@ -78,8 +78,8 @@
    "group": "All regions",
    "description": "Amazon Web Services AMAZON ranges, all regions.",
    "format": "list",
-   "entries": 9497,
-   "bytes": 163263,
+   "entries": 9496,
+   "bytes": 163249,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-amazon.txt"
   },
   {
@@ -221,8 +221,8 @@
    "group": "All regions",
    "description": "Amazon Web Services EC2 ranges, all regions.",
    "format": "list",
-   "entries": 4524,
-   "bytes": 80723,
+   "entries": 4523,
+   "bytes": 80709,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/aws-ec2.txt"
   },
   {
@@ -573,8 +573,8 @@
    "group": "",
    "description": "GitHub actions address ranges from the GitHub meta API.",
    "format": "list",
-   "entries": 8350,
-   "bytes": 151641,
+   "entries": 7475,
+   "bytes": 127820,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/github-actions.txt"
   },
   {
@@ -639,8 +639,8 @@
    "group": "",
    "description": "GitHub web address ranges from the GitHub meta API.",
    "format": "list",
-   "entries": 115,
-   "bytes": 1924,
+   "entries": 117,
+   "bytes": 1957,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/github-web.txt"
   },
   {
@@ -1827,8 +1827,8 @@
    "group": "All regions",
    "description": "Azure service tag AzureCloud address prefixes, all regions.",
    "format": "list",
-   "entries": 8245,
-   "bytes": 175745,
+   "entries": 2269,
+   "bytes": 41702,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-azurecloud.txt"
   },
   {
@@ -2003,8 +2003,8 @@
    "group": "All regions",
    "description": "Azure service tag AzureIoTHub address prefixes, all regions.",
    "format": "list",
-   "entries": 814,
-   "bytes": 16342,
+   "entries": 733,
+   "bytes": 14981,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-azureiothub.txt"
   },
   {
@@ -2135,8 +2135,8 @@
    "group": "All regions",
    "description": "Azure service tag AzureSecurityCenter address prefixes, all regions.",
    "format": "list",
-   "entries": 407,
-   "bytes": 6593,
+   "entries": 423,
+   "bytes": 6867,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-azuresecuritycenter.txt"
   },
   {
@@ -2146,8 +2146,8 @@
    "group": "All regions",
    "description": "Azure service tag AzureSentinel address prefixes, all regions.",
    "format": "list",
-   "entries": 541,
-   "bytes": 9486,
+   "entries": 546,
+   "bytes": 9568,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-azuresentinel.txt"
   },
   {
@@ -2344,8 +2344,8 @@
    "group": "All regions",
    "description": "Azure service tag EOPExternalPublishedIPs address prefixes, all regions.",
    "format": "list",
-   "entries": 149,
-   "bytes": 2360,
+   "entries": 21,
+   "bytes": 352,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-eopexternalpublishedips.txt"
   },
   {
@@ -2553,8 +2553,8 @@
    "group": "All regions",
    "description": "Azure service tag PowerBI address prefixes, all regions.",
    "format": "list",
-   "entries": 1059,
-   "bytes": 19144,
+   "entries": 1061,
+   "bytes": 19177,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-powerbi.txt"
   },
   {
@@ -2564,8 +2564,8 @@
    "group": "All regions",
    "description": "Azure service tag PowerPlatformInfra address prefixes, all regions.",
    "format": "list",
-   "entries": 1532,
-   "bytes": 25546,
+   "entries": 1535,
+   "bytes": 25592,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-powerplatforminfra.txt"
   },
   {
@@ -2575,8 +2575,8 @@
    "group": "All regions",
    "description": "Azure service tag PowerPlatformPlex address prefixes, all regions.",
    "format": "list",
-   "entries": 431,
-   "bytes": 7171,
+   "entries": 433,
+   "bytes": 7203,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/azure-powerplatformplex.txt"
   },
   {
@@ -2784,8 +2784,8 @@
    "group": "All regions",
    "description": "All Okta production and preview cell IP ranges.",
    "format": "list",
-   "entries": 2356,
-   "bytes": 39500,
+   "entries": 2360,
+   "bytes": 39556,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-all.txt"
   },
   {
@@ -2796,7 +2796,7 @@
    "description": "Okta APAC cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 276,
-   "bytes": 4567,
+   "bytes": 4571,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-apac.txt"
   },
   {
@@ -2807,7 +2807,7 @@
    "description": "Okta Canada cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 107,
-   "bytes": 1821,
+   "bytes": 1822,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-ca.txt"
   },
   {
@@ -2818,7 +2818,7 @@
    "description": "Okta EMEA cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
    "entries": 567,
-   "bytes": 9541,
+   "bytes": 9536,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-emea.txt"
   },
   {
@@ -2839,8 +2839,8 @@
    "group": "By region",
    "description": "Okta Preview cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
-   "entries": 313,
-   "bytes": 5268,
+   "entries": 314,
+   "bytes": 5275,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-preview.txt"
   },
   {
@@ -2850,8 +2850,8 @@
    "group": "By region",
    "description": "Okta US cell IP ranges (Core, Workflows, PAM).",
    "format": "list",
-   "entries": 1288,
-   "bytes": 21637,
+   "entries": 1291,
+   "bytes": 21686,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-us.txt"
   },
   {
@@ -2861,8 +2861,8 @@
    "group": "By service",
    "description": "Okta Core IP ranges across all regions.",
    "format": "list",
-   "entries": 2205,
-   "bytes": 36972,
+   "entries": 2208,
+   "bytes": 37007,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-core.txt"
   },
   {
@@ -2872,8 +2872,8 @@
    "group": "By service",
    "description": "Okta Privileged Access (PAM) IP ranges across all regions.",
    "format": "list",
-   "entries": 151,
-   "bytes": 2528,
+   "entries": 152,
+   "bytes": 2549,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-pam.txt"
   },
   {
@@ -2883,8 +2883,8 @@
    "group": "By service",
    "description": "Okta Workflows IP ranges across all regions.",
    "format": "list",
-   "entries": 569,
-   "bytes": 9494,
+   "entries": 572,
+   "bytes": 9533,
    "url": "https://raw.githubusercontent.com/alexlinos/threat-feed-me/infra-snapshots/catalog/okta-workflows.txt"
   },
   {
