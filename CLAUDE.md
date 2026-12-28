@@ -1449,6 +1449,22 @@ read-through changed. What to keep in mind:
 - **Judge a candidate feed against the feeds that ship enabled** (maintainer,
   2026-12-28), not against one live install: the IP half was nearly left out
   because OTX covered it there, and OTX ships off.
+- **Three scoring fixes that keep the moving tier lines** (the full redesign
+  is on `scoring-redesign`, for 2.9):
+  - Switched-off feeds are out of the overlap, out of the roster fingerprint
+    (switching one is a roster change, so the lines are redrawn) and out of
+    the served lists: `row_included` drops an entry when only switched-off
+    feeds list it. `_served_counts` subtracts the same rows
+    (`disabled_only_rows`), and `serve_fingerprint` includes the set.
+  - Overlap is measured on current listings plus the vote grace
+    (`get_listing_overlap`), not on attribution history. Measured on a
+    2026-11-16 install's data: 331 IPs moved up to High (5,497 to 5,828),
+    997 up to Medium, none moved down, domains unchanged. A new install sees
+    no change. The dashboard's overlap map still shows history.
+  - Lists that can be cut short sort by tier before score
+    (`_STRONGEST_FIRST_SQL`).
+  - Not solved here: the lines still move when the roster changes. Adding
+    Vetter and Trapline to a default install moved High's line from 2.20 to 2.30.
 - **Accepting a vendor alert** (Azure and GitHub, 2026-12-28): run
   infra_watch + build_catalog on a copy of `infra-snapshots` first and
   compare the built lists by name and by address space. A 12-21% change in

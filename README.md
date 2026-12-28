@@ -269,7 +269,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   and a curated core of OS-update/CDN/mail infrastructure (plus your own
   `safety.known_good_domains`) can never be blocked, subdomains included.
 - **Runtime feed management**: Add, remove, enable/disable, and mix-and-match
-  feeds from the dashboard, including your own custom URL or local-file feeds
+  feeds from the dashboard, including your own custom URL or local-file feeds Switching a feed off takes the entries only it listed off
+  every list at once.
 - **Force refresh, scheduling & retention**: Refresh all feeds (or one) on
   demand, set the default refresh interval for feeds that don't set their own (60 minutes out of the box), and set how long
   an IP is kept after it drops out of every feed (default 14 days; `0` = keep
@@ -310,7 +311,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 - **UniFi push**: UDM gateways can't poll a URL, so the lists are pushed into
   UniFi network lists after every refresh
 - **Multi-format export**: text, CSV and JSON; `?limit=N` returns only the N
-  strongest entries, for firewalls that limit list size; `?hosts=1` and
+  strongest entries (High first, then Medium, then the rest), for firewalls
+  that limit list size; `?hosts=1` and
   `?family=4|6` shape a list for one firewall; ETags so unchanged lists cost
   a 304. The dashboard's URL builder composes these for your firewall.
 - **Application allow-lists**: vendor ranges and domains (Microsoft 365,

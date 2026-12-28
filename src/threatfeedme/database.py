@@ -2,6 +2,8 @@
 """
 import logging
 import sqlite3
+import zlib
+from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any, Set, Tuple
@@ -114,6 +116,13 @@ CURRENT_ATTRIBUTION_SQL = (
     "WHERE sl.source_name = s.source_name AND sl.ip = i.ip) "
     "OR NOT EXISTS (SELECT 1 FROM source_seeded sd "
     "WHERE sd.source_name = s.source_name))")
+
+# Strongest first, for every list that can be cut short (?limit=N, the push
+# caps). Tier leads: the score also carries recency, so a fresh Low could
+# outrank an older High and push it off a capped list.
+_STRONGEST_FIRST_SQL = (
+    "CASE i.tier WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, "
+    "i.confidence_score DESC, i.effective_votes DESC, i.ip")
 
 
 def _sources_sql(current: bool) -> str:
@@ -1056,7 +1065,7 @@ class Database:
     def iter_served_rows(self, kind: str, tiers, batch: int = 5000):
         """Lean stream for the firewall feed URLs: plain tuples
         (ip, cidr, sources, confidence_score, tier, first_seen, last_seen) in
-        score order — no ThreatIndicator object and no json.loads of every
+        strongest-first order — no ThreatIndicator object and no json.loads of every
         row's metadata. Building a model per row made a /feeds/low.txt poll
         over ~560k IPs peak around 1.6 GB, so two overlapping polls could
         exceed the container's memory cap (review 2026-09-22). `ip` breaks
@@ -1071,7 +1080,7 @@ class Database:
                 " WHERE indicator_id = i.id), "
                 "i.confidence_score, i.tier, i.first_seen, i.last_seen "
                 f"FROM indicators i WHERE i.kind = ? AND i.tier IN ({marks}) "
-                "ORDER BY i.confidence_score DESC, i.ip",
+                f"ORDER BY {_STRONGEST_FIRST_SQL}",
                 [kind] + values)
             while True:
                 rows = cur.fetchmany(batch)
@@ -1119,7 +1128,8 @@ class Database:
         """Cheap version of everything a served feed contains, so a cached
         body is reused until something it depends on changes: indicator rows
         (count + max rowid catch adds, purges and sweeps), the rescore stamp
-        (tiers and scores change in place), and the live whitelist."""
+        (tiers and scores change in place), the live whitelist, and which
+        feeds are switched off (their own entries are not served)."""
         with self._cursor() as cur:
             n, top = cur.execute(
                 "SELECT COUNT(*), COALESCE(MAX(rowid), 0) FROM indicators").fetchone()
@@ -1129,7 +1139,8 @@ class Database:
                 "SELECT COUNT(*), COALESCE(MAX(rowid), 0), "
                 "COALESCE(MIN(expires_at), '') FROM whitelist "
                 "WHERE expires_at IS NULL OR expires_at > ?", (_utcnow_iso(),)).fetchone()
-        return f"{n}:{top}:{stamp[0] if stamp else ''}:{wl[0]}:{wl[1]}:{wl[2]}"
+        off = zlib.crc32("\n".join(sorted(self.disabled_feed_names())).encode())
+        return f"{n}:{top}:{stamp[0] if stamp else ''}:{wl[0]}:{wl[1]}:{wl[2]}:{off:x}"
 
     def get_indicators_by_kind_and_tiers(self, kind: str, tiers,
                                          batch: int = 5000) -> List[ThreatIndicator]:
@@ -1142,7 +1153,7 @@ class Database:
                 "SELECT i.*, (SELECT GROUP_CONCAT(source_name) FROM indicator_sources "
                 "WHERE indicator_id = i.id) AS sources_str "
                 f"FROM indicators i WHERE i.kind = ? AND i.tier IN ({marks}) "
-                "ORDER BY i.confidence_score DESC",
+                f"ORDER BY {_STRONGEST_FIRST_SQL}",
                 (kind,) + tuple(t.value for t in tiers),
             )
             for r in cur.fetchall():
@@ -1249,7 +1260,7 @@ class Database:
             cur.execute(
                 f"SELECT i.*, {_sources_sql(current_sources)} AS sources_str "
                 f"FROM indicators i WHERE i.tier IN ({marks}){kind_sql} "
-                "ORDER BY i.confidence_score DESC, i.effective_votes DESC, i.ip",
+                f"ORDER BY {_STRONGEST_FIRST_SQL}",
                 values)
             while True:
                 rows = cur.fetchmany(batch)
@@ -1644,6 +1655,7 @@ class Database:
         # both — the gate lives in row_included, so no caller can forget them.
         mapping.never_block = self.get_never_block_matcher()
         mapping.ownership_guard = self.get_ownership_guard()
+        mapping.disabled_feeds = self.disabled_feed_names()
         return mapping
 
     # ==================== NEVER-BLOCK (operator hard exclusion) ====================
@@ -2144,6 +2156,47 @@ class Database:
                 "GROUP BY a.source_name, b.source_name"
             )
             return [{"a": r['x'], "b": r['y'], "n": r['n']} for r in cur.fetchall()]
+
+    def get_listing_overlap(self, current: bool = True, exclude=()):
+        """(sizes, pairs) for the scorer: indicators per feed, and per pair of
+        feeds, over what feeds list now plus the vote grace (or all history
+        when `current` is false). Feeds in `exclude` are left out. Rows are
+        counted by feed combination, of which there are a few hundred."""
+        combos: Counter = Counter()
+        where = f" WHERE {CURRENT_ATTRIBUTION_SQL}" if current else ""
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT GROUP_CONCAT(s.source_name) AS srcs FROM indicators i "
+                f"JOIN indicator_sources s ON s.indicator_id = i.id{where} GROUP BY i.id")
+            for row in cur:
+                combos[row['srcs']] += 1
+        sizes: Counter = Counter()
+        pairs: Counter = Counter()
+        for srcs, n in combos.items():
+            names = sorted(set(srcs.split(",")) - set(exclude))
+            for i, a in enumerate(names):
+                sizes[a] += n
+                for b in names[i + 1:]:
+                    pairs[a, b] += n
+        return dict(sizes), dict(pairs)
+
+    def disabled_feed_names(self) -> set:
+        with self._cursor() as cur:
+            return {r['name'] for r in cur.execute("SELECT name FROM feeds WHERE enabled = 0")}
+
+    def disabled_only_rows(self, disabled) -> list:
+        """(ip, kind, tier) of rows no feed outside `disabled` ever listed:
+        what row_included leaves out for them."""
+        if not disabled:
+            return []
+        marks = ",".join("?" * len(disabled))
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT i.ip, i.kind, i.tier FROM indicators i WHERE i.id IN "
+                f"(SELECT indicator_id FROM indicator_sources WHERE source_name IN ({marks})) "
+                "AND NOT EXISTS (SELECT 1 FROM indicator_sources s WHERE s.indicator_id = i.id "
+                f"AND s.source_name NOT IN ({marks}))", list(disabled) * 2)
+            return [tuple(r) for r in cur.fetchall()]
 
     def get_source_counts(self, kind: str = None) -> Dict[str, int]:
         """How many indicators each source currently reports. Together with

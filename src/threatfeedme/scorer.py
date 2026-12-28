@@ -204,10 +204,9 @@ class ConfidenceScorer:
         self._source_sizes = {}
         # Votes come from what feeds list now plus a short grace after a drop
         # (database.CURRENT_ATTRIBUTION_SQL; the grace itself is enforced by
-        # pipeline pruning source_left before every rescore). Overlap ratios
-        # stay on attribution history either way: they estimate how
-        # correlated two PUBLISHERS are, and the retention window is a far
-        # larger sample of that than a single snapshot.
+        # pipeline pruning source_left before every rescore). Overlap is
+        # measured on the same listings, so two installs with the same feeds
+        # discount alike however long each has been running.
         self.current_votes = current_votes_enabled(config)
 
         # Reputation weights are driven by config/DB (via pipeline.scorer_config)
@@ -543,8 +542,8 @@ class ConfidenceScorer:
         if self._overlap is not None:
             return self._overlap
         try:
-            sizes = self.db.get_source_counts()
-            pairs = self.db.get_feed_overlap()
+            sizes, pairs = self.db.get_listing_overlap(
+                current=self.current_votes, exclude=self.disabled_sources)
         except Exception:
             # Fail-safe but LOUD: with no overlap data every source counts as
             # an independent witness, so correlated feeds inflate votes and
@@ -556,11 +555,8 @@ class ConfidenceScorer:
             return self._overlap
         self._source_sizes = sizes
         ov = {}
-        for p in pairs:
-            smaller = min(sizes.get(p['a'], 0), sizes.get(p['b'], 0))
-            if smaller:
-                r = min(1.0, p['n'] / smaller)
-                ov[(p['a'], p['b'])] = ov[(p['b'], p['a'])] = r
+        for (a, b), n in pairs.items():
+            ov[(a, b)] = ov[(b, a)] = min(1.0, n / min(sizes[a], sizes[b]))
         self._overlap = ov
         return ov
 
@@ -665,7 +661,8 @@ class ConfidenceScorer:
 
     def _source_fingerprint(self, kind: str = 'ip') -> Dict[str, int]:
         """Roster fingerprint for one kind: {feed_name: attribution count}
-        over indicators OF THAT KIND only.
+        over indicators OF THAT KIND only. Switched-off feeds cast no vote, so
+        they are left out: switching one on or off is a roster change.
 
         Two properties matter here. Per-kind: the shared whole-roster
         snapshot let routine IP-feed churn force a DOMAIN break recompute
@@ -675,7 +672,8 @@ class ConfidenceScorer:
         change, so the "held stable between rescores" guarantee never
         actually held on a live system."""
         try:
-            return {n: int(c) for n, c in self.db.get_source_counts(kind=kind).items()}
+            return {n: int(c) for n, c in self.db.get_source_counts(kind=kind).items()
+                    if n not in self.disabled_sources}
         except Exception:
             return {}
 

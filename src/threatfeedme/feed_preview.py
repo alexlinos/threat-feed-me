@@ -92,6 +92,10 @@ def preview_feed_impact(
     current_medium = 0
     current_everything = 0
     eligible_list = sorted(eligible)
+    # Entries only switched-off feeds list are not served, so they are not part
+    # of today's lists, and this feed listing them adds them.
+    unserved = {ip: tier for ip, k, tier in
+                db.disabled_only_rows(db.disabled_feed_names()) if k == kind}
     with db._cursor() as cur:
         cur.execute(
             "SELECT tier, COUNT(*) AS cnt FROM indicators WHERE kind = ? GROUP BY tier",
@@ -117,6 +121,12 @@ def preview_feed_impact(
                 tier = (row["tier"] or ConfidenceTier.LOW.value).lower()
                 votes = float(row["effective_votes"] or 0.0)
                 existing[row["ip"]] = (tier, votes)
+
+    for ip, tier in unserved.items():
+        existing.pop(ip, None)
+        current_everything -= 1
+        current_high -= tier == ConfidenceTier.HIGH.value
+        current_medium -= tier == ConfidenceTier.MEDIUM.value
 
     overlap_vals = sorted(eligible & set(existing.keys()))
     net_new = len(eligible) - len(overlap_vals)
