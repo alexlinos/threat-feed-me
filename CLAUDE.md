@@ -1430,7 +1430,7 @@ read-through changed. What to keep in mind:
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
 
-## 2.8.8 (unreleased): dead lists, old installs, new opt-in feeds
+## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
 
 - **Dead lists that only answer 304** had no `last_content_change_at`, so the
   frozen-list check could never flag them (`bbcan177`, unchanged since 2021,
