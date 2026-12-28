@@ -232,7 +232,8 @@
           <p>You should get JSON containing <code>"listed"</code>.</p></li>
         <li><h3>Allow the URL</h3>
           <p>In <b>System → Configurations → URL Allowlist</b> (URL Whitelist in older versions), add an entry of type
-            <b>Regex</b>. An exact match isn't enough, because every lookup has its own URL.</p>
+            <b>Regex</b>. An exact match isn't enough, because every lookup has its own URL.
+            If the list is disabled on your Graylog, skip this step.</p>
           <div class="code"><div class="code-head"><span class="code-title">Regex entry</span><button class="copy-btn" data-copy="allow" aria-label="Copy Regex entry">Copy</button></div>
 <pre id="allow" tabindex="0">^http://tfm\.example\.net:8080/api/lookup/.*$</pre></div></li>
         <li><h3>Create the data adapter</h3>
