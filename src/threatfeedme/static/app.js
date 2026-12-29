@@ -736,6 +736,8 @@ async function loadIndicators() {
         r = null;
     }
     const body = document.getElementById('ind-body');
+    const qbNote = document.getElementById('ind-qb');
+    qbNote.hidden = true;
     // A failed search used to leave the previous results under the new query.
     const j = r && r.ok ? await r.json().catch(() => null) : null;
     if (!j || !Array.isArray(j.indicators)) {
@@ -745,8 +747,16 @@ async function loadIndicators() {
         return;
     }
     indTotal = j.total;
+    if (j.quick_block.length) {
+        const on = j.quick_block.filter(e => !e.held).map(e => e.value);
+        const held = j.quick_block.filter(e => e.held).map(e => e.value);
+        qbNote.textContent = [on.length && 'Blocked by Quick Block: ' + on.join(', '),
+            held.length && 'In Quick Block but held back: ' + held.join(', ')].filter(Boolean).join('. ');
+        qbNote.hidden = false;
+    }
     if (!j.indicators.length) {
-        body.innerHTML = '<tr><td colspan="7" class="muted">No matching indicators.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="muted">' +
+            (j.quick_block.length ? 'No feed lists it.' : 'No matching indicators.') + '</td></tr>';
     } else {
         // Most pages have no submitted URL at all; the empty column squeezed Sources.
         body.closest('table').classList.toggle('no-sub', !j.indicators.some(i => i.submitted_url));
@@ -2608,6 +2618,7 @@ function qbClose() {
     closeModal('qb-modal');
     // The numbers on the cards are server-rendered; get the new ones.
     if (qbChanged && document.querySelector('.lc-qb') && !pageHasUnsavedWork()) reloadPage();
+    if (qbChanged && document.getElementById('ind-q')) loadIndicators();
     qbChanged = false;
 }
 
@@ -2646,6 +2657,9 @@ async function qbCheck() {
         out.push(qbEl('h4', 'qb-warn', j.rejected.length.toLocaleString('en-US') + ' left out for safety'));
         out.push(qbItems(j.rejected, e => e.value, e => e.reason));
     }
+    const v6 = j.ready.filter(e => e.value.includes(':')).length;
+    if (v6) out.push(qbEl('p', 'qb-warn', (v6 === 1 ? '1 of these is' : v6.toLocaleString('en-US') + ' of these are') +
+        ' IPv6. A firewall that only takes IPv4 may reject the whole list, unless its list URL ends in ?family=4.'));
     if (j.already.length) out.push(qbEl('p', 'muted', 'Already in Quick Block (' + j.already.length + ')'));
     box.replaceChildren(...out);
     go.disabled = !j.ready.length;

@@ -196,6 +196,26 @@ def listing(db) -> Dict:
     return {"entries": entries, "total": len(entries), "blocked": len(served)}
 
 
+def matching(db, q: str) -> List[Dict]:
+    """Entries the indicator search should mention: they are not indicators,
+    so without this it says "no match" about an address blocked here."""
+    from threatfeedme.lookup import _covers, normalize
+    q = q.strip().lower()
+    if not q:
+        return []
+    try:
+        single = normalize(q)
+        ipaddress.ip_address(single)
+    except ValueError:
+        single = None
+    found = []
+    for e in listing(db)["entries"]:
+        net, _, prefix = e["value"].partition("/")
+        if q in e["value"] or (single and _covers(net, e["value"] if prefix else None, single)):
+            found.append({"value": e["value"], "held": e["held"]})
+    return found
+
+
 # ---- Telling UniFi and CrowdSec ----
 #
 # One worker, its own thread: the push waits for jobs.write_lock, which a
@@ -325,8 +345,10 @@ def _worker(db, config: Dict) -> None:
 
 def push_status(ticket: int) -> Dict:
     with _state:
-        done = _finished >= ticket
-        return {"done": done, "results": dict(_results) if done else {}}
+        # A number never given out is from before a restart: nobody is working
+        # on it, so the dialog must not wait for it.
+        done = _finished >= ticket or ticket > _requested
+        return {"done": done, "results": dict(_results) if _finished >= ticket else {}}
 
 
 def connected(db, config: Dict) -> List[str]:

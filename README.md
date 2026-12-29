@@ -858,6 +858,9 @@ report.
   list it too.
 - **Scoring is not touched.** Entries are kept apart from the feeds: they add
   no votes and change no tiers.
+- **IPv6.** IPv6 addresses go on the lists too. If your firewall only takes
+  IPv4, add `?family=4` to its list URL before you paste any, or it may
+  reject the whole list.
 - **Limits.** 1,000 addresses per paste, 5,000 in total.
 
 It blocks addresses at the edge. It does not clean up a machine that is

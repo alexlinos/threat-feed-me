@@ -9,6 +9,7 @@ from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from threatfeedme import feed_cache
 from threatfeedme import lookup
 from threatfeedme import pipeline
+from threatfeedme import quick_block
 from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme import core
 from threatfeedme.feed_helpers import _FEEDS_BY_NAME, _normalize_indicator, _value_kind
@@ -169,6 +170,7 @@ def get_indicators(q: Optional[str] = None, limit: int = 50, offset: int = 0,
         "offset": offset,
         "limit": limit,
         "indicators": result["rows"],
+        "quick_block": quick_block.matching(core.db, q or "")[:20],
     }
 
 

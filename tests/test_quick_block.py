@@ -15,7 +15,9 @@ V6 = "2a0a:4b4b::1"
 @pytest.fixture
 def env(tmp_path, monkeypatch):
     """The app on its own database, sign-in off, pushes not started."""
-    from threatfeedme import auth, core, feed_cache, quick_block
+    from threatfeedme import auth, core, feed_cache, polls, quick_block
+    # These tests fetch every list; the "last polled" record is per process.
+    monkeypatch.setitem(polls.__dict__, "_polls", {})
     cfg = tmp_path / "config.yaml"
     cfg.write_text(f"database:\n  path: {(tmp_path / 't.db').as_posix()}\nfeeds: []\n"
                    f"output: {{base_dir: {(tmp_path / 'out').as_posix()}}}\n"
@@ -346,6 +348,25 @@ def test_no_feed_can_take_the_name(env):
     assert r.status_code == 400 and "reserved" in r.json()["detail"]
 
 
+def test_an_absurd_entry_number_is_refused(env):
+    assert env.client.delete(f"/api/quick-block/{10 ** 20}").status_code == 422
+    assert env.client.delete("/api/quick-block/12345").status_code == 404
+
+
+def test_the_indicator_search_mentions_it(env):
+    block(env, f"{A} {C}")
+
+    def found(q):
+        return env.client.get("/api/indicators", params={"q": q}).json()["quick_block"]
+    assert found(A) == [{"value": A, "held": False}]
+    assert found("45.45") == [{"value": A, "held": False}]
+    assert found("46.46.9.9") == [{"value": C, "held": False}]      # inside the range
+    for q in ("46.47.0.1", "example.com", "", " ", "%", "zz/zz"):
+        assert found(q) == [], q
+    env.db.add_never_block(A, "ip")
+    assert found(A) == [{"value": A, "held": True}]
+
+
 def test_the_pages_carry_the_button(env):
     for page in ("/", "/indicators"):
         html = env.client.get(page).text
@@ -479,7 +500,8 @@ def test_worker_reports_by_ticket_and_keeps_failures_pending(env, monkeypatch):
 
     qb.add(env.db, env.safety, A)
     assert env.db.get_setting(qb.PENDING_KEY) == "1"
-    assert qb.push_status(1) == {"done": False, "results": {}}
+    # A number from before a restart: the dialog stops waiting for it.
+    assert qb.push_status(1) == {"done": True, "results": {}}
     assert wait(qb.push_async(env.db, env.config))["unifi"]["state"] == "failed"
     assert env.db.get_setting(qb.PENDING_KEY) == "1"
     qb.tick(env.db, env.config)                           # too soon to try again

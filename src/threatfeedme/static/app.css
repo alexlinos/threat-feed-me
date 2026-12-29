@@ -724,6 +724,8 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
 .qb-banner[hidden] { display:none; }
 .qb-banner b { color:var(--red); }
 .lc-qb { margin:0; color:var(--red); font-size:13.5px; font-weight:600; }
+.ind-qb { margin:0 0 12px; color:var(--red); font-weight:600; }
+.ind-qb[hidden] { display:none; }
 .modal.qb-modal { width:min(560px,94vw); }
 .qb-modal h3 { font-size:20px; }
 .qb-modal h3:focus { outline:none; }
