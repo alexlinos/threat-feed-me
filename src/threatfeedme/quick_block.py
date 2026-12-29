@@ -149,7 +149,7 @@ def check(db, safety, text: str) -> Dict:
 
 # ---- Changing the list ----
 
-def add(db, safety, text: str, note: str = "", expires: str = "never",
+def add(db, safety, text: str, note: str = "", expires: str = "24h",
         added_by: str = "dashboard") -> Dict:
     """Block what check() lets through. ValueError on a paste that is too
     big or an unknown expiry."""

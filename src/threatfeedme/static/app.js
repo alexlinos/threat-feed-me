@@ -2697,7 +2697,7 @@ async function qbBlock() {
                    '24h': 'They come off again in 24 hours.', '7d': 'They come off again in 7 days.'}[expires.value];
     document.getElementById('qb-text').value = '';
     document.getElementById('qb-note').value = '';
-    expires.value = 'never';
+    expires.value = '24h';
     document.getElementById('qb-result').replaceChildren();
     document.getElementById('qb-done-until').textContent = until;
     qbShow('done', qbCount(j.added.length) + (j.added.length === 1 ? ' is' : ' are') + ' on every list');

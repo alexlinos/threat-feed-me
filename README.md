@@ -851,8 +851,8 @@ report.
   services, anything on your never-block list or whitelist, and ranges wider
   than `/16` (IPv4) or `/48` (IPv6). Each refused address is shown with the
   reason before you block anything.
-- **Taking it off.** Entries stay until you remove them, or for 24 hours or 7
-  days if you pick that. A removed address stays on a list only if your feeds
+- **Taking it off.** Entries expire after 24 hours by default, or you can pick
+  7 days or until removed. A removed address stays on a list only if your feeds
   list it too.
 - **Scoring is not touched.** Entries are kept apart from the feeds: they add
   no votes and change no tiers.

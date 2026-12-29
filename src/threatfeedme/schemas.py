@@ -37,7 +37,7 @@ class QuickBlockCheckRequest(BaseModel):
 
 class QuickBlockRequest(QuickBlockCheckRequest):
     note: str = Field("", max_length=200)
-    expires: str = Field("never", max_length=8)  # quick_block.EXPIRY
+    expires: str = Field("24h", max_length=8)  # quick_block.EXPIRY
 
 
 class ApplicationListRequest(BaseModel):

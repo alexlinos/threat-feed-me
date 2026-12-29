@@ -523,3 +523,18 @@ def test_files_on_disk_carry_them(env, tmp_path):
     block(env, f"{A} {C}")
     out = pipeline._export_tier(env.db, pipeline.ConfidenceTier.HIGH, str(tmp_path / "o"))
     assert open(out).read().split() == [A, C]
+
+
+def test_default_expiry_is_24h_and_never_clears_it(env):
+    from datetime import datetime, timezone
+    r = env.client.post("/api/quick-block", json={"text": A})
+    assert r.status_code == 200
+    entries = {e["value"]: e for e in env.qb.listing(env.db)["entries"]}
+    assert entries[A]["expires_at"] is not None
+    dt = datetime.fromisoformat(entries[A]["expires_at"]) - datetime.now(timezone.utc)
+    assert 23 * 3600 < dt.total_seconds() < 25 * 3600
+
+    r2 = env.client.post("/api/quick-block", json={"text": B, "expires": "never"})
+    assert r2.status_code == 200
+    entries = {e["value"]: e for e in env.qb.listing(env.db)["entries"]}
+    assert entries[B]["expires_at"] is None
