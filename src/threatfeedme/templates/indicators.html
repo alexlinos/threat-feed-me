@@ -3,8 +3,9 @@
 {% block content %}
     <div class="view-head">
         <h1>Indicators</h1>
-        <p class="hint">The deduplicated result across all feeds. Search for an IP or domain, click one to see why it is listed, add one manually,
-           or remove one (removing whitelists it everywhere, so a refresh won't bring it back).</p>
+        <p class="hint">Every deduplicated IP and domain across your feeds. Click any entry to see why it is listed.
+           Use <b>+ Add</b> to add a normal indicator (scored with your feeds), or <b>Quick Block</b> at the top to
+           block an attacker immediately. Removing an entry whitelists it everywhere.</p>
     </div>
     <div class="toolbar">
         <input id="ind-q" type="text" class="text-input" placeholder="Search IP / domain…" value="{{ q }}">
@@ -30,10 +31,8 @@
     </div>
 
     <h2 class="section-title" id="whitelist">Whitelist</h2>
-    <p class="hint">Whitelist an entry from <b>all tiers</b> (excluded everywhere) or from a
-       <b>single tier</b> (only that tier's feed drops it; the others still list it).
-       Accepts an IP, a CIDR, a domain, or a wildcard like <code>*.example.com</code>
-       (covers the domain and every subdomain).</p>
+    <p class="hint">Allow an IP, CIDR, domain, or wildcard (<code>*.example.com</code>) across <b>all tiers</b> or a
+       <b>single tier</b>. Choosing <b>False positive</b> also lowers the reporting feed's weight.</p>
     <form class="wl-form" onsubmit="return addWl(event)">
         <input class="ip" id="wl-ip" type="text" placeholder="IP, CIDR, or *.domain" required style="width:190px">
         <select id="wl-feed" title="Scope">
@@ -73,11 +72,9 @@
     </div>
 
     <h2 class="section-title" id="never-block">Never block</h2>
-    <p class="hint">Destinations you decide are <b>never</b> emitted, whatever the feeds say — enforced at the
-       last moment for every list, push and export, at any tier. A veto that tier, provenance and rescoring
-       cannot override. <b>This is not a false positive:</b> a feed that reported the value keeps its reputation
-       (use the whitelist above for those, and note never-block entries never expire). Accepts an IP, a CIDR,
-       a domain, or a wildcard like <code>*.example.com</code>.</p>
+    <p class="hint">Permanent safety veto: anything here is excluded from every list, export, and push at every tier,
+       and never expires. Unlike a False positive whitelist, this never penalizes any feed. Accepts an IP, CIDR,
+       domain, or wildcard (<code>*.example.com</code>).</p>
     <form class="wl-form" onsubmit="return addNb(event)">
         <input class="ip" id="nb-value" type="text" placeholder="IP, CIDR, or *.domain" required style="width:190px">
         <input class="reason" id="nb-reason" type="text" placeholder="Why (optional)">
