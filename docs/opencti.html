@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Threat Feed Me vs OpenCTI for perimeter blocking">
 <meta name="twitter:description" content="OpenCTI is a CTI workbench. Threat Feed Me is a perimeter blocker in one container, and pairs with OpenCTI over TAXII 2.1.">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Threat Feed Me an OpenCTI alternative?", "acceptedAnswer": {"@type": "Answer", "text": "For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or UniFi, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management."}}, {"@type": "Question", "name": "When should I still use OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Keep OpenCTI when you need a full threat-intelligence platform: threat-actor dossiers, MITRE ATT&CK mapping, STIX relationship graphs, analyst investigations, enrichment pipelines and multi-team intelligence sharing."}}, {"@type": "Question", "name": "Can I use Threat Feed Me alongside OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Quick Block and UniFi or CrowdSec pushes."}}, {"@type": "Question", "name": "Does it work with my existing firewalls?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It serves plain-text, CSV and JSON lists for FortiGate, Palo Alto EDL, Sophos, SonicWall, Check Point, Cisco, pfSense, OPNsense, Pi-hole and AdGuard Home, publishes directly to CrowdSec and UniFi, and exposes a read-only TAXII 2.1 server."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Threat Feed Me an OpenCTI alternative?", "acceptedAnswer": {"@type": "Answer", "text": "For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or Graylog, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management."}}, {"@type": "Question", "name": "When should I still use OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Keep OpenCTI when you need a full threat-intelligence platform: threat-actor dossiers, MITRE ATT&CK mapping, STIX relationship graphs, analyst investigations, enrichment pipelines and multi-team intelligence sharing."}}, {"@type": "Question", "name": "Can I use Threat Feed Me alongside OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Graylog enrichment, Quick Block and CrowdSec pushes."}}, {"@type": "Question", "name": "Does it work with my existing firewalls?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It serves plain-text, CSV and JSON lists for FortiGate, Palo Alto EDL, Sophos, SonicWall, Check Point, Cisco, pfSense, OPNsense, Pi-hole and AdGuard Home, publishes directly to CrowdSec and UniFi, and exposes a read-only TAXII 2.1 server."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "Open-source, on-prem threat-intelligence aggregator: free threat feeds, deduplicated and ranked by how many unrelated feeds agree, as firewall block lists (EDLs), TAXII 2.1 in and out, Quick Block, and publishing to CrowdSec and UniFi."}</script>
 <style>
   :root{
@@ -145,7 +145,7 @@
   <section id="compare">
     <div class="wrap">
       <h2>Perimeter blocking, side by side</h2>
-      <p class="sub">Stop running a full threat-intelligence platform just to feed FortiGate, PAN-OS, OPNsense or UniFi.</p>
+      <p class="sub">Stop running a full threat-intelligence platform just to feed FortiGate, PAN-OS, Check Point, Cisco Secure Firewall, Sophos or Graylog.</p>
       <div class="table-wrap">
       <table class="map">
         <thead><tr><th>Perimeter job</th><th>OpenCTI</th><th>Threat Feed Me</th></tr></thead>
@@ -155,9 +155,9 @@
           <tr><td>Built-in feeds</td><td>Bring and maintain separate connector containers for each feed</td><td><b>22 free, keyless feeds</b> built in, each refreshed on its own schedule</td></tr>
           <tr><td>Echo-chamber protection</td><td>Scores per connector config; does not discount feeds that republish each other</td><td><b>Overlap and republisher discounting</b> with fixed thresholds so copies never fake High confidence</td></tr>
           <tr><td>Firewall safety rails</td><td>Built for analysis, not enforcement; easy to push shared CDNs or internal space</td><td><b>Safety floor, Ownership Guard and Never-Block</b> enforced at output so Cloudflare, M365, Google DNS and your own WAN stay reachable</td></tr>
-          <tr><td>Firewall delivery</td><td>TAXII and live streams, with manual shaping for vendor quirks</td><td>Firewall-shaped URLs (<code>?hosts=1&amp;family=4&amp;limit=N</code>), adaptive URL builder, "last polled by FortiGate" proof, plus direct <b>UniFi</b> and <b>CrowdSec</b> push</td></tr>
+          <tr><td>Firewall delivery</td><td>TAXII and live streams, with manual shaping for vendor quirks</td><td>Firewall-shaped URLs (<code>?hosts=1&amp;family=4&amp;limit=N</code>), adaptive URL builder, "last polled by FortiGate" proof, plus direct <b>CrowdSec</b> bouncer publishing (and <b>UniFi</b> gateway push for branch offices)</td></tr>
           <tr><td>Log enrichment (Graylog &amp; SIEMs)</td><td>GraphQL API, TAXII or custom lookup connectors</td><td><b>HTTP JSON lookup</b> (<code>/api/lookup/&lt;ip-or-domain&gt;</code>) for Graylog's HTTP JSONPath adapter (and any SIEM) to enrich both <b>endpoint</b> and <b>firewall</b> logs in real time with tier, votes and reporting feeds (<a href="graylog.html">Graylog guide</a>)</td></tr>
-          <tr><td>Active-attack response</td><td>Create an indicator and wait for stream/export pipeline</td><td><b>Quick Block</b>: paste attacker IPs or CIDRs (including defanged notation or <code>IP:port</code>) straight onto every IP list with immediate UniFi/CrowdSec push and optional 24-hour or 7-day expiry</td></tr>
+          <tr><td>Active-attack response</td><td>Create an indicator and wait for stream/export pipeline</td><td><b>Quick Block</b>: paste attacker IPs or CIDRs (including defanged notation or <code>IP:port</code>) straight onto every IP list with immediate CrowdSec/gateway push and optional 24-hour or 7-day expiry</td></tr>
           <tr><td>SaaS and cloud allow-lists</td><td>Not built for vendor EDL allow-lists</td><td><b>Application allow-lists</b> for 14 vendors including Microsoft 365, AWS, Azure, Google, GitHub, Cloudflare, Zoom and Okta</td></tr>
         </tbody>
       </table>
@@ -178,7 +178,7 @@
         <div class="card">
           <h3>Use Threat Feed Me at the perimeter</h3>
           <p>Turning public and internal intel into deduplicated, safety-checked block lists that firewalls, DNS
-            filters, CrowdSec and UniFi enforce directly, enriching <b>endpoint</b> and <b>firewall</b> logs in
+            filters and CrowdSec bouncers enforce directly, enriching <b>endpoint</b> and <b>firewall</b> logs in
             Graylog via the JSON lookup connector, and using Quick Block when an attack is already hitting you.</p>
         </div>
       </div>
@@ -198,8 +198,8 @@
         <li><b>Threat Feed Me to OpenCTI (TAXII 2.1 out):</b> Point OpenCTI's TAXII 2.1 connector at
           <code>http://&lt;server&gt;:8080/taxii2/</code> if you want your consensus High, Medium and Everything tiers
           visible inside OpenCTI with stable STIX 2.1 IDs.</li>
-        <li><b>Enforce safely:</b> Let Threat Feed Me handle firewall URLs, Ownership Guard, Never-Block, UniFi and
-          CrowdSec pushes, and Quick Block while OpenCTI stays focused on investigations.</li>
+        <li><b>Enforce safely:</b> Let Threat Feed Me handle firewall URLs, Ownership Guard, Never-Block, CrowdSec
+          bouncer pushes, Graylog log enrichment, and Quick Block while OpenCTI stays focused on investigations.</li>
       </ol>
     </div>
   </section>
@@ -229,11 +229,11 @@
       <h2>Questions</h2>
       <dl class="faq">
         <dt>Is Threat Feed Me an OpenCTI alternative?</dt>
-        <dd>For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or UniFi, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management.</dd>
+        <dd>For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or Graylog, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management.</dd>
         <dt>When should I still use OpenCTI?</dt>
         <dd>Keep OpenCTI when you need a full threat-intelligence platform: threat-actor dossiers, MITRE ATT&amp;CK mapping, STIX relationship graphs, analyst investigations, enrichment pipelines and multi-team intelligence sharing.</dd>
         <dt>Can I use Threat Feed Me alongside OpenCTI?</dt>
-        <dd>Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Quick Block and UniFi or CrowdSec pushes.</dd>
+        <dd>Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Graylog enrichment, Quick Block and CrowdSec pushes.</dd>
         <dt>Does it work with my existing firewalls?</dt>
         <dd>Yes. It serves plain-text, CSV and JSON lists for FortiGate, Palo Alto EDL, Sophos, SonicWall, Check Point, Cisco, pfSense, OPNsense, Pi-hole and AdGuard Home, publishes directly to CrowdSec and UniFi, and exposes a read-only TAXII 2.1 server.</dd>
       </dl>
