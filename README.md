@@ -68,7 +68,8 @@ or pushing PAN-OS Dynamic Address Groups. The
 [migration guide](https://threatfeedme.app/minemeld.html)
 goes through every common MineMeld use. If you need a full threat-intel platform with case
 management, look at OpenCTI or MISP; Threat Feed Me is the lightweight piece
-that turns public intel into lists your devices enforce.
+that turns public intel into lists your devices enforce. Coming from OpenCTI?
+See [OpenCTI vs Threat Feed Me for perimeter blocking](https://threatfeedme.app/opencti.html).
 
 ## Deploy
 

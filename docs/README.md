@@ -3,7 +3,7 @@
 Static marketing page served at https://threatfeedme.app via GitHub Pages
 (Settings → Pages → Source: `main` branch, `/docs` folder).
 
-Self-contained: `index.html`, `minemeld.html` and `graylog.html`, `robots.txt` and
+Self-contained: `index.html`, `minemeld.html`, `graylog.html` and `opencti.html`, `robots.txt` and
 `sitemap.xml`, plus the brand assets in `assets/` (copied from the repo-root
 `assets/`). No build step, no dependencies, no backend.
 
