@@ -244,7 +244,9 @@ def _served_counts_cached(db, wl_map):
     for its result instead of starting their own."""
     import copy
     from threatfeedme.telemetry import refresh_running
-    key = (getattr(db, "db_path", None), db.serve_fingerprint())
+    # Quick Block is added after the cache: blocking an address must not make
+    # the next page wait for the whole recount.
+    key = (getattr(db, "db_path", None), db.serve_fingerprint(quick=False))
     c = _counts_cache
 
     def cached():
@@ -256,18 +258,39 @@ def _served_counts_cached(db, wl_map):
 
     hit = cached()
     if hit is not None:
-        return hit
+        return _add_quick_block(db, wl_map, hit)
     with _counts_lock:
         hit = cached()
         if hit is not None:
-            return hit
+            return _add_quick_block(db, wl_map, hit)
         value = _served_counts(db, wl_map)
         c.update(key=key, value=value)
-        return copy.deepcopy(value)
+        return _add_quick_block(db, wl_map, copy.deepcopy(value))
+
+
+def _add_quick_block(db, wl_map, counts):
+    """Count the lines Quick Block adds to each IP list, in place. An entry
+    the feeds put on a list already adds nothing there."""
+    served, total_inds = counts
+    ip = served["ip"]
+    for r in db.quick_block_rows():
+        feed_outs = (_OUTPUTS_CONTAINING[ConfidenceTier(r["feed_tier"])]
+                     if r["feed_tier"] else ())
+
+        def on(sources, tier=None):
+            return row_included(r["ip"], sources, wl_map, tier=tier, cidr=r["cidr"])
+
+        if on(r["sources"]) and not (feed_outs and on(r["feed_sources"])):
+            ip["all"] += 1
+        for out in ConfidenceTier:
+            if on(r["sources"], out) and not (out in feed_outs and on(r["feed_sources"], out)):
+                ip[out.value] += 1
+    return served, total_inds
 
 
 def _served_counts(db, wl_map):
-    """(served, total_inds) per kind for the feed matrix.
+    """(served, total_inds) per kind for the feed matrix, from the feeds
+    alone (_add_quick_block adds the operator's own entries).
 
     Fast path: whitelists are rare and small, the corpus is not — so count
     the corpus in SQL (one aggregation) and apply whitelist exclusions as
@@ -375,7 +398,7 @@ def _served_counts_walk(db, wl_map):
     total_inds = {"ip": 0, "domain": 0}
     for kind in served:
         for ip, cidr, sources, _score, tier, _first, _last in db.iter_served_rows(
-                kind, tuple(ConfidenceTier)):
+                kind, tuple(ConfidenceTier), quick=False):
             total_inds[kind] += 1
             if not row_included(ip, sources, wl_map, cidr=cidr):
                 continue

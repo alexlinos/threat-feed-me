@@ -1473,6 +1473,25 @@ listing can never lower. Measured on a default roster (2026-12-28):
   rescore took 3 s (overlap plus netblocks, then cached), the next 30 ms.
 - Open: release notes for the tier changes above, then merge for 2.9.
 
+### Quick Block (branch `claude/lockdown-c90fd9`, for 2.9)
+
+- One button that forces pasted IPs onto all three IP lists. The maintainer
+  cut a larger design down to this; keep it small.
+- Entries live in their own table and are merged in where rows are READ
+  (`Database.iter_served_rows` and its siblings), never stored as indicators:
+  no votes, no rescore, no churn, and removal is one DELETE. Anything new that
+  reads served rows gets them for free; anything that counts or scores the
+  feeds must pass `quick=False` or use the `_iter_feed_*` originals.
+- They sort first, so an entry cap or `?limit=N` never drops them.
+- Safety runs at output too (`quick_block_rows`, then `row_included`): a
+  never-block or whitelist entry added later takes an entry off, and Manage
+  shows it as held back.
+- Pushes run on a worker because `jobs.write_lock` can be held for a whole
+  refresh. `quick_block_push_pending` survives a restart and the scheduler
+  retries it. Tested against fakes, not a live gateway.
+- Dashboard counts add these lines after the count cache, so blocking an
+  address does not make the next page load wait for a full recount.
+
 ## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
 
 - **Dead lists that only answer 304** had no `last_content_change_at`, so the

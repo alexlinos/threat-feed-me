@@ -1,5 +1,6 @@
 """SQLite database layer for Threat Feed Me!
 """
+import heapq
 import logging
 import sqlite3
 import zlib
@@ -13,7 +14,7 @@ import os
 logger = logging.getLogger(__name__)
 
 from threatfeedme.models import (ThreatIndicator, WhitelistEntry, ConfidenceTier, FeedStats,
-                    FeedSource, FeedType, ALL_FEEDS, REASON_FALSE_POSITIVE, REASON_OTHER,
+                    FeedSource, FeedType, ALL_FEEDS, QUICK_BLOCK_SOURCE, REASON_FALSE_POSITIVE, REASON_OTHER,
                     WhitelistMatcher, NeverBlockEntry, NeverBlockMatcher)
 from .geo.data import CountryBuckets
 
@@ -152,6 +153,7 @@ class Database:
     def __init__(self, db_path: str = "./data/threatfeedme.db"):
         self.db_path = db_path
         self._guard_config: Optional[dict] = None
+        self._quick_filter = None      # built from _guard_config on first use
         # The churn log (sightings) lives in its own file beside the main DB
         # (v2.5.0): it was 69% of prod's database, and every backup, VACUUM
         # and read of the main file paid for it. Attached as `churn` on every
@@ -380,6 +382,23 @@ class Database:
                 CREATE TABLE IF NOT EXISTS settings (
                     key TEXT PRIMARY KEY,
                     value TEXT
+                )
+            """)
+
+            # Quick Block: addresses an operator forced onto every IP list.
+            # Its own table, never the indicators: an entry has no votes, no
+            # score and no feed, so it cannot move a tier or an overlap. The
+            # served streams below merge it in (_quick_rows).
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS quick_block (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ip TEXT NOT NULL,
+                    cidr TEXT NOT NULL DEFAULT '',
+                    note TEXT NOT NULL DEFAULT '',
+                    added_by TEXT NOT NULL DEFAULT 'dashboard',
+                    added_at TEXT NOT NULL,
+                    expires_at TEXT,
+                    UNIQUE(ip, cidr)
                 )
             """)
 
@@ -1062,7 +1081,129 @@ class Database:
                 parts.extend((n, top))
         return tuple(parts)
 
-    def iter_served_rows(self, kind: str, tiers, batch: int = 5000):
+    # ==================== QUICK BLOCK ====================
+
+    def quick_block_entries(self) -> List[dict]:
+        """Every entry that has not expired, newest first."""
+        with self._cursor() as cur:
+            cur.execute("SELECT id, ip, cidr, note, added_by, added_at, expires_at "
+                        "FROM quick_block WHERE expires_at IS NULL OR expires_at > ? "
+                        "ORDER BY id DESC", (_utcnow_iso(),))
+            return [dict(r) for r in cur.fetchall()]
+
+    def quick_block_add(self, values, note: str, added_by: str,
+                        expires_at: Optional[str], max_total: int) -> List[str]:
+        """Add (ip, cidr) pairs in one transaction; returns the values that
+        were new. ValueError when the list would pass max_total."""
+        now = datetime.now(timezone.utc)
+        added = []
+        with self._cursor() as cur:
+            cur.execute("BEGIN IMMEDIATE")
+            for n, (ip, cidr) in enumerate(values):
+                # A microsecond apart: TAXII pages on (time, address), and two
+                # ranges with one network address would tie and lose a row.
+                at = (now + timedelta(microseconds=n)).isoformat()
+                cur.execute("INSERT OR IGNORE INTO quick_block "
+                            "(ip, cidr, note, added_by, added_at, expires_at) "
+                            "VALUES (?, ?, ?, ?, ?, ?)",
+                            (ip, cidr or "", note, added_by, at, expires_at))
+                if cur.rowcount:
+                    added.append(cidr or ip)
+            total = cur.execute("SELECT COUNT(*) FROM quick_block").fetchone()[0]
+            if added and total > max_total:
+                raise ValueError(f"Quick Block holds at most {max_total:,} entries")
+        return added
+
+    def quick_block_remove(self, entry_id: Optional[int] = None) -> int:
+        """Remove one entry, or all of them when no id is given."""
+        with self._cursor() as cur:
+            if entry_id is None:
+                cur.execute("DELETE FROM quick_block")
+            else:
+                cur.execute("DELETE FROM quick_block WHERE id = ?", (entry_id,))
+            return cur.rowcount
+
+    def quick_block_expire(self) -> int:
+        """Delete entries past their expiry (the outputs already skip them)."""
+        now = _utcnow_iso()
+        with self._cursor() as cur:
+            if not cur.execute("SELECT 1 FROM quick_block WHERE expires_at <= ? LIMIT 1",
+                               (now,)).fetchone():
+                return 0
+            cur.execute("DELETE FROM quick_block WHERE expires_at <= ?", (now,))
+            return cur.rowcount
+
+    def _quick_safety(self):
+        """The output safety check for Quick Block. Feed rows are swept from
+        the store on every refresh; these are checked as they are served, so
+        a new known-good entry takes effect at once here too."""
+        if self._quick_filter is None:
+            from threatfeedme.safety import SafetyFilter
+            self._quick_filter = SafetyFilter.from_config(self._guard_config or {})
+        return self._quick_filter
+
+    def quick_block_rows(self) -> List[dict]:
+        """Active entries in the shape the lists serve, strongest first. Each
+        carries what the feeds hold under the same value (`feed_*`), so a
+        merged row keeps their names and a count can tell a new line from
+        one that was on the list already.
+
+        last_seen moves on by whole days since the entry was added: TAXII
+        clients expire an indicator VALID_DAYS after it, and an entry that
+        stays until removed must not lapse in a SIEM."""
+        now = datetime.now(timezone.utc)
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT q.id, q.ip, q.cidr, q.added_at, q.expires_at, "
+                "i.tier AS feed_tier, i.first_seen AS feed_first, i.metadata AS feed_meta, "
+                "i.effective_votes AS feed_votes, "
+                "(SELECT GROUP_CONCAT(source_name) FROM indicator_sources "
+                " WHERE indicator_id = i.id) AS feed_sources "
+                "FROM quick_block q LEFT JOIN indicators i ON i.ip = q.ip "
+                "AND COALESCE(json_extract(i.metadata, '$.cidr'), '') = q.cidr "
+                "WHERE q.expires_at IS NULL OR q.expires_at > ? ORDER BY q.id",
+                (now.isoformat(),))
+            rows = [dict(r) for r in cur.fetchall()]
+        safety = self._quick_safety() if rows else None
+        out = []
+        for r in rows:
+            value = r["cidr"] or r["ip"]
+            if safety.excluded_reason(value):
+                continue
+            added = datetime.fromisoformat(r["added_at"])
+            days = max(0, (now - added).days)
+            feeds = r["feed_sources"].split(",") if r["feed_sources"] else []
+            out.append({**r, "value": value, "cidr": r["cidr"] or None,
+                        "feed_sources": feeds, "sources": [QUICK_BLOCK_SOURCE] + feeds,
+                        "first_seen": min(r["feed_first"] or r["added_at"], r["added_at"]),
+                        "last_seen": (added + timedelta(days=days)).isoformat()})
+        return out
+
+    def _quick_for(self, kind: Optional[str], tiers) -> List[dict]:
+        """Quick Block rows for one served stream: IP lists only, and every
+        one of them, since they all include High."""
+        if kind == "domain" or ConfidenceTier.HIGH not in tuple(tiers):
+            return []
+        return self.quick_block_rows()
+
+    @staticmethod
+    def _quick_tuple(r: dict) -> tuple:
+        return (r["ip"], r["cidr"], list(r["sources"]), 1.0,
+                ConfidenceTier.HIGH.value, r["first_seen"], r["last_seen"])
+
+    def iter_served_rows(self, kind: str, tiers, batch: int = 5000, quick: bool = True):
+        """The rows a list serves: Quick Block entries first, so no entry cap
+        can drop them, then the feeds' own (_iter_feed_rows) without the
+        values already sent. quick=False gives the feeds' rows alone."""
+        rows = self._quick_for(kind, tiers) if quick else []
+        for r in rows:
+            yield self._quick_tuple(r)
+        sent = {r["value"] for r in rows}
+        for row in self._iter_feed_rows(kind, tiers, batch):
+            if not sent or (row[1] or row[0]) not in sent:
+                yield row
+
+    def _iter_feed_rows(self, kind: str, tiers, batch: int = 5000):
         """Lean stream for the firewall feed URLs: plain tuples
         (ip, cidr, sources, confidence_score, tier, first_seen, last_seen) in
         strongest-first order — no ThreatIndicator object and no json.loads of every
@@ -1093,6 +1234,17 @@ class Database:
             conn.close()
 
     def iter_served_rows_by_added(self, kind: str, tiers, after=None, batch: int = 2000):
+        """iter_served_rows in TAXII order, Quick Block entries merged in."""
+        rows = self._quick_for(kind, tiers)
+        sent = {r["value"] for r in rows}
+        quick = sorted((self._quick_tuple(r) for r in rows), key=lambda t: (t[6], t[0]))
+        if after:
+            quick = [t for t in quick if (t[6], t[0]) > tuple(after)]
+        feeds = (row for row in self._iter_feed_rows_by_added(kind, tiers, after, batch)
+                 if not sent or (row[1] or row[0]) not in sent)
+        yield from heapq.merge(quick, feeds, key=lambda t: (t[6], t[0]))
+
+    def _iter_feed_rows_by_added(self, kind: str, tiers, after=None, batch: int = 2000):
         """The iter_served_rows tuples in TAXII "date added" order: last_seen,
         then value, starting strictly after the keyset `after` =
         (last_seen, ip). last_seen is when the indicator was last re-affirmed
@@ -1124,8 +1276,10 @@ class Database:
         finally:
             conn.close()
 
-    def serve_fingerprint(self) -> str:
-        """Cheap version of everything a served feed contains, so a cached
+    def serve_fingerprint(self, quick: bool = True) -> str:
+        """quick=False leaves Quick Block out, for a cache of the feeds' part.
+
+        Cheap version of everything a served feed contains, so a cached
         body is reused until something it depends on changes: indicator rows
         (count + max rowid catch adds, purges and sweeps), the rescore stamp
         (tiers and scores change in place), the live whitelist, and which
@@ -1139,8 +1293,14 @@ class Database:
                 "SELECT COUNT(*), COALESCE(MAX(rowid), 0), "
                 "COALESCE(MIN(expires_at), '') FROM whitelist "
                 "WHERE expires_at IS NULL OR expires_at > ?", (_utcnow_iso(),)).fetchone()
+            # Count and top id of the live entries: an add, a removal and an
+            # expiry by the clock each move one of them (ids never repeat).
+            qb = cur.execute(
+                "SELECT COUNT(*), COALESCE(MAX(id), 0), COALESCE(SUM(id), 0) FROM quick_block "
+                "WHERE expires_at IS NULL OR expires_at > ?", (_utcnow_iso(),)).fetchone()
         off = zlib.crc32("\n".join(sorted(self.disabled_feed_names())).encode())
-        return f"{n}:{top}:{stamp[0] if stamp else ''}:{wl[0]}:{wl[1]}:{wl[2]}:{off:x}"
+        return f"{n}:{top}:{stamp[0] if stamp else ''}:{wl[0]}:{wl[1]}:{wl[2]}:{off:x}" + (
+            f":{qb[0]}.{qb[1]}.{qb[2]}" if quick else "")
 
     def get_indicators_by_kind_and_tiers(self, kind: str, tiers,
                                          batch: int = 5000) -> List[ThreatIndicator]:
@@ -1222,6 +1382,24 @@ class Database:
 
     def iter_indicators_by_tiers(self, tiers, batch: int = 5000, kind: str = None,
                                  current_sources: bool = False):
+        """The files and the UniFi/CrowdSec pushes read this: Quick Block
+        entries first, then the feeds' indicators without those values."""
+        rows = self._quick_for(kind, tiers)
+        for r in rows:
+            meta = json.loads(r["feed_meta"]) if r["feed_meta"] else {}
+            if r["cidr"]:
+                meta["cidr"] = r["cidr"]
+            yield ThreatIndicator(
+                ip=r["ip"], sources=list(r["sources"]), first_seen=r["first_seen"],
+                last_seen=r["last_seen"], confidence_score=1.0, tier=ConfidenceTier.HIGH,
+                metadata=meta, effective_votes=r["feed_votes"], kind="ip")
+        sent = {r["value"] for r in rows}
+        for ind in self._iter_feed_indicators(tiers, batch, kind, current_sources):
+            if not sent or (ind.metadata.get("cidr") or ind.ip) not in sent:
+                yield ind
+
+    def _iter_feed_indicators(self, tiers, batch: int = 5000, kind: str = None,
+                              current_sources: bool = False):
         """Stream indicators whose tier is in `tiers`, in deterministic score
         order: confidence score, then effective (independent-vote) count, then
         the value.
@@ -1656,6 +1834,7 @@ class Database:
 
     def set_ownership_guard_config(self, config: Optional[dict]) -> None:
         self._guard_config = config
+        self._quick_filter = None
 
     def get_ownership_guard(self):
         from threatfeedme.ownership_guard import OwnershipGuard

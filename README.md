@@ -272,6 +272,9 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   feeds from the dashboard, including your own custom URL or local-file feeds.
   Switching a feed off takes the entries only it listed off
   every list at once.
+- **Quick Block**: during an attack, paste the attacker's IPs or ranges and
+  they go on every IP list at once, without waiting for a feed to report them
+  ([how it works](#quick-block)).
 - **Force refresh, scheduling & retention**: Refresh all feeds (or one) on
   demand, set the default refresh interval for feeds that don't set their own (60 minutes out of the box), and set how long
   an IP is kept after it drops out of every feed (default 14 days; `0` = keep
@@ -832,6 +835,33 @@ between them is not a second opinion.
 To switch, turn the new feed on, refresh it, then turn the other off. The saved
 key works for both. If you already use `urlhaus_keyed`, you don't have to change
 anything.
+
+### Quick Block
+
+The **Quick Block** button at the top of every page is for an attack in
+progress. Paste the attacker's addresses (IPv4, IPv6 or CIDR ranges; defanged
+`203[.]0[.]113[.]7` and trailing ports are fine) and they go on the High,
+Medium and Everything IP lists straight away, ahead of everything the feeds
+report.
+
+- **When it takes effect.** A firewall that fetches a list blocks the
+  addresses on its next poll; refresh the list on the firewall to enforce it
+  at once. UniFi and CrowdSec get a push right away if you connected them, and
+  the dialog says whether it worked. A push waits for a feed refresh that is
+  already running, and a failed one is tried again every 5 minutes.
+- **What it refuses.** Private and reserved ranges, public DNS and shared
+  services, anything on your never-block list or whitelist, and ranges wider
+  than `/16` (IPv4) or `/48` (IPv6). Each refused address is shown with the
+  reason before you block anything.
+- **Taking it off.** Entries stay until you remove them, or for 24 hours or 7
+  days if you pick that. A removed address stays on a list only if your feeds
+  list it too.
+- **Scoring is not touched.** Entries are kept apart from the feeds: they add
+  no votes and change no tiers.
+- **Limits.** 1,000 addresses per paste, 5,000 in total.
+
+It blocks addresses at the edge. It does not clean up a machine that is
+already compromised, and an attacker can come back from another address.
 
 ### Custom lists
 

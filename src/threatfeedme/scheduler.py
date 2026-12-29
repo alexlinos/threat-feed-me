@@ -308,6 +308,12 @@ def _scheduler_loop():
             _maybe_backup()
         except Exception as e:
             logger.error(f"Scheduler backup check failed: {e}")
+        # Quick Block: expired entries, and pushes that failed.
+        try:
+            from threatfeedme import quick_block
+            quick_block.tick(core.db, core.config)
+        except Exception as e:
+            logger.error(f"Scheduler Quick Block check failed: {e}")
         # Remote feed catalog (issue #9): config-gated, daily, and off the
         # refresh critical path — it only merges feed rows, holds no locks.
         try:

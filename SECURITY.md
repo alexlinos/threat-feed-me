@@ -213,6 +213,13 @@ v2.4.19 and v2.5.0):
   dashboard JS always sends, independent of whether Basic auth is enabled.
 - **XSS**: server-side rendering uses Jinja2 autoescape; client-side row
   rendering HTML-escapes all feed-derived values.
+- **Quick Block**: the one way to put an address on a list without a feed.
+  Entries are parsed with `ipaddress`, capped in number and width (`/16`,
+  `/48`), and checked against the safety filter, the never-block list and the
+  whitelist when they are added and again every time a list is served, so a
+  rule added later also wins. Adding and removing need the sign-in (if on)
+  and the CSRF header, and both are logged. With the sign-in off, anyone who
+  can reach the dashboard can use it, like every other setting there.
 - **Secrets**: feed API keys are stored server-side in the data volume's
   `.env`, applied immediately, and never displayed back to the browser.
 - **Supply chain**: the test suite runs on every push and pull request;

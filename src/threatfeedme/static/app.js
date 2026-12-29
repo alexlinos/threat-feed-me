@@ -324,6 +324,7 @@ const _MODAL_CLOSERS = {
     'cs-creds-modal': () => closeCsCredsModal(),
     'fp-modal': () => closeFpModal(),
     'wl-modal': () => closeWlModal(),
+    'qb-modal': () => qbClose(),
 };
 // While a modal is open, Esc closes it and Tab stays inside it. Without the
 // trap, Tab walked off the dialog into the page behind the overlay, where the
@@ -2553,3 +2554,232 @@ function showPendingFeeds() {
         if (row) row.scrollIntoView({block: 'center'});
     }, 0);
 }
+
+// ==================== QUICK BLOCK ====================
+// Force pasted addresses onto every IP list. The server decides what may be
+// blocked (quick_block.py); this only shows its answer. Everything shown here
+// was typed or pasted by someone, so it goes in as text, never as HTML.
+let qbState = {entries: [], total: 0, blocked: 0};
+let qbSeq = 0, qbTimer = null, qbSure = false, qbChanged = false, qbTicket = 0;
+const QB_NAMES = {unifi: 'UniFi', crowdsec: 'CrowdSec'};
+const QB_SHOWN = 50;                 // left-out items listed one by one
+
+function qbEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+}
+function qbCount(n) { return n.toLocaleString('en-US') + (n === 1 ? ' entry' : ' entries'); }
+
+async function qbLoad() {
+    const r = await apiFetch('/api/quick-block');
+    if (!r.ok) return false;
+    qbState = await r.json();
+    const s = qbState, btn = document.getElementById('qb-btn');
+    btn.textContent = s.total ? 'Quick Block · ' + s.total : 'Quick Block';
+    btn.classList.toggle('on', s.total > 0);
+    document.getElementById('qb-banner').hidden = !s.total;
+    const held = s.total - s.blocked;
+    document.getElementById('qb-banner-text').textContent = qbCount(s.blocked) + ' blocked on every list.' +
+        (held ? ' ' + held + ' held back by your safety settings.' : '');
+    document.querySelectorAll('.lc-qb').forEach(p => {
+        p.hidden = !s.blocked;
+        p.textContent = '+' + s.blocked.toLocaleString('en-US') + ' from Quick Block';
+    });
+    return true;
+}
+
+function qbShow(pane, title) {
+    for (const p of ['paste', 'done', 'manage']) document.getElementById('qb-' + p).hidden = p !== pane;
+    document.getElementById('qb-title').textContent = title;
+    qbArm(false);
+    if (!document.getElementById('qb-modal').classList.contains('open')) openModal('qb-modal');
+}
+function qbOpen() { if (qbState.total) qbManage(); else qbPaste(); }
+function qbPaste() {
+    qbShow('paste', 'Quick Block');
+    document.getElementById('qb-text').focus();
+    qbCheck();
+}
+function qbClose() {
+    qbArm(false);
+    qbTicket = 0;                    // stop following the push
+    closeModal('qb-modal');
+    // The numbers on the cards are server-rendered; get the new ones.
+    if (qbChanged && document.querySelector('.lc-qb') && !pageHasUnsavedWork()) reloadPage();
+    qbChanged = false;
+}
+
+// ---- paste ----
+function qbTyped() {
+    clearTimeout(qbTimer);
+    qbSeq++;                         // an answer about the older text is void
+    const go = document.getElementById('qb-go');
+    go.disabled = true;
+    go.textContent = document.getElementById('qb-text').value.trim() ? 'Checking' : 'Nothing to block yet';
+    qbTimer = setTimeout(qbCheck, 250);
+}
+async function qbCheck() {
+    const seq = ++qbSeq, text = document.getElementById('qb-text').value;
+    const go = document.getElementById('qb-go'), box = document.getElementById('qb-result');
+    if (!text.trim()) {
+        box.replaceChildren(); go.disabled = true; go.textContent = 'Nothing to block yet';
+        return;
+    }
+    const r = await apiFetch('/api/quick-block/check', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const j = await r.json().catch(() => ({}));
+    if (seq !== qbSeq) return;
+    if (!r.ok) {
+        box.replaceChildren(qbEl('p', 'qb-err', 'Could not check that: ' + (detailText(j.detail) || r.status)));
+        go.disabled = true; go.textContent = 'Nothing to block yet';
+        return;
+    }
+    const out = [];
+    const wide = j.ready.filter(e => e.size);
+    if (wide.length) {
+        out.push(qbEl('h4', 'qb-warn', wide.length === 1 ? 'This is a wide range' : 'These are wide ranges'));
+        out.push(qbItems(wide, e => e.value + ' = ' + e.size, () => ''));
+    }
+    if (j.rejected.length) {
+        out.push(qbEl('h4', 'qb-warn', j.rejected.length.toLocaleString('en-US') + ' left out for safety'));
+        out.push(qbItems(j.rejected, e => e.value, e => e.reason));
+    }
+    if (j.already.length) out.push(qbEl('p', 'muted', 'Already in Quick Block (' + j.already.length + ')'));
+    box.replaceChildren(...out);
+    go.disabled = !j.ready.length;
+    go.textContent = j.ready.length ? 'Block ' + j.ready.length.toLocaleString('en-US') + ' now' : 'Nothing to block yet';
+}
+function qbItems(items, value, why) {
+    const ul = qbEl('ul', 'qb-items');
+    items.slice(0, QB_SHOWN).forEach(e => {
+        const li = qbEl('li');
+        li.append(qbEl('span', 'mono', value(e)));
+        if (why(e)) li.append(qbEl('span', 'why', why(e)));
+        ul.append(li);
+    });
+    if (items.length > QB_SHOWN) ul.append(qbEl('li', 'muted', 'and ' + (items.length - QB_SHOWN).toLocaleString('en-US') + ' more'));
+    return ul;
+}
+async function qbBlock() {
+    const go = document.getElementById('qb-go');
+    if (go.disabled) return;
+    go.disabled = true; go.textContent = 'Blocking';
+    const expires = document.getElementById('qb-expires');
+    const r = await apiFetch('/api/quick-block', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text: document.getElementById('qb-text').value,
+                              note: document.getElementById('qb-note').value, expires: expires.value})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+        await qbCheck();
+        document.getElementById('qb-result').prepend(
+            qbEl('p', 'qb-err', 'Nothing was blocked: ' + (detailText(j.detail) || r.status)));
+        return;
+    }
+    qbChanged = true;
+    const until = {never: 'They stay blocked until you remove them.',
+                   '24h': 'They come off again in 24 hours.', '7d': 'They come off again in 7 days.'}[expires.value];
+    document.getElementById('qb-text').value = '';
+    document.getElementById('qb-note').value = '';
+    expires.value = 'never';
+    document.getElementById('qb-result').replaceChildren();
+    document.getElementById('qb-done-until').textContent = until;
+    qbShow('done', qbCount(j.added.length) + (j.added.length === 1 ? ' is' : ' are') + ' on every list');
+    document.getElementById('qb-title').focus();
+    qbFollow(j, 'qb-push');
+    qbLoad();
+}
+
+// ---- UniFi and CrowdSec: say what really happened ----
+async function qbFollow(change, listId) {
+    const ul = document.getElementById(listId), ticket = change.push;
+    qbTicket = ticket;
+    if (!change.connected.length) { ul.replaceChildren(); return; }
+    ul.replaceChildren(...change.connected.map(n =>
+        qbEl('li', 'muted', QB_NAMES[n] + ': updating. If a feed refresh is running, this waits for it.')));
+    while (qbTicket === ticket) {
+        await new Promise(res => setTimeout(res, 1000));
+        if (qbTicket !== ticket) return;
+        const r = await apiFetch('/api/quick-block/push/' + ticket);
+        const j = r.ok ? await r.json() : {};
+        if (!j.done || qbTicket !== ticket) continue;
+        ul.replaceChildren(...change.connected.map(n => {
+            const o = j.results[n];
+            if (!o) return qbEl('li', 'bad', QB_NAMES[n] + ': no answer, see the server log.');
+            if (o.state === 'failed') return qbEl('li', 'bad', QB_NAMES[n] + ': not updated, ' + o.detail + '. It is tried again every 5 minutes.');
+            return qbEl('li', o.state === 'ok' ? 'good' : 'part',
+                        QB_NAMES[n] + ': updated' + (o.detail ? ', ' + o.detail : '') + '.');
+        }));
+        return;
+    }
+}
+
+// ---- manage ----
+function qbWhen(iso) {
+    return new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+}
+function qbLeft(iso) {
+    const m = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000));
+    const t = m < 60 ? m + 'm' : m < 2880 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+    return 'expires in ' + t + ' (' + qbWhen(iso) + ')';
+}
+async function qbManage() {
+    qbTicket = 0;
+    document.getElementById('qb-push-manage').replaceChildren();
+    if (!await qbLoad()) { alert(SERVER_UNREACHABLE); return; }
+    if (!qbState.total) { qbPaste(); return; }      // the last one ran out meanwhile
+    qbShow('manage', 'Quick Block entries');
+    document.getElementById('qb-remove-all').hidden = false;
+    qbRenderList();
+    document.getElementById('qb-title').focus();
+}
+function qbRenderList() {
+    document.getElementById('qb-list').replaceChildren(...qbState.entries.map(e => {
+        const li = qbEl('li'), info = qbEl('span', 'qb-info'), btn = qbEl('button', 'rm-btn', 'Remove');
+        info.append(qbEl('span', 'mono', e.value));
+        info.append(qbEl('span', 'why', [e.note, 'added ' + qbWhen(e.added_at),
+            e.expires_at && qbLeft(e.expires_at)].filter(Boolean).join(' · ')));
+        if (e.held) info.append(qbEl('span', 'why qb-warn', 'Not on the lists: held back by your whitelist, never-block list or safety settings'));
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Remove ' + e.value);
+        btn.onclick = () => qbRemove('/' + e.id, btn);
+        li.append(info, btn);
+        return li;
+    }));
+    qbArm(false);
+}
+function qbArm(sure) {
+    qbSure = sure;
+    document.getElementById('qb-remove-all').textContent = sure ? 'Yes, remove all ' + qbState.total : 'Remove all';
+}
+function qbRemoveAll() {
+    if (!qbSure) { qbArm(true); return; }
+    qbRemove('', document.getElementById('qb-remove-all'));
+}
+async function qbRemove(path, btn) {
+    btn.disabled = true;
+    const r = await apiFetch('/api/quick-block' + path, {method: 'DELETE'});
+    const j = await r.json().catch(() => ({}));
+    btn.disabled = false;
+    // 404: it expired or someone else removed it, which is what was wanted.
+    if (!r.ok && r.status !== 404) { alert('Could not remove: ' + (detailText(j.detail) || r.status)); return; }
+    qbChanged = true;
+    await qbLoad();
+    qbRenderList();
+    document.getElementById('qb-title').focus();
+    if (!qbState.total) document.getElementById('qb-list').replaceChildren(qbEl('li', 'muted', 'Nothing is blocked by Quick Block now.'));
+    document.getElementById('qb-remove-all').hidden = !qbState.total;
+    if (r.ok && j.push) qbFollow(j, 'qb-push-manage');
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const m = document.getElementById('qb-modal');
+    if (!m) return;
+    // Both press and release on the backdrop: selecting text in the box and
+    // letting go outside it must not close the dialog.
+    let downOnBackdrop = false;
+    m.addEventListener('mousedown', e => { downOnBackdrop = e.target === m; });
+    m.addEventListener('click', e => { if (e.target === m && downOnBackdrop) qbClose(); });
+    qbLoad();
+});

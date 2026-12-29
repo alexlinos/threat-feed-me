@@ -218,6 +218,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 {% if cell.processing %}<span class="feeding" title="First fetch for this kind is running">Feeding<span class="feeding-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
                 {% else %}<span class="count-full">{{ '{:,}'.format(cell.count) }}</span><span class="count-compact">{{ cell.compact }}</span>{% endif %}
             </div>
+            {% if kind == 'ip' %}<p class="lc-qb" hidden></p>{% endif %}
             <p class="lc-blurb">{{ cell.blurb }}</p>
             {% if cell.rule %}<p class="lc-rule"{% if cell.rule.detail %} title="{{ cell.rule.detail }}"{% endif %}>{{ cell.rule.rule }}</p>{% endif %}
             <div class="url-row">

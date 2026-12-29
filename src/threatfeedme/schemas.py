@@ -31,6 +31,15 @@ class NeverBlockRequest(BaseModel):
     added_by: str = Field("dashboard", max_length=64)
 
 
+class QuickBlockCheckRequest(BaseModel):
+    text: str = Field(max_length=100_000)       # quick_block.MAX_TEXT
+
+
+class QuickBlockRequest(QuickBlockCheckRequest):
+    note: str = Field("", max_length=200)
+    expires: str = Field("never", max_length=8)  # quick_block.EXPIRY
+
+
 class ApplicationListRequest(BaseModel):
     """An application list (issue #26): a vendor allow-list served at
     /lists/<name>.*. Bounded like every other stored free text; the fields
