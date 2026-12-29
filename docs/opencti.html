@@ -156,6 +156,7 @@
           <tr><td>Echo-chamber protection</td><td>Scores per connector config; does not discount feeds that republish each other</td><td><b>Overlap and republisher discounting</b> with fixed thresholds so copies never fake High confidence</td></tr>
           <tr><td>Firewall safety rails</td><td>Built for analysis, not enforcement; easy to push shared CDNs or internal space</td><td><b>Safety floor, Ownership Guard and Never-Block</b> enforced at output so Cloudflare, M365, Google DNS and your own WAN stay reachable</td></tr>
           <tr><td>Firewall delivery</td><td>TAXII and live streams, with manual shaping for vendor quirks</td><td>Firewall-shaped URLs (<code>?hosts=1&amp;family=4&amp;limit=N</code>), adaptive URL builder, "last polled by FortiGate" proof, plus direct <b>UniFi</b> and <b>CrowdSec</b> push</td></tr>
+          <tr><td>Log enrichment (Graylog &amp; SIEMs)</td><td>GraphQL API, TAXII or custom lookup connectors</td><td><b>HTTP JSON lookup</b> (<code>/api/lookup/&lt;ip-or-domain&gt;</code>) for Graylog's HTTP JSONPath adapter (and any SIEM) to enrich both <b>endpoint</b> and <b>firewall</b> logs in real time with tier, votes and reporting feeds (<a href="graylog.html">Graylog guide</a>)</td></tr>
           <tr><td>Active-attack response</td><td>Create an indicator and wait for stream/export pipeline</td><td><b>Quick Block</b>: paste attacker IPs or CIDRs (including defanged notation or <code>IP:port</code>) straight onto every IP list with immediate UniFi/CrowdSec push and optional 24-hour or 7-day expiry</td></tr>
           <tr><td>SaaS and cloud allow-lists</td><td>Not built for vendor EDL allow-lists</td><td><b>Application allow-lists</b> for 14 vendors including Microsoft 365, AWS, Azure, Google, GitHub, Cloudflare, Zoom and Okta</td></tr>
         </tbody>
@@ -177,7 +178,8 @@
         <div class="card">
           <h3>Use Threat Feed Me at the perimeter</h3>
           <p>Turning public and internal intel into deduplicated, safety-checked block lists that firewalls, DNS
-            filters, CrowdSec and UniFi enforce directly, with Quick Block when an attack is already hitting you.</p>
+            filters, CrowdSec and UniFi enforce directly, enriching <b>endpoint</b> and <b>firewall</b> logs in
+            Graylog via the JSON lookup connector, and using Quick Block when an attack is already hitting you.</p>
         </div>
       </div>
     </div>
