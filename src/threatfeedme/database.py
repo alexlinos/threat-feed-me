@@ -1214,6 +1214,7 @@ class Database:
         values = [t.value for t in tiers]
         marks = ",".join("?" * len(values))
         conn = self._get_connection(any_thread=True)
+        conn.row_factory = None
         try:
             cur = conn.execute(
                 "SELECT i.ip, json_extract(i.metadata, '$.cidr'), "
@@ -1256,6 +1257,7 @@ class Database:
         marks = ",".join("?" * len(values))
         seen, ip = after if after else ("", "")
         conn = self._get_connection(any_thread=True)
+        conn.row_factory = None
         try:
             cur = conn.execute(
                 "SELECT i.ip, json_extract(i.metadata, '$.cidr'), "
@@ -1480,6 +1482,8 @@ class Database:
         long-lived read snapshot open across writes (which would bloat the WAL
         and block rollback-journal writers). Keyset order on INTEGER PRIMARY
         KEY walks the rowid B-tree directly with no temp-B-tree sort."""
+        if page_size <= 0:
+            raise ValueError("page_size must be positive")
         last_id = None
         first_sql = (
             "SELECT i.id, i.ip, i.kind, i.last_seen, i.metadata, "
@@ -1512,8 +1516,11 @@ class Database:
                  score, tier, votes, srcs.split(',') if srcs else [])
                 for _id, ip, kind, seen, meta, score, tier, votes, srcs in raw
             ]
+            short = len(raw) < page_size
             del raw
             yield page
+            if short:
+                return
 
     def query_indicators(self, q: str = None, limit: int = 50, offset: int = 0,
                          include_whitelisted: bool = False) -> Dict:

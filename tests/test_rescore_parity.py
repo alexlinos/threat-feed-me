@@ -175,7 +175,11 @@ def test_the_rescore_read_does_not_sort(db):
         assert not [r["detail"] for r in cur.fetchall() if "ORDER BY" in r["detail"]]
 
 
-def test_iter_scoring_pages_matches_rows_and_uses_pk_without_sort(db):
+def test_iter_scoring_pages_matches_rows_and_uses_pk_without_sort(db, monkeypatch):
+    with pytest.raises(ValueError):
+        list(db.iter_scoring_pages(page_size=0))
+    with pytest.raises(ValueError):
+        list(db.iter_scoring_pages(page_size=-5))
     assert list(db.iter_scoring_pages(current_sources=True, page_size=7)) == []
     _mixed(db)
     seen = []
@@ -186,7 +190,7 @@ def test_iter_scoring_pages_matches_rows_and_uses_pk_without_sort(db):
         conn.set_trace_callback(seen.append)
         return conn
 
-    db._get_connection = traced
+    monkeypatch.setattr(db, "_get_connection", traced)
     pages = list(db.iter_scoring_pages(current_sources=True, page_size=7))
     assert len(pages) > 10
     paged_rows = [row for page in pages for row in page]

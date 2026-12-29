@@ -326,7 +326,9 @@ def _worker(db, config: Dict) -> None:
         try:
             results = push_now(db, config)
             failed = any(r["state"] == "failed" for r in results.values())
-            db.set_setting(PENDING_KEY, "1" if failed else "")
+            with _state:
+                newer = _requested != target
+            db.set_setting(PENDING_KEY, "1" if (failed or newer) else "")
         except Exception:
             logger.exception("[quick-block] push worker failed")
             results = {}
