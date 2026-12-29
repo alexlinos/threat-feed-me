@@ -36,17 +36,14 @@ always hungry.
   <img src="docs/assets/screens/lists.png" alt="The Block lists view: High, Medium and Everything lists for IPs and domains, each with its URL, live count and last-polled line" width="100%">
 </p>
 
-**New in 2.7:** application allow-lists. A built-in catalog of Microsoft 365
-(all four clouds), AWS, Azure, Google, Google Cloud, GitHub, Cloudflare,
-Fastly, Zoom, Atlassian, Okta, Stripe, Oracle Cloud and DigitalOcean lists,
-each linked to the vendor's own documentation and switched on one at a time,
-served strictly as the vendor publishes them. A firewall URL builder under every
-list: pick FortiGate, Palo Alto, Sophos, pfSense and more, and copy the exact
-URL. And `?family=4|6` on every list for firewalls that take one IP version.
-Live daily cloud IP churn and public feed health/overlap telemetry are also
+Also included: **Quick Block** for forcing attacker IPs straight onto every IP
+list during an active attack, **Application allow-lists** (Microsoft 365 in all
+four clouds, AWS, Azure, Google, Google Cloud, GitHub, Cloudflare, Fastly, Zoom,
+Atlassian, Okta, Stripe, Oracle Cloud and DigitalOcean, served strictly as the
+vendor publishes them), **Feed Governance Reports**, a firewall URL builder
+under every list, and `?family=4|6` for firewalls that take one IP version.
+Live daily cloud IP churn and public feed health/overlap telemetry are
 published on [Threat Feed Me Radar](https://threatfeedme.app/radar.html).
-Coming from 2.4 or earlier? See [Upgrading](#upgrading) first: High gets
-smaller on purpose.
 
 ### Coming from MineMeld?
 
@@ -121,7 +118,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems).
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems), Carpathian TI (CC BY 4.0).
   - *No longer updated:* the Cisco Talos sample list from Snort.org, unchanged
     since May 2026. An old list still counts as a vote, so leave it off unless
     Cisco starts updating it again.
@@ -296,7 +293,7 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   The whitelist dialog shows which feed(s) reported the IP, and a reason
   (false positive / risk accepted / internal asset). Flagging a **false
   positive** lowers that feed's reputation, so a noisy feed's indicators score
-  lower — and a feed flagged past the *degraded* threshold also loses its
+  lower, and a feed flagged past the *degraded* threshold also loses its
   authoritative force-HIGH privilege for domains until the flags are cleared
   (self-heals when the whitelist entry is removed). Click a feed's **⚠ N FP** badge to review what
   it was penalized for and forgive individual flags or all of them; the
@@ -523,7 +520,7 @@ Feeds are **cumulative**: each tier's URL includes every tier above it, so a
 firewall polling one URL gets all indicators at or above that confidence.
 Each URL returns plain text, one entry per line, generated live with the
 whitelist applied. `.csv` and `.json` variants are also available for SIEM
-use. IP URLs never contain a domain and domain URLs never contain an IP — an
+use. IP URLs never contain a domain and domain URLs never contain an IP: an
 address-type feed import fed the wrong kind errors out on most firewalls.
 The on-disk exports split the same way (`*_confidence_ips.*` /
 `*_confidence_domains.*`).
@@ -605,7 +602,7 @@ unauthenticated, so anyone who can reach the server can see which lists are
 switched on, including the names of your own lists (never their source URLs).
 
 - **FortiGate:** Security Fabric → External Connectors → Create New → *IP Address Threat Feed* (domain URLs as a *Domain Name* threat feed, used in a DNS Filter profile)
-- **UniFi (UDM / UDM Pro / UDM SE):** UniFi can't poll a URL — use the built-in
+- **UniFi (UDM / UDM Pro / UDM SE):** UniFi can't poll a URL; use the built-in
   [push integration](#unifi-udm--udm-pro--udm-se) instead: it maintains IP
   network lists on the gateway after every refresh, managed from the
   dashboard. For domains, use the gateway's own DNS filtering.
@@ -637,13 +634,13 @@ Everything is managed from the dashboard's **UniFi integration** panel:
    `https://192.168.1.1`), pick the IP tier (**high** recommended for a
    home gateway), click **Set credentials**
    (stored write-only in the data volume's `.env`, never displayed again),
-   then **Test connection** — it logs in and reads the gateway's lists
+   then **Test connection**: it logs in and reads the gateway's lists
    without changing anything.
 3. Toggle **Enabled** on and click **Save & push now** (afterwards, every
    refresh re-pushes automatically).
 4. **The lists block nothing until you create policies referencing them**
    (one-time step). On current UniFi Network (zone-based firewall):
-   *Settings → Policy Table → Create Policy* — **External → Internal**,
+   *Settings → Policy Table → Create Policy*: **External → Internal**,
    action **Block**, Source = a `threatfeedme-*` list, plus a second policy
    **Internet/Internal → External** with Destination = the same list (the
    egress side catches an infected host beaconing out to a C2). Older
@@ -869,7 +866,7 @@ already compromised, and an attacker can come back from another address.
 ### Custom lists
 
 Add your own feeds from the dashboard: a remote **URL feed**, or **upload a list**
-(one IP/CIDR — or domain — per line; pick the kind in the form). Uploads are
+(one IP/CIDR, or domain, per line; pick the kind in the form). Uploads are
 stored server-side under `data/uploads/`, capped at 5 MB, text-only, validated
 to contain at least one entry of the declared kind, and the storage path is
 boundary-checked so a filename can never escape that directory. Domain feeds
@@ -1008,6 +1005,22 @@ automatically on startup:
 - **Feeds you deleted stay deleted.** An update never resurrects them; the
   dashboard's *Restore default feeds* button brings them back explicitly.
 
+**Upgrading to 2.9.** What you will notice:
+
+- **Fixed scoring thresholds.** High and Medium now use fixed independent-vote
+  thresholds (`1.33` for Medium, `2.1` for IP High, `1.85` for domain High), so
+  adding or removing a feed never shifts unrelated entries. On upgrade, High
+  grows modestly and Medium trims slightly.
+- **Faster refreshes.** Feeds download side by side (default
+  `parallel_downloads: 4`, configurable from 1 to 8, never two from the same
+  host) and full rescores are about twice as fast with identical results.
+- **Quick Block.** The top-bar **Quick Block** button pastes attacker IPs or
+  CIDR ranges straight onto High, Medium and Everything without touching feed
+  scores or votes. See [Quick Block](#quick-block).
+
+<details>
+<summary>Older upgrades (2.5 to 2.7)</summary>
+
 **Upgrading to 2.7.7 (from 2.7.5 or 2.7.6).** What you will notice:
 
 - **IPv6 from plain-text feeds is off unless you ask for it.** 2.7.6 read
@@ -1103,6 +1116,8 @@ automatically on startup:
 If you run the offline predictor, retrain right after upgrading
 (`scripts/predictor.sh both`): its features were redefined to remove a
 training leak, and an old model is refused rather than misused.
+
+</details>
 
 Schema migrations run automatically and are additive. Running from a plain
 checkout instead of Docker? Same story: `git pull` never touches the `data/`
