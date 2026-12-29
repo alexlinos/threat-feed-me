@@ -173,3 +173,45 @@ def test_the_rescore_read_does_not_sort(db):
         assert len(rows) == len({r[0] for r in rows}) == cur.fetchone()[0]
         cur.execute("EXPLAIN QUERY PLAN " + query)
         assert not [r["detail"] for r in cur.fetchall() if "ORDER BY" in r["detail"]]
+
+
+def test_iter_scoring_pages_matches_rows_and_uses_pk_without_sort(db):
+    assert list(db.iter_scoring_pages(current_sources=True, page_size=7)) == []
+    _mixed(db)
+    seen = []
+    real = db._get_connection
+
+    def traced(*args, **kwargs):
+        conn = real(*args, **kwargs)
+        conn.set_trace_callback(seen.append)
+        return conn
+
+    db._get_connection = traced
+    pages = list(db.iter_scoring_pages(current_sources=True, page_size=7))
+    assert len(pages) > 10
+    paged_rows = [row for page in pages for row in page]
+    flat_rows = list(db.iter_scoring_rows(current_sources=True, batch=7))
+    assert sorted(paged_rows, key=lambda r: r[0]) == sorted(flat_rows, key=lambda r: r[0])
+    queries = [q for q in seen if "FROM indicators" in q and "LIMIT" in q]
+    assert queries
+    with db._cursor() as cur:
+        for q in queries[:2]:
+            cur.execute("EXPLAIN QUERY PLAN " + q)
+            assert not [r["detail"] for r in cur.fetchall() if "TEMP B-TREE" in r["detail"].upper()]
+
+
+def test_bulk_rescore_across_small_pages_matches_single_scoring(db, monkeypatch):
+    monkeypatch.setattr(scorer_mod, "datetime", _Clock)
+    _mixed(db)
+    orig_pages = db.iter_scoring_pages
+    monkeypatch.setattr(db, "iter_scoring_pages",
+                        lambda current_sources=False, page_size=11: orig_pages(
+                            current_sources=current_sources, page_size=11))
+    s = ConfidenceScorer(db, {"scoring": {"decay_half_life_hours": 48}})
+    assert s.recalculate_all_scores() > 120
+    with db._cursor() as cur:
+        cur.execute("SELECT ip, confidence_score, tier, effective_votes FROM indicators")
+        stored = [tuple(r) for r in cur.fetchall()]
+    for ip, score, tier, _votes in stored:
+        one_score, one_tier = s.calculate_score(ip)
+        assert (score, tier) == (one_score, one_tier.value), ip

@@ -1472,6 +1472,49 @@ class Database:
         finally:
             conn.close()
 
+    def iter_scoring_pages(self, current_sources: bool = False, page_size: int = 25000):
+        """Yield pages of scoring tuples via primary-key keyset pagination.
+
+        Each page opens and closes its own read connection, so the rescore can
+        flush changed rows in bounded memory after every page without holding a
+        long-lived read snapshot open across writes (which would bloat the WAL
+        and block rollback-journal writers). Keyset order on INTEGER PRIMARY
+        KEY walks the rowid B-tree directly with no temp-B-tree sort."""
+        last_id = None
+        first_sql = (
+            "SELECT i.id, i.ip, i.kind, i.last_seen, i.metadata, "
+            "i.confidence_score, i.tier, i.effective_votes, "
+            f"{_sources_sql(current_sources)} "
+            "FROM indicators i ORDER BY i.id LIMIT ?"
+        )
+        next_sql = (
+            "SELECT i.id, i.ip, i.kind, i.last_seen, i.metadata, "
+            "i.confidence_score, i.tier, i.effective_votes, "
+            f"{_sources_sql(current_sources)} "
+            "FROM indicators i WHERE i.id > ? ORDER BY i.id LIMIT ?"
+        )
+        while True:
+            conn = self._get_connection(any_thread=True)
+            conn.row_factory = None
+            try:
+                if last_id is None:
+                    raw = conn.execute(first_sql, (page_size,)).fetchall()
+                else:
+                    raw = conn.execute(next_sql, (last_id, page_size)).fetchall()
+            finally:
+                conn.close()
+            if not raw:
+                return
+            last_id = raw[-1][0]
+            page = [
+                (ip, kind or 'ip', seen,
+                 json.loads(meta) if meta and meta != '{}' else {},
+                 score, tier, votes, srcs.split(',') if srcs else [])
+                for _id, ip, kind, seen, meta, score, tier, votes, srcs in raw
+            ]
+            del raw
+            yield page
+
     def query_indicators(self, q: str = None, limit: int = 50, offset: int = 0,
                          include_whitelisted: bool = False) -> Dict:
         """Paginated/searchable view of merged indicators.

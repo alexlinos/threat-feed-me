@@ -254,6 +254,7 @@ def fetch_feeds(db: Database, config: Dict, only: Optional[List[str]] = None,
             logger.error(f"[fail] {feed.name}: {e}")
     if collect_values is not None:
         collect_values.update(ingestor.ingested_values)
+        ingestor.ingested_values.clear()
     return results
 
 
@@ -589,7 +590,8 @@ def _after_fetch(db: Database, config: Dict, fetched: Dict, fetched_values: Dict
     # so a partial refresh can never fake a mass-leave. Diffing the fetched
     # values (not indicator_sources, which is add-only attribution) is what
     # makes leaves observable at all — attribution never shrinks.
-    for name, values in fetched_values.items():
+    for name in list(fetched_values):
+        values = fetched_values.pop(name)
         if fetched.get(name, {}).get("status") != "success":
             continue
         if _collapsed_fetch(db, name, len(values)):

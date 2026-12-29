@@ -456,53 +456,56 @@ class ConfidenceScorer:
         return score, tier
 
     def recalculate_all_scores(self) -> int:
-        """Recalculate scores for all indicators.
+        """Recalculate scores for all indicators in bounded memory.
 
-        Data is loaded once. Only rows whose score, tier or votes actually
-        changed are written, in short chunked transactions (_write_changes).
+        Tiers use fixed thresholds (no corpus-wide pass needed), so each
+        primary-key page is scored and only changed rows are written in short
+        chunked transactions (_write_changes) before moving to the next page.
+        Holding the full evidence/previous/updates lists in memory used to add
+        ~900 MB on a 1.35M-indicator corpus, pushing 1 GB NAS hosts over cap.
         """
         whitelist_map = self.db.get_whitelist_map()
         netblocks = self._load_netblock_sources()
 
-        # Stream the table and keep only the per-indicator evidence tuple —
-        # holding the full model list AND an evidence list roughly doubled
-        # the largest allocation in the process, which starved 2 GB hosts
-        # (small Synology/NAS deployments) during the hourly rescore.
-        evidence = []
-        previous = []   # (score, tier, votes) as stored, aligned with evidence
         count = 0
+        total_changed = 0
+        seen_kinds = set()
+        legacy = self.tier_method == 'legacy'
+        lines = None if legacy else {k: self.thresholds_for(k) for k in ('ip', 'domain')}
         now = datetime.now(timezone.utc)
-        for (ip, kind, last_seen, metadata, old_score, old_tier, old_votes,
-             listed) in self.db.iter_scoring_rows(current_sources=self.current_votes):
-            count += 1
-            score, votes, sources = self._score_row(
-                ip, kind, last_seen, metadata, listed, netblocks, whitelist_map, now)
-            evidence.append((ip, score, votes, sources, kind))
-            previous.append((old_score, old_tier, old_votes))
 
-        if self.tier_method == 'legacy':
-            updates = [
-                (score, self._determine_tier(score, len(sources or []), sources).value,
-                 votes, ip)
-                for ip, score, votes, sources, _kind in evidence
-            ]
-        else:
-            lines = {k: self.thresholds_for(k) for k in ('ip', 'domain')}
-            updates = [
-                (score,
-                 self._tier_from_votes(votes, sources, *lines['domain' if kind == 'domain' else 'ip'],
-                                       kind, value=ip).value,
-                 votes, ip)
-                for ip, score, votes, sources, kind in evidence
-            ]
+        for page in self.db.iter_scoring_pages(current_sources=self.current_votes):
+            changed = []
+            for (ip, kind, last_seen, metadata, old_score, old_tier, old_votes,
+                 listed) in page:
+                count += 1
+                score, votes, sources = self._score_row(
+                    ip, kind, last_seen, metadata, listed, netblocks, whitelist_map, now)
+                if legacy:
+                    tier_val = self._determine_tier(score, len(sources or []), sources).value
+                else:
+                    k = 'domain' if kind == 'domain' else 'ip'
+                    if sources:
+                        seen_kinds.add(k)
+                    tier_val = self._tier_from_votes(
+                        votes, sources, *lines[k], kind, value=ip).value
+                u = (score, tier_val, votes, ip)
+                if _differs(u, (old_score, old_tier, old_votes)):
+                    changed.append(u)
+            if changed:
+                self._write_changes(changed)
+                total_changed += len(changed)
+
+        if total_changed == 0:
+            self._write_changes([])
+
+        if not legacy:
             # The dashboard shows "Processing" for a kind until it has been
             # tiered once, and reads this key for it.
-            for kind in {k if k == 'domain' else 'ip' for _i, _s, _v, srcs, k in evidence if srcs}:
+            for kind in seen_kinds:
                 self._persist_breaks(*lines[kind], kind=kind)
 
-        changed = [u for u, prev in zip(updates, previous) if _differs(u, prev)]
-        self._write_changes(changed)
-        logger.info(f"[score] rescored {count} indicators; {len(changed)} changed")
+        logger.info(f"[score] rescored {count} indicators; {total_changed} changed")
         return count
 
     # Rows per write transaction, and how long one waits on a busy writer.
