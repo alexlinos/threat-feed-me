@@ -3,6 +3,29 @@
 Direction, not promises. Each item names the design constraints that are
 already decided, so whoever builds it starts from them.
 
+## 2.9.0
+
+**Ready for 2.9.0:**
+
+- **Fixed-threshold confidence scoring & monotonic voting.** Fixed independent
+  vote thresholds (`1.33` Medium, `2.1` IP High, `1.85` domain High), so adding
+  or removing a feed never shifts unrelated entries. Flagging a feed no longer
+  raises votes, and adding a feed no longer lowers votes on heavily listed IPs.
+- **Quick Block.** Top-bar emergency paste of IPv4, IPv6, and CIDR ranges
+  straight onto High, Medium, and Everything (sorting first ahead of
+  `?limit=N`). Protected by safety, never-block, and whitelist guards at both
+  write and output time, with optional 24-hour or 7-day expiry, immediate
+  UniFi and CrowdSec push with retry, and search visibility on Indicators.
+  Stored in its own table so feed scores, votes, and churn history stay
+  untouched.
+- **Performance.** About 2x faster full rescores with identical results, and
+  parallel feed downloads via `parallel_downloads` (default 4, range 1 to 8,
+  serialized per host).
+- **Dashboard & docs polish.** Per-entry vote breakdown, tier threshold rules
+  on Lists, folded optional feeds with preview, `Republished` and overlap
+  badges, simplified firewall and integration instructions, tightened
+  `DOCKERHUB.md`, and the OpenCTI perimeter comparison page (`docs/opencti.html`).
+
 ## 2.8.0
 
 **Shipped in 2.8.0:**
