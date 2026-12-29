@@ -610,7 +610,7 @@ tbody tr:hover td { background:rgba(255,255,255,.018); }
   .mini-btn, .rm-btn, .vt-btn, .fmt a { min-height:36px; display:inline-flex; align-items:center; }
   .switch { margin:8px 0; }   /* 20px track, a 36px row to hit */
   a.health { padding:8px 0; }
-  .topbar-end { flex-wrap:wrap; gap:10px; min-width:0; }
+  .topbar-end { flex-wrap:wrap; flex-shrink:1; gap:10px; min-width:0; }
   .health { white-space:normal; }
   .health-name { display:none; }
   .pulse-line { flex-direction:column; }

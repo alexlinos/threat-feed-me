@@ -852,7 +852,8 @@ report.
   than `/16` (IPv4) or `/48` (IPv6). Each refused address is shown with the
   reason before you block anything.
 - **Taking it off.** Entries expire after 24 hours by default, or you can pick
-  7 days or until removed. A removed address stays on a list only if your feeds
+  7 days or until removed. To keep one longer, paste it again and pick a longer
+  time; this never shortens an entry. A removed address stays on a list only if your feeds
   list it too.
 - **Scoring is not touched.** Entries are kept apart from the feeds: they add
   no votes and change no tiers.
@@ -1010,8 +1011,9 @@ automatically on startup:
 
 - **Fixed scoring thresholds.** High and Medium now use fixed independent-vote
   thresholds (`1.33` for Medium, `2.1` for IP High, `1.85` for domain High), so
-  adding or removing a feed never shifts unrelated entries. On upgrade, High
-  grows modestly and Medium trims slightly.
+  adding or removing a feed never shifts unrelated entries. Expect both
+  lists to change size once, on upgrade: on one live install High was
+  estimated to grow by about 10% and Medium to shrink by about 18%.
 - **Faster refreshes.** Feeds download side by side (default
   `parallel_downloads: 4`, configurable from 1 to 8, never two from the same
   host) and full rescores are about twice as fast with identical results.

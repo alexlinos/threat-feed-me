@@ -37,6 +37,11 @@ def add_entries(request: QuickBlockRequest, _=Depends(require_auth),
                                  note=request.note, expires=request.expires)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    if not result["added"] and result["extended"]:
+        # Same addresses on the lists as before: nothing to push.
+        return {**result, "push": 0, "connected": []}
+    if not result["added"] and result["already"]:
+        raise HTTPException(status_code=400, detail="Already blocked for at least that long")
     if not result["added"]:
         raise HTTPException(status_code=400, detail="Nothing in that paste can be blocked")
     return {**result, **_changed()}

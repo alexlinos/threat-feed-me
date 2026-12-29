@@ -1114,6 +1114,22 @@ class Database:
                 raise ValueError(f"Quick Block holds at most {max_total:,} entries")
         return added
 
+    def quick_block_extend(self, values: List[str], expires_at: Optional[str]) -> List[str]:
+        """Move the expiry of entries already on the list; returns the values
+        that moved. Only ever later (None = until removed): pasting a mixed
+        list with the short default must not cut short a longer block."""
+        extended = []
+        with self._cursor() as cur:
+            cur.execute("BEGIN IMMEDIATE")
+            for value in values:
+                ip, _, prefix = value.partition("/")
+                cur.execute("UPDATE quick_block SET expires_at = ? WHERE ip = ? AND cidr = ? "
+                            "AND expires_at IS NOT NULL AND (? IS NULL OR expires_at < ?)",
+                            (expires_at, ip, value if prefix else "", expires_at, expires_at))
+                if cur.rowcount:
+                    extended.append(value)
+        return extended
+
     def quick_block_remove(self, entry_id: Optional[int] = None) -> int:
         """Remove one entry, or all of them when no id is given."""
         with self._cursor() as cur:

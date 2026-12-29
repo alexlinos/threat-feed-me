@@ -348,6 +348,30 @@ def test_no_feed_can_take_the_name(env):
     assert r.status_code == 400 and "reserved" in r.json()["detail"]
 
 
+def test_pasting_again_extends_but_never_shortens(env):
+    def post(text, expires):
+        return env.client.post("/api/quick-block", json={"text": text, "expires": expires})
+
+    def until(value):
+        return {e["value"]: e["expires_at"] for e in env.qb.listing(env.db)["entries"]}[value]
+
+    post(f"{A} {C}", "24h")
+    first, pushes = until(A), len(env.pushes)
+    r = post(A, "7d")
+    assert r.status_code == 200 and r.json()["extended"] == [A] and r.json()["added"] == []
+    week = until(A)
+    assert week > first and until(C) == first             # only what was pasted
+    assert len(env.pushes) == pushes                      # the same addresses: no push
+    r = post(A, "24h")
+    assert r.status_code == 400 and "at least that long" in r.json()["detail"]
+    assert until(A) == week
+    r = post(f"{A} {B} {C}", "never")                     # new and old together
+    assert r.json()["added"] == [B] and sorted(r.json()["extended"]) == sorted([A, C])
+    assert until(A) is until(C) is None
+    r = post(f"{A} {C}", "7d")
+    assert r.status_code == 400 and until(A) is None
+
+
 def test_an_absurd_entry_number_is_refused(env):
     assert env.client.delete(f"/api/quick-block/{10 ** 20}").status_code == 422
     assert env.client.delete("/api/quick-block/12345").status_code == 404

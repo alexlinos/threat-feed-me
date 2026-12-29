@@ -2660,10 +2660,13 @@ async function qbCheck() {
     const v6 = j.ready.filter(e => e.value.includes(':')).length;
     if (v6) out.push(qbEl('p', 'qb-warn', (v6 === 1 ? '1 of these is' : v6.toLocaleString('en-US') + ' of these are') +
         ' IPv6. A firewall that only takes IPv4 may reject the whole list, unless its list URL ends in ?family=4.'));
-    if (j.already.length) out.push(qbEl('p', 'muted', 'Already in Quick Block (' + j.already.length + ')'));
+    const old = j.already.length;
+    if (old) out.push(qbEl('p', 'muted', old.toLocaleString('en-US') + ' already in Quick Block. ' +
+        (old === 1 ? 'It stays' : 'They stay') + ' on for the time you pick, if that is longer.'));
     box.replaceChildren(...out);
-    go.disabled = !j.ready.length;
-    go.textContent = j.ready.length ? 'Block ' + j.ready.length.toLocaleString('en-US') + ' now' : 'Nothing to block yet';
+    go.disabled = !j.ready.length && !old;
+    go.textContent = j.ready.length ? 'Block ' + j.ready.length.toLocaleString('en-US') + ' now'
+        : old ? 'Extend ' + old.toLocaleString('en-US') : 'Nothing to block yet';
 }
 function qbItems(items, value, why) {
     const ul = qbEl('ul', 'qb-items');
@@ -2689,7 +2692,7 @@ async function qbBlock() {
     if (!r.ok) {
         await qbCheck();
         document.getElementById('qb-result').prepend(
-            qbEl('p', 'qb-err', 'Nothing was blocked: ' + (detailText(j.detail) || r.status)));
+            qbEl('p', 'qb-err', 'Nothing was changed: ' + (detailText(j.detail) || r.status)));
         return;
     }
     qbChanged = true;
@@ -2700,7 +2703,9 @@ async function qbBlock() {
     expires.value = '24h';
     document.getElementById('qb-result').replaceChildren();
     document.getElementById('qb-done-until').textContent = until;
-    qbShow('done', qbCount(j.added.length) + (j.added.length === 1 ? ' is' : ' are') + ' on every list');
+    qbShow('done', j.added.length
+        ? qbCount(j.added.length) + (j.added.length === 1 ? ' is' : ' are') + ' on every list'
+        : qbCount(j.extended.length) + ' extended');
     document.getElementById('qb-title').focus();
     qbFollow(j, 'qb-push');
     qbLoad();

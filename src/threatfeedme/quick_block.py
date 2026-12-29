@@ -151,8 +151,9 @@ def check(db, safety, text: str) -> Dict:
 
 def add(db, safety, text: str, note: str = "", expires: str = "24h",
         added_by: str = "dashboard") -> Dict:
-    """Block what check() lets through. ValueError on a paste that is too
-    big or an unknown expiry."""
+    """Block what check() lets through, and move the expiry of what is on
+    the list already when the new one is later. ValueError on a paste that is
+    too big or an unknown expiry."""
     if expires not in EXPIRY:
         raise ValueError("Unknown expiry")
     result = check(db, safety, text)
@@ -166,11 +167,15 @@ def add(db, safety, text: str, note: str = "", expires: str = "24h",
         db.set_setting(PENDING_KEY, "1")
     added = db.quick_block_add([(r["ip"], r["cidr"]) for r in result["ready"]],
                                note, added_by, until, MAX_TOTAL)
+    extended = db.quick_block_extend(result["already"], until)
+    if extended:
+        logger.warning("[quick-block] extended %d entr%s (expires: %s)", len(extended),
+                       "y" if len(extended) == 1 else "ies", until or "never")
     if added:
         db.set_setting(PENDING_KEY, "1")
         logger.warning("[quick-block] added %d entr%s (expires: %s; note: %r)",
                        len(added), "y" if len(added) == 1 else "ies", until or "never", note)
-    return {"added": added, "rejected": result["rejected"], "already": result["already"]}
+    return {"added": added, "extended": extended, "rejected": result["rejected"], "already": result["already"]}
 
 
 def remove(db, entry_id: Optional[int] = None) -> int:
