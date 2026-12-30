@@ -1,21 +1,24 @@
 {
- "fetched_at": "2026-12-29 15:10 UTC",
+ "fetched_at": "2026-12-30 14:29 UTC",
  "sources": {
   "aws_ip_ranges": {
    "status": "ok",
-   "count": 18009,
+   "count": 18035,
    "baseline": false,
-   "added": 12,
-   "removed": 0,
+   "added": 28,
+   "removed": 2,
    "added_sample": [
-    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
-    "v4|ap-southeast-3|EC2|1.178.86.0/24",
-    "v4|eu-central-1|AMAZON|16.214.60.0/22",
-    "v4|eu-central-1|EC2|16.214.60.0/22",
-    "v4|eu-south-2|AMAZON|16.214.64.0/22"
+    "v6|ap-northeast-1|AMAZON|2606:7b40:1a45:c320::/60",
+    "v6|ap-northeast-1|EC2|2606:7b40:1a45:c320::/60",
+    "v6|ap-northeast-3|AMAZON|2606:7b40:1a46:4320::/60",
+    "v6|ap-northeast-3|EC2|2606:7b40:1a46:4320::/60",
+    "v6|ap-south-1|AMAZON|2606:7b40:1a46:8320::/60"
    ],
-   "removed_sample": [],
-   "pct_change": 0.07,
+   "removed_sample": [
+    "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
+    "v4|ap-southeast-3|EC2|1.178.86.0/24"
+   ],
+   "pct_change": 0.17,
    "min_v4_prefix": 11,
    "min_v6_prefix": 32,
    "alert": false,
@@ -177,25 +180,25 @@
   },
   "okta_ips": {
    "status": "ok",
-   "count": 3224,
+   "count": 3242,
    "baseline": false,
-   "added": 96,
-   "removed": 102,
+   "added": 130,
+   "removed": 112,
    "added_sample": [
-    "okta|apac|core|13.236.0.225/32",
-    "okta|apac|core|16.76.136.153/32",
-    "okta|apac|core|52.68.156.110/32",
-    "okta|apac|core|54.199.136.223/32",
-    "okta|apac|core|54.66.46.190/32"
+    "okta|apac|core|13.192.49.183/32",
+    "okta|apac|core|13.211.45.184/32",
+    "okta|apac|core|15.135.35.67/32",
+    "okta|apac|core|16.178.160.173/32",
+    "okta|apac|core|16.179.100.193/32"
    ],
    "removed_sample": [
-    "okta|apac|core|13.112.60.156/32",
-    "okta|apac|core|18.177.215.150/32",
-    "okta|apac|core|3.114.93.102/32",
-    "okta|apac|core|54.153.227.18/32",
-    "okta|apac|core|54.238.57.95/32"
+    "okta|apac|core|13.158.162.209/32",
+    "okta|apac|core|13.159.149.108/32",
+    "okta|apac|core|13.197.122.150/32",
+    "okta|apac|core|13.210.93.213/32",
+    "okta|apac|core|13.238.64.197/32"
    ],
-   "pct_change": 6.13,
+   "pct_change": 7.51,
    "min_v4_prefix": 26,
    "min_v6_prefix": null,
    "alert": false,
