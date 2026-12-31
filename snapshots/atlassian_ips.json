@@ -239,6 +239,11 @@
   "atlassian|email|egress|167.89.0.0/17",
   "atlassian|email|egress|168.245.0.0/17",
   "atlassian|email|egress|216.221.175.128/25",
+  "atlassian|email|egress|24.110.111.205/32",
+  "atlassian|email|egress|24.110.111.206/31",
+  "atlassian|email|egress|24.110.111.208/30",
+  "atlassian|email|egress|24.110.111.212/31",
+  "atlassian|email|egress|24.110.111.214/32",
   "atlassian|email|egress|34.209.119.136/32",
   "atlassian|email|egress|34.212.5.76/32",
   "atlassian|email|egress|34.213.22.229/32",
@@ -979,6 +984,6 @@
   "atlassian|trello|ingress|2401:1d80:32ff::/48",
   "atlassian|trello|ingress|43.202.69.0/25"
  ],
- "fetched_at": "2026-12-16T02:26:38Z",
+ "fetched_at": "2026-12-31T14:40:58Z",
  "source": "atlassian_ips"
 }
