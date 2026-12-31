@@ -3,6 +3,61 @@
 Direction, not promises. Each item names the design constraints that are
 already decided, so whoever builds it starts from them.
 
+## 2.10.0+
+
+**"Block at the edge. Feed your SIEM."**
+
+### Rich SIEM Enrichment (`GET /api/lookup/{value}`)
+
+- **Local threat & persistence fields:** Add flat, Graylog-ready scalars
+  derived from data already stored locally: `categories` and intent booleans
+  (`is_c2`, `is_malware`, `is_phishing`, `is_scanner`), `active` (listed now
+  vs. aging out), `days_seen`, `match_type` (`exact` or `cidr`), `country`
+  from the bundled offline DB-IP table, `submitted_url` for URL-shaped feeds,
+  `quick_block_note`, and churn/recurrence counts.
+- **Reverse Cloud / SaaS service identification:** Index the 14-vendor
+  Application allow-list catalog and Ownership Guard ranges in memory so
+  lookups can tag unlisted cloud and SaaS IPs (`service`, `infra_class`:
+  `saas`, `cdn`, or `cloud_compute`) without external calls or breaking
+  `listed: false` alert rules.
+- **Offline network & domain context:** Compact local IP-to-ASN table (`asn`,
+  `as_org`), context-only tags (`is_tor`, `is_vpn_proxy`, `is_datacenter`)
+  that never enter block tiers, local domain signals (`tld`, `is_punycode`,
+  `entropy`, `subdomain_depth`, `newly_seen_24h`), and a `POST /api/lookup/batch`
+  endpoint for bulk enrichment.
+- **Opt-in cached live enrichment (off by default):** Optional cached RDAP
+  domain age, Shodan InternetDB, and rDNS (PTR) lookups for operators who
+  explicitly turn them on.
+
+**Decided constraints**
+
+- Default lookup fields remain 100% local (<2 ms, zero external calls) to
+  preserve the zero-phone-home default.
+- Every field is a flat scalar so Graylog HTTP JSONPath adapters and SIEM
+  pipelines can copy fields straight onto log events.
+- Unlisted lookups never emit threat-tier fields that would trigger alerts
+  designed for clean-address hits.
+
+### Opt-in Push-Button In-Place Upgrade
+
+- **Optional locked-down updater sidecar:** Offered as an opt-in service on
+  the internal Compose network. Restricted strictly to the `threat-feed-me`
+  container, the `alexlinos/threat-feed-me` image repository, and strict
+  semver tags (`^\d+\.\d+\.\d+$`).
+- **Safety flow:** Enabled only when Dashboard sign-in is on. Takes an
+  automatic WAL-safe SQLite backup before pulling, gracefully stops and
+  recreates the container with the existing mounts/env/ports, and waits for
+  `/healthz`; automatically rolls back to the previous image ID if the health
+  check fails.
+- **Graceful fallback:** Without the sidecar, the update notice opens release
+  notes and a copyable upgrade command (`docker compose pull && docker compose up -d`).
+
+**Decided constraints**
+
+- Never mount `/var/run/docker.sock` into the main `threat-feed-me` container.
+- Never mutate Python packages in place inside `/app/data` (keeps images
+  immutable, non-root, and SBOM/scan-accurate).
+
 ## 2.9.0
 
 **Ready for 2.9.0:**
