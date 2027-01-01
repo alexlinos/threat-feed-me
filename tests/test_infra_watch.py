@@ -312,3 +312,60 @@ def test_per_source_change_pct_override():
     r_wide = iw.evaluate(okta_src, prev, cur_wide, change_pct=10.0, v4_floor=8, v6_floor=20)
     assert r_wide["alert"] is True
     assert any("wider than /8" in x for x in r_wide["alert_reasons"])
+
+
+def test_netblock_pure_reaggregation_has_zero_ip_delta():
+    baseline = {f"v4|r|s|198.18.{i}.0/24" for i in range(200)}
+    replaced = {f"v4|r|s|198.18.{i}.0/24" for i in range(16)}
+    current = (baseline - replaced) | {"v4|r|s|198.18.0.0/20"}
+
+    row = iw.evaluate(_source(), baseline, current, 10.0, 8, 20)
+
+    assert row["added"] == 1
+    assert row["removed"] == 16
+    assert row["v4_ips_added"] == 0
+    assert row["v4_ips_removed"] == 0
+    assert row["reaggregation_only"] is True
+    assert row["widened_count"] == 1
+    assert row["widened_sample"][0]["net_new_ips"] == 0
+    assert row["alert"] is False
+
+
+def test_netblock_true_widening_alerts_below_prefix_threshold():
+    baseline = {f"v4|r|s|198.18.{i}.0/24" for i in range(99)}
+    baseline.add("v4|r|s|198.19.0.0/24")
+    current = (baseline - {"v4|r|s|198.19.0.0/24"}) | {"v4|r|s|198.19.0.0/16"}
+
+    row = iw.evaluate(_source(), baseline, current, 10.0, 8, 20)
+
+    assert row["added"] == 1
+    assert row["removed"] == 1
+    assert row["v4_ips_added"] == 65280
+    assert row["v4_ips_removed"] == 0
+    assert row["reaggregation_only"] is False
+    assert row["widened_count"] == 1
+    assert row["widened_sample"][0]["net_new_ips"] == 65280
+    assert row["alert"] is True
+    assert any("IPv4 address space" in r for r in row["alert_reasons"])
+
+
+def test_netblock_overlapping_tags_reshuffle_has_zero_ip_delta():
+    previous = {"cidr|Storage.EastUS|eastus|192.0.2.0/24"}
+    current = {"cidr|Storage.Global|Global|192.0.2.0/24"}
+
+    row = iw.compute_netblock_diff(previous, current)
+
+    assert row["v4_ips_added"] == 0
+    assert row["v4_ips_removed"] == 0
+    assert row["reaggregation_only"] is True
+
+
+def test_netblock_ipv6_collapse_is_reaggregation_only():
+    previous = {"v6|r|s|2001:db8:0::/48", "v6|r|s|2001:db8:1::/48"}
+    current = {"v6|r|s|2001:db8::/47"}
+
+    row = iw.compute_netblock_diff(previous, current)
+
+    assert row["v6_space_pct_change"] == 0.0
+    assert row["reaggregation_only"] is True
+    assert row["widened_count"] == 1

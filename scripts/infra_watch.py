@@ -24,6 +24,7 @@ or parsed to nothing (the last good snapshot is kept).
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 import ipaddress
 from typing import Any, Callable
 import json
@@ -483,12 +484,193 @@ def min_prefixes(entries: set[str]) -> tuple[int, int]:
     return v4, v6
 
 
+def _extract_ip_intervals(
+    entries: set[str],
+) -> tuple[list[tuple[int, int, str]], list[tuple[int, int, str]]]:
+    """Parse canonical entry strings into (v4, v6) tuples of (lo, hi, cidr_str)."""
+    v4: list[tuple[int, int, str]] = []
+    v6: list[tuple[int, int, str]] = []
+    for e in entries:
+        cidr = e.split("|")[-1]
+        try:
+            net = ipaddress.ip_network(cidr, strict=False)
+        except ValueError:
+            continue
+        item = (int(net.network_address), int(net.broadcast_address), str(net))
+        if net.version == 4:
+            v4.append(item)
+        else:
+            v6.append(item)
+    return v4, v6
+
+
+def _merge_intervals(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Merge overlapping or contiguous integer intervals into sorted disjoint spans."""
+    if not intervals:
+        return []
+    ordered = sorted(intervals)
+    merged: list[tuple[int, int]] = [ordered[0]]
+    for lo, hi in ordered[1:]:
+        cur_lo, cur_hi = merged[-1]
+        if lo <= cur_hi + 1:
+            if hi > cur_hi:
+                merged[-1] = (cur_lo, hi)
+        else:
+            merged.append((lo, hi))
+    return merged
+
+
+def _interval_total(merged: list[tuple[int, int]]) -> int:
+    return sum(hi - lo + 1 for lo, hi in merged)
+
+
+def _interval_overlap(a: list[tuple[int, int]], b: list[tuple[int, int]]) -> int:
+    """Two-pointer overlap size between two sorted disjoint interval lists."""
+    i = j = total = 0
+    na, nb = len(a), len(b)
+    while i < na and j < nb:
+        lo_a, hi_a = a[i]
+        lo_b, hi_b = b[j]
+        lo = lo_a if lo_a > lo_b else lo_b
+        hi = hi_a if hi_a < hi_b else hi_b
+        if lo <= hi:
+            total += hi - lo + 1
+        if hi_a < hi_b:
+            i += 1
+        else:
+            j += 1
+    return total
+
+
+def _find_widenings(
+    added_cidrs: list[tuple[int, int, str]],
+    removed_cidrs: list[tuple[int, int, str]],
+    prev_merged: list[tuple[int, int]],
+    family: str,
+) -> tuple[int, list[dict[str, Any]]]:
+    """Find newly added CIDRs that strictly enclose one or more removed CIDRs."""
+    if not added_cidrs or not removed_cidrs:
+        return 0, []
+    rem_unique = sorted({(lo, hi) for lo, hi, _ in removed_cidrs})
+    rem_starts = [r[0] for r in rem_unique]
+    seen_added: dict[str, tuple[int, int]] = {}
+    for lo, hi, cstr in added_cidrs:
+        seen_added.setdefault(cstr, (lo, hi))
+
+    found: list[dict[str, Any]] = []
+    for cstr, (new_lo, new_hi) in seen_added.items():
+        new_span = new_hi - new_lo
+        idx = bisect_left(rem_starts, new_lo)
+        replaced = 0
+        while idx < len(rem_unique) and rem_unique[idx][0] <= new_hi:
+            rem_lo, rem_hi = rem_unique[idx]
+            if rem_hi <= new_hi and (rem_hi - rem_lo) < new_span:
+                replaced += 1
+            idx += 1
+        if replaced > 0:
+            prev_cov = _interval_overlap([(new_lo, new_hi)], prev_merged)
+            net_new = (new_span + 1) - prev_cov
+            safe_net_new: int | None
+            if family == "v4":
+                safe_net_new = net_new
+            else:
+                safe_net_new = 0 if net_new == 0 else None
+            found.append({
+                "cidr": cstr,
+                "family": family,
+                "replaced": replaced,
+                "net_new_ips": safe_net_new,
+            })
+
+    found.sort(key=lambda w: (
+        -(w["net_new_ips"] if w["net_new_ips"] is not None else 10**12),
+        -w["replaced"],
+        w["cidr"],
+    ))
+    return len(found), found
+
+
+def compute_netblock_diff(previous: set[str], current: set[str]) -> dict[str, Any]:
+    """Compute address-space-aware churn between two snapshot entry sets."""
+    prev_v4_raw, prev_v6_raw = _extract_ip_intervals(previous)
+    cur_v4_raw, cur_v6_raw = _extract_ip_intervals(current)
+
+    prev_v4 = _merge_intervals([(lo, hi) for lo, hi, _ in prev_v4_raw])
+    cur_v4 = _merge_intervals([(lo, hi) for lo, hi, _ in cur_v4_raw])
+    v4_prev_total = _interval_total(prev_v4)
+    v4_cur_total = _interval_total(cur_v4)
+    v4_overlap = _interval_overlap(prev_v4, cur_v4)
+    v4_added = v4_cur_total - v4_overlap
+    v4_removed = v4_prev_total - v4_overlap
+    v4_pct = round(100.0 * (v4_added + v4_removed) / max(v4_prev_total, 1), 2) if v4_prev_total else 0.0
+
+    prev_v6 = _merge_intervals([(lo, hi) for lo, hi, _ in prev_v6_raw])
+    cur_v6 = _merge_intervals([(lo, hi) for lo, hi, _ in cur_v6_raw])
+    v6_prev_total = _interval_total(prev_v6)
+    v6_cur_total = _interval_total(cur_v6)
+    v6_overlap = _interval_overlap(prev_v6, cur_v6)
+    v6_added = v6_cur_total - v6_overlap
+    v6_removed = v6_prev_total - v6_overlap
+    v6_pct = round(100.0 * (v6_added + v6_removed) / max(v6_prev_total, 1), 2) if v6_prev_total else 0.0
+
+    added_entries = current - previous
+    removed_entries = previous - current
+    add_v4, add_v6 = _extract_ip_intervals(added_entries)
+    rem_v4, rem_v6 = _extract_ip_intervals(removed_entries)
+
+    w4_cnt, w4_list = _find_widenings(add_v4, rem_v4, prev_v4, "v4")
+    w6_cnt, w6_list = _find_widenings(add_v6, rem_v6, prev_v6, "v6")
+    widened_all = w4_list + w6_list
+    widened_all.sort(key=lambda w: (
+        w["family"] != "v4",
+        -(w["net_new_ips"] if w["net_new_ips"] is not None else 0),
+        -w["replaced"],
+        w["cidr"],
+    ))
+
+    has_entry_diff = bool(added_entries or removed_entries)
+    reagg_only = (
+        has_entry_diff
+        and v4_added == 0
+        and v4_removed == 0
+        and v6_added == 0
+        and v6_removed == 0
+    )
+
+    return {
+        "v4_ips_total": v4_cur_total,
+        "v4_ips_prev_total": v4_prev_total,
+        "v4_ips_added": v4_added,
+        "v4_ips_removed": v4_removed,
+        "v4_ip_pct_change": v4_pct,
+        "v6_space_pct_change": v6_pct,
+        "reaggregation_only": reagg_only,
+        "widened_count": w4_cnt + w6_cnt,
+        "widened_sample": widened_all[:5],
+    }
+
+
 def evaluate(source: Source, previous: set[str] | None, current: set[str],
              change_pct: float, v4_floor: int, v6_floor: int) -> dict:
     """Compare one source against its baseline; return the report row."""
     row = {"status": "ok", "count": len(current), "baseline": previous is None}
     if previous is None:
-        row.update(added=len(current), removed=0, pct_change=100.0, alert=False)
+        cur_v4_raw, _ = _extract_ip_intervals(current)
+        v4_total = _interval_total(_merge_intervals([(lo, hi) for lo, hi, _ in cur_v4_raw]))
+        row.update(
+            added=len(current),
+            removed=0,
+            pct_change=100.0,
+            alert=False,
+            v4_ips_total=v4_total,
+            v4_ips_added=0,
+            v4_ips_removed=0,
+            v4_ip_pct_change=0.0,
+            v6_space_pct_change=0.0,
+            reaggregation_only=False,
+            widened_count=0,
+            widened_sample=[],
+        )
         return row  # first run seeds the baseline; not an event
     added = current - previous
     removed = previous - current
@@ -496,10 +678,22 @@ def evaluate(source: Source, previous: set[str] | None, current: set[str],
     pct = 100.0 * (len(added) + len(removed)) / denom
     row.update(added=len(added), removed=len(removed),
                added_sample=sorted(added)[:5], removed_sample=sorted(removed)[:5])
+    nb = compute_netblock_diff(previous, current)
+    v4_prev_total = nb.pop("v4_ips_prev_total")
+    row.update(nb)
     reasons = []
     threshold = source.change_pct if source.change_pct is not None else change_pct
     if pct > threshold:
         reasons.append(f"changed {pct:.1f}% of entries (threshold {threshold:g}%)")
+    if (
+        v4_prev_total > 0
+        and (nb["v4_ips_added"] + nb["v4_ips_removed"]) >= 4096
+        and nb["v4_ip_pct_change"] > max(threshold, 25.0)
+    ):
+        reasons.append(
+            f"IPv4 address space changed {nb['v4_ip_pct_change']:.1f}% "
+            f"(+{nb['v4_ips_added']:,} / -{nb['v4_ips_removed']:,} IPs)"
+        )
     v4, v6 = min_prefixes(current)
     if v4 < v4_floor:
         reasons.append(f"IPv4 prefix wider than /{v4_floor} (narrowest /{v4})")
@@ -523,6 +717,10 @@ def render_report(results: dict[str, dict], fetched_at: str) -> str:
             status = "ALERT: " + "; ".join(r["alert_reasons"])
         elif r.get("baseline"):
             status = "baseline seeded"
+        elif r.get("reaggregation_only"):
+            status = "ok (re-aggregation only)"
+        elif r.get("v4_ips_added") or r.get("v4_ips_removed"):
+            status = f"ok (IPv4 space: +{r.get('v4_ips_added', 0):,} / -{r.get('v4_ips_removed', 0):,})"
         lines.append(f"| {name} | {r.get('count','-')} | {r.get('added','-')} "
                      f"| {r.get('removed','-')} | {r.get('pct_change','-')} | {status} |")
     for name, r in results.items():

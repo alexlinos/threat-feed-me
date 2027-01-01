@@ -268,6 +268,8 @@ def test_radar_html_privacy_and_self_contained():
     assert "googletagmanager" not in html
     assert "cdn.jsdelivr" not in html
     assert "unpkg.com" not in html
+    for hook in ("ff-trend-chart", "feed-landscape", "pulse-grid", "matrix-highlights"):
+        assert hook in html, f"Missing visualization hook: {hook}"
 
 
 def test_no_em_dashes_in_radar_and_landing_pages():
@@ -351,6 +353,8 @@ def test_friendly_fire_leaks_no_raw_ips(tmp_path: Path, monkeypatch):
     assert "198.51.100.12" not in serialized
     assert payload["friendly_fire"]["summary"]["total_unique_ips"] == 2
     assert payload["feeds"]["items"][0]["friendly_fire_count"] == 2
+    assert payload["feeds"]["items"][0]["friendly_fire_pct"] == 100.0
+    assert payload["feeds"]["items"][0]["friendly_fire_vendor_counts"] == {"aws_cloudfront": 1, "github": 1}
 
 
 def test_select_public_feeds_excludes_retired_tombstones_and_includes_trapline():
@@ -359,9 +363,13 @@ def test_select_public_feeds_excludes_retired_tombstones_and_includes_trapline()
     assert "urlhaus_hostfile" not in names
     assert "abuse_ch_threatfox" not in names
     assert "bbcan177" not in names
+    assert "talos_snort" not in names
     assert "trapline_ioc" in names
     assert "tweetfeed_ips" in names
     assert "netapi_nightwatch" in names
+    grave_names = {g["name"] for g in build_radar.GRAVEYARD}
+    assert "BBcan177 Malicious Threats (MS-1)" in grave_names
+    assert "Cisco Talos / Snort IP Block List" in grave_names
 
 
 def test_radar_tracks_content_hash_and_unchanged_days(tmp_path: Path, monkeypatch):
@@ -385,6 +393,8 @@ def test_radar_tracks_content_hash_and_unchanged_days(tmp_path: Path, monkeypatc
     item1 = day1["items"][0]
     assert item1["license"] == "CC0 1.0"
     assert item1["publisher"] == "TweetFeed"
+    assert item1["summary"]
+    assert item1["homepage"].startswith("https://")
     assert item1["unchanged_days"] == 0
     assert item1["content_hash"]
     assert "45.86.202.10" not in json.dumps(day1)
@@ -398,3 +408,79 @@ def test_radar_tracks_content_hash_and_unchanged_days(tmp_path: Path, monkeypatc
     day2 = build_radar.build_feeds_section(fc, skip_feeds=False, previous_items=prev_items)
     assert day2["items"][0]["unchanged_days"] >= 15
     assert day2["items"][0]["last_content_change_date"] == "2020-01-01"
+
+
+def test_parse_spamhaus_metadata_hours():
+    sample = (
+        '{"cidr":"2001:678:254::/48","sblid":"SBL697648","rir":"ripencc"}\n'
+        '{"type":"metadata","timestamp":1798833404,"size":5738,"records":91}\n'
+    )
+    assert build_radar._parse_spamhaus_metadata_hours(sample, now_ts=1798833404 + 5400) == 1.5
+    assert build_radar._parse_spamhaus_metadata_hours("not-json\n{}", now_ts=1798833404) is None
+    assert build_radar._parse_spamhaus_metadata_hours("", now_ts=1798833404) is None
+
+
+def test_build_cloud_section_propagates_netblock_metrics(tmp_path: Path):
+    snaps = tmp_path / "snapshots"
+    cat = tmp_path / "catalog"
+    snaps.mkdir()
+    cat.mkdir()
+    widened_sample = [{
+        "cidr": "198.18.0.0/20",
+        "family": "v4",
+        "replaced": 16,
+        "net_new_ips": 0,
+    }]
+    report = {
+        "fetched_at": "2026-12-01 06:00 UTC",
+        "sources": {
+            "cloudflare_ips": {
+                "status": "ok",
+                "count": 2,
+                "added": 1,
+                "removed": 16,
+                "pct_change": 8.5,
+                "alert": False,
+                "alert_reasons": [],
+                "v4_ips_added": 0,
+                "v4_ips_removed": 0,
+                "v4_ip_pct_change": 0.0,
+                "v6_space_pct_change": 0.0,
+                "reaggregation_only": True,
+                "widened_count": 1,
+                "widened_sample": widened_sample,
+            }
+        },
+    }
+    (snaps / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    (snaps / "cloudflare_ips.json").write_text(json.dumps({
+        "source": "cloudflare_ips",
+        "fetched_at": "2026-12-01T06:00:00Z",
+        "entries": ["cf|v4|198.18.0.0/24", "cf|v4|198.18.0.0/23"],
+    }), encoding="utf-8")
+    (cat / "catalog.json").write_text(json.dumps({
+        "vendors": {"Cloudflare": {"docs": "https://example.com/cf"}},
+        "lists": [{"vendor": "Cloudflare"}],
+    }), encoding="utf-8")
+    (cat / "ownership_guard.json").write_text('{"vendors":{}}', encoding="utf-8")
+
+    cloud = build_radar.build_cloud_section(
+        snaps, cat, repo_dir=None, history_days=30,
+    )
+
+    assert cloud["summary"]["total_v4_ips"] == 512
+    vendor = cloud["vendors"][0]
+    assert vendor["v4_ips_total"] == 512
+    assert cloud["history"]["total_v4_ips_added"] == [0]
+    assert cloud["history"]["total_v4_ips_removed"] == [0]
+    event = cloud["recent_events"][0]
+    assert event["reaggregation_only"] is True
+    assert event["widened_count"] == 1
+    assert event["widened_sample"] == widened_sample
+    assert event["v4_ips_added"] == 0
+    assert event["v4_ips_removed"] == 0
+    assert vendor["last_change_reaggregation_only"] is True
+    assert vendor["last_change_widened_count"] == 1
+    assert vendor["last_change_widened_sample"] == widened_sample
+    assert vendor["last_change_v4_ips_added"] == 0
+    assert vendor["last_change_v4_ips_removed"] == 0

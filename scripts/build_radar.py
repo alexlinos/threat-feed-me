@@ -39,6 +39,8 @@ _SRC_DIR = _REPO_ROOT / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
+from threatfeedme.feed_metadata import OUTDATED_FEEDS  # noqa: E402
+
 
 SOURCE_TO_VENDOR: dict[str, str] = {
     "aws_ip_ranges": "AWS",
@@ -60,7 +62,7 @@ SOURCE_TO_VENDOR: dict[str, str] = {
     "stripe_ips": "Stripe",
 }
 
-RETIRED_TOMBSTONE_FEEDS: frozenset[str] = frozenset({"urlhaus_hostfile", "abuse_ch_threatfox", "bbcan177"})
+RETIRED_TOMBSTONE_FEEDS: frozenset[str] = OUTDATED_FEEDS
 
 GRAVEYARD: list[dict[str, str]] = [
     {
@@ -117,6 +119,12 @@ GRAVEYARD: list[dict[str, str]] = [
         "status": "stale",
         "note": "GitHub gist frozen upstream since December 2021; retired from default roster.",
     },
+    {
+        "name": "Cisco Talos / Snort IP Block List",
+        "kind": "ip",
+        "status": "stale",
+        "note": "Sample Snort.org IP block list frozen upstream since May 2026; retired from active roster.",
+    },
 ]
 
 
@@ -155,6 +163,35 @@ def count_snapshot_entries(entries: list[str]) -> dict[str, int]:
         except ValueError:
             urls += 1
     return {"v4": v4, "v6": v6, "urls": urls}
+
+
+def count_unique_v4_ips(entries: list[str]) -> int:
+    """Count unique IPv4 addresses covered by snapshot entries after interval merge."""
+    intervals: list[tuple[int, int]] = []
+    for raw in entries:
+        val = str(raw).split("|")[-1].strip()
+        if not val:
+            continue
+        try:
+            net = ipaddress.ip_network(val, strict=False)
+        except ValueError:
+            continue
+        if net.version == 4:
+            intervals.append((int(net.network_address), int(net.broadcast_address)))
+    if not intervals:
+        return 0
+    intervals.sort()
+    cur_lo, cur_hi = intervals[0]
+    total = 0
+    for lo, hi in intervals[1:]:
+        if lo <= cur_hi + 1:
+            if hi > cur_hi:
+                cur_hi = hi
+        else:
+            total += cur_hi - cur_lo + 1
+            cur_lo, cur_hi = lo, hi
+    total += cur_hi - cur_lo + 1
+    return total
 
 
 def _extract_date_str(fetched_at: str) -> str:
@@ -250,6 +287,8 @@ def build_cloud_section(
     dates = [d for d, _ in history_rows]
     total_added: list[int] = []
     total_removed: list[int] = []
+    total_v4_ips_added: list[int | None] = []
+    total_v4_ips_removed: list[int | None] = []
     top_movers: list[list[dict[str, Any]]] = []
     per_source_deltas: dict[str, list[int]] = {}
     per_source_changes: dict[str, list[dict[str, Any]]] = {}
@@ -259,6 +298,9 @@ def build_cloud_section(
         srcs = rep.get("sources") or {}
         day_add = 0
         day_rem = 0
+        day_v4_add = 0
+        day_v4_rem = 0
+        has_v4_day = False
         movers: list[dict[str, Any]] = []
         for src_name, row in srcs.items():
             if not isinstance(row, dict):
@@ -270,6 +312,10 @@ def build_cloud_section(
             removed = int(row.get("removed") or 0)
             day_add += added
             day_rem += removed
+            if row.get("v4_ips_added") is not None:
+                has_v4_day = True
+                day_v4_add += int(row.get("v4_ips_added") or 0)
+                day_v4_rem += int(row.get("v4_ips_removed") or 0)
             churn = added + removed
             per_source_deltas.setdefault(src_name, []).append(churn)
             if churn > 0:
@@ -277,6 +323,13 @@ def build_cloud_section(
                 add_s = list(row.get("added_sample") or [])[:5]
                 rem_s = list(row.get("removed_sample") or [])[:5]
                 pct_val = float(row.get("pct_change") or 0.0)
+                v4_add = int(row["v4_ips_added"]) if row.get("v4_ips_added") is not None else None
+                v4_rem = int(row["v4_ips_removed"]) if row.get("v4_ips_removed") is not None else None
+                v4_pct = float(row["v4_ip_pct_change"]) if row.get("v4_ip_pct_change") is not None else None
+                v6_pct = float(row["v6_space_pct_change"]) if row.get("v6_space_pct_change") is not None else None
+                reagg = bool(row.get("reaggregation_only", False))
+                w_cnt = int(row.get("widened_count") or 0)
+                w_sample = list(row.get("widened_sample") or [])[:5]
                 movers.append({
                     "vendor": vendor_name,
                     "source": src_name,
@@ -291,6 +344,13 @@ def build_cloud_section(
                     "pct_change": pct_val,
                     "added_sample": add_s,
                     "removed_sample": rem_s,
+                    "v4_ips_added": v4_add,
+                    "v4_ips_removed": v4_rem,
+                    "v4_ip_pct_change": v4_pct,
+                    "v6_space_pct_change": v6_pct,
+                    "reaggregation_only": reagg,
+                    "widened_count": w_cnt,
+                    "widened_sample": w_sample,
                 })
                 recent_events.append({
                     "date": date_str,
@@ -302,6 +362,13 @@ def build_cloud_section(
                     "status": "alert" if row.get("alert") else str(row.get("status") or "ok"),
                     "added_sample": add_s,
                     "removed_sample": rem_s,
+                    "v4_ips_added": v4_add,
+                    "v4_ips_removed": v4_rem,
+                    "v4_ip_pct_change": v4_pct,
+                    "v6_space_pct_change": v6_pct,
+                    "reaggregation_only": reagg,
+                    "widened_count": w_cnt,
+                    "widened_sample": w_sample,
                 })
         # Pad any source missing from this historical day
         for src_name, deltas in per_source_deltas.items():
@@ -309,6 +376,8 @@ def build_cloud_section(
                 deltas.append(0)
         total_added.append(day_add)
         total_removed.append(day_rem)
+        total_v4_ips_added.append(day_v4_add if has_v4_day else None)
+        total_v4_ips_removed.append(day_v4_rem if has_v4_day else None)
         movers.sort(key=lambda m: (-m["churn"], m["vendor"]))
         top_movers.append(movers[:3])
 
@@ -324,6 +393,7 @@ def build_cloud_section(
     vendors: list[dict[str, Any]] = []
     total_v4 = 0
     total_v6 = 0
+    total_v4_ips = 0
     total_urls = 0
     changed_today = 0
     alerts_today = 0
@@ -332,6 +402,7 @@ def build_cloud_section(
         snap = _read_json(snapshots_dir / f"{src_name}.json")
         entries = snap.get("entries") or []
         counts = count_snapshot_entries(entries)
+        v4_ips_total = count_unique_v4_ips(entries)
         rep_row = sources_report.get(src_name) or {}
 
         vendor_name = SOURCE_TO_VENDOR.get(src_name, src_name)
@@ -341,6 +412,7 @@ def build_cloud_section(
 
         total_v4 += counts["v4"]
         total_v6 += counts["v6"]
+        total_v4_ips += v4_ips_total
         total_urls += counts["urls"]
 
         added = int(rep_row.get("added") or 0)
@@ -375,6 +447,7 @@ def build_cloud_section(
             "prefixes_total": prefixes_total,
             "v4_count": counts["v4"],
             "v6_count": counts["v6"],
+            "v4_ips_total": v4_ips_total,
             "url_count": counts["urls"],
             "added": added,
             "removed": removed,
@@ -391,6 +464,11 @@ def build_cloud_section(
             "last_change_pct": last_ch["pct_change"] if last_ch else 0.0,
             "last_change_added_sample": last_ch["added_sample"] if last_ch else [],
             "last_change_removed_sample": last_ch["removed_sample"] if last_ch else [],
+            "last_change_v4_ips_added": last_ch["v4_ips_added"] if last_ch else None,
+            "last_change_v4_ips_removed": last_ch["v4_ips_removed"] if last_ch else None,
+            "last_change_reaggregation_only": bool(last_ch["reaggregation_only"]) if last_ch else False,
+            "last_change_widened_count": int(last_ch["widened_count"]) if last_ch else 0,
+            "last_change_widened_sample": list(last_ch["widened_sample"]) if last_ch else [],
             "recent_changes": changes_newest,
             "total_30d_churn": sum(deltas),
             "daily_deltas": deltas,
@@ -409,6 +487,7 @@ def build_cloud_section(
             "total_prefixes": total_v4 + total_v6,
             "total_v4": total_v4,
             "total_v6": total_v6,
+            "total_v4_ips": total_v4_ips,
             "total_urls": total_urls,
             "changed_today": changed_today,
             "alerts_today": alerts_today,
@@ -421,6 +500,8 @@ def build_cloud_section(
             "dates": dates,
             "total_added": total_added,
             "total_removed": total_removed,
+            "total_v4_ips_added": total_v4_ips_added,
+            "total_v4_ips_removed": total_v4_ips_removed,
             "top_movers": top_movers,
         },
         "recent_events": recent_events,
@@ -517,6 +598,40 @@ def _parse_freshness_hours(last_modified: str | None, now_ts: float) -> float | 
         return None
 
 
+def _parse_spamhaus_metadata_hours(body: str, now_ts: float | None = None) -> float | None:
+    """Return age in hours from Spamhaus NDJSON metadata line, or None."""
+    now = time.time() if now_ts is None else now_ts
+    for raw in reversed((body or "").splitlines()):
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get("type") == "metadata":
+            ts = obj.get("timestamp")
+            if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+                return round(max(0.0, (now - float(ts)) / 3600.0), 1)
+    return None
+
+
+def _fetch_spamhaus_v6_metadata_hours(timeout: int) -> float | None:
+    """Fetch Spamhaus DROPv6 companion JSON for its hourly publication heartbeat."""
+    import urllib.request
+
+    try:
+        req = urllib.request.Request(
+            "https://www.spamhaus.org/drop/drop_v6.json",
+            headers={"User-Agent": "threat-feed-me"},
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+        return _parse_spamhaus_metadata_hours(body)
+    except Exception:
+        return None
+
+
 def _short_error(exc: Exception) -> str:
     msg = str(exc).strip().splitlines()[0] if str(exc) else type(exc).__name__
     return msg[:140]
@@ -579,6 +694,10 @@ def _probe_one_feed(entry: dict[str, Any], timeout: int) -> tuple[dict[str, Any]
         row["count"] = len(values)
         row["last_modified"] = last_mod
         row["freshness_hours"] = _parse_freshness_hours(last_mod, time.time())
+        if name == "spamhaus_drop_v6":
+            meta_hours = _fetch_spamhaus_v6_metadata_hours(timeout)
+            if meta_hours is not None:
+                row["freshness_hours"] = meta_hours
         row["fetch_ms"] = int((time.monotonic() - started) * 1000)
         return row, values
     except Exception as exc:
@@ -670,6 +789,8 @@ def build_feeds_section(
                 "publisher": meta["publisher"],
                 "license": meta["license"],
                 "source_type": meta["source_type"],
+                "homepage": meta.get("homepage") or "",
+                "summary": meta.get("summary") or "",
                 "status": "skipped",
                 "error": None,
                 "count": 0,
@@ -731,6 +852,8 @@ def build_feeds_section(
         row["publisher"] = meta["publisher"]
         row["license"] = meta["license"]
         row["source_type"] = meta["source_type"]
+        row["homepage"] = meta.get("homepage") or ""
+        row["summary"] = meta.get("summary") or ""
 
         prev = prev_by_name.get(name) or {}
         if row["status"] == "ok":
@@ -1063,10 +1186,14 @@ def build_radar(
         ff_row = ff_by_feed.get(item["name"])
         if ff_row:
             item["friendly_fire_count"] = ff_row["friendly_fire_count"]
+            item["friendly_fire_pct"] = ff_row["friendly_fire_pct"]
             item["friendly_fire_vendors"] = list(ff_row["vendors_hit"].keys())
+            item["friendly_fire_vendor_counts"] = dict(ff_row["vendors_hit"])
         else:
             item["friendly_fire_count"] = 0
+            item["friendly_fire_pct"] = 0.0
             item["friendly_fire_vendors"] = []
+            item["friendly_fire_vendor_counts"] = {}
 
     payload = {
         "schema_version": 1,
