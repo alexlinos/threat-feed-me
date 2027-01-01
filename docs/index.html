@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Threat Feed Me! The open-source MineMeld replacement</title>
-<meta name="description" content="The open-source MineMeld replacement: an on-prem threat-intel aggregator that turns 22 free, keyless feeds into block lists for firewalls and DNS filters, ranked by how many unrelated feeds agree, a TAXII 2.1 server for SIEMs, and direct publishing to CrowdSec and UniFi. One Docker container, no API keys.">
+<meta name="description" content="The open-source MineMeld replacement: an on-prem threat-intel aggregator that turns 22 free, keyless feeds into block lists for enterprise firewalls and DNS filters, ranked by how many unrelated feeds agree, with TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog), and direct CrowdSec publishing. One Docker container, no API keys.">
 <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 
 <!-- Open Graph / social -->
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://threatfeedme.app/">
 <meta property="og:title" content="Threat Feed Me! The open-source MineMeld replacement">
-<meta property="og:description" content="22 free, keyless threat feeds turned into block lists ranked by how many unrelated feeds agree for firewalls and DNS filters, TAXII 2.1 for SIEMs, and direct publishing to CrowdSec and UniFi. One container, on-prem, no API keys.">
+<meta property="og:description" content="22 free, keyless threat feeds turned into block lists ranked by how many unrelated feeds agree for enterprise firewalls and DNS filters, TAXII 2.1 and JSON lookup enrichment for SIEMs, and direct CrowdSec publishing. One container, on-prem, no API keys.">
 <meta property="og:url" content="https://threatfeedme.app/">
 <meta property="og:image" content="https://threatfeedme.app/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Threat Feed Me! The open-source MineMeld replacement">
-<meta name="twitter:description" content="Block lists ranked by how many unrelated feeds agree for firewalls and DNS filters, TAXII 2.1 for SIEMs, publishing to CrowdSec and UniFi. On-prem, one container, no API keys.">
+<meta name="twitter:description" content="Block lists ranked by how many unrelated feeds agree for enterprise firewalls and DNS filters, TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog), and CrowdSec publishing. On-prem, one container, no API keys.">
 <meta name="twitter:image" content="https://threatfeedme.app/assets/social-preview.png">
 
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "Open-source, on-prem threat-intelligence aggregator: free threat feeds, deduplicated and ranked by how many unrelated feeds agree, as firewall block lists (EDLs), TAXII 2.1 in and out, and publishing to CrowdSec and UniFi."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "Open-source, on-prem threat-intelligence aggregator: free threat feeds, deduplicated and ranked by how many unrelated feeds agree, as firewall block lists (EDLs), TAXII 2.1 in and out, JSON lookup enrichment for SIEMs, and direct CrowdSec publishing."}</script>
 <style>
   :root{
     --bg:#0e131a; --panel:#141b24; --panel-2:#10161e; --raised:#17202b;
@@ -194,7 +194,7 @@
           like MineMeld did. Then it goes a step further: it notices when feeds are just <b>republishing each
           other</b>, so copies don't add up to fake agreement and your strictest list stays small and
           trustworthy. The result goes out as <b>block-list URLs</b> for firewalls and DNS filters,
-          <b>TAXII 2.1</b> for SIEMs, and straight to <b>CrowdSec</b> and <b>UniFi</b>.</p>
+          <b>TAXII 2.1</b> and live JSON lookups for SIEMs, and straight to <b>CrowdSec</b> bouncers.</p>
         <div class="cta-row">
           <a class="btn primary" href="#deploy">Deploy in one command</a>
           <a class="btn ghost" href="#walkthrough">See the dashboard</a>
@@ -217,7 +217,7 @@
       <span class="chip"><b>Docker</b> · one container, amd64 + arm64</span>
       <span class="chip">No accounts · <b>no API keys</b></span>
       <span class="chip"><b>TAXII 2.1</b> / STIX 2.1</span>
-      <span class="chip">Publishes to <b>CrowdSec</b> &amp; <b>UniFi</b></span>
+      <span class="chip"><b>Graylog</b> &amp; SIEM JSON lookup</span>
       <span class="chip">Everything stays <b>on-prem</b></span>
     </div>
     <div class="shot"><img src="assets/screens/lists.png" width="1440" height="1000" loading="eager"
@@ -449,12 +449,12 @@
         <div class="card"><h3>Graylog</h3>
           <p>A lookup that tells Graylog whether an address or domain is on your lists, with its tier and the feeds
             that report it, so matching log messages get tagged. <a href="graylog.html">Set-up guide →</a></p></div>
-        <div class="card"><h3>UniFi gateways</h3>
+        <div class="card"><h3>UniFi branch gateways</h3>
           <p>UDMs can't poll a URL, so Threat Feed Me pushes your IP list into UniFi network lists after every
             refresh, no CyberSecure required. For domains, use a DNS filter with the domain list URLs.</p></div>
         <div class="card"><h3>Quick Block</h3>
           <p>Under active attack? Paste attacker IPs or CIDR ranges (defanged notation and trailing ports supported)
-            straight onto High, Medium and Everything, and push immediately to UniFi and CrowdSec. Protected by
+            straight onto High, Medium and Everything, and push immediately to CrowdSec and connected gateways. Protected by
             safety, never-block and whitelist guards, with optional 24-hour or 7-day expiry.</p></div>
         <div class="card"><h3>Live Radar<span class="tag">Daily</span></h3>
           <p>Public observatory tracking daily cloud and SaaS IP range churn across 17 vendors plus live health,
@@ -467,20 +467,20 @@
   <section id="firewalls">
     <div class="wrap">
       <h2>Wire it into your firewall</h2>
-      <p class="sub">Paste a feed URL into your firewall's external threat-feed / block-list setting, or, for UniFi gateways that can't poll URLs, let the built-in push integration maintain the IP lists on the gateway for you. The dashboard shows the exact URLs and per-vendor steps.</p>
+      <p class="sub">Paste a feed URL into your enterprise firewall's EDL or external threat-feed setting. For CrowdSec bouncers or branch gateways that can't poll URLs, use the built-in push integrations. The dashboard shows the exact URLs and per-vendor steps.</p>
 
       <div class="fw-grid">
-        <div class="fw"><span class="name">UniFi (UDM / UDM Pro / SE)</span><span class="path">Can't poll URLs: built-in push integration maintains the IP lists on the gateway</span></div>
-        <div class="fw"><span class="name">FortiGate</span><span class="path">Security Fabric → External Connectors → IP Address / Domain Name Threat Feed</span></div>
-        <div class="fw"><span class="name">Sophos Firewall (SFOS 21.0+)</span><span class="path">Active threat response → Third-party threat feeds → Add</span></div>
-        <div class="fw"><span class="name">SonicWall (SonicOS 7)</span><span class="path">Object → Match Objects → Dynamic External Object</span></div>
         <div class="fw"><span class="name">Palo Alto</span><span class="path">Objects → External Dynamic Lists → IP List / Domain List (MineMeld EDLs map one-to-one)</span></div>
+        <div class="fw"><span class="name">FortiGate</span><span class="path">Security Fabric → External Connectors → IP Address / Domain Name Threat Feed</span></div>
         <div class="fw"><span class="name">Cisco Secure Firewall (FMC)</span><span class="path">Objects → Security Intelligence → Network Lists and Feeds</span></div>
         <div class="fw"><span class="name">Check Point (R81+)</span><span class="path">Threat Prevention → Indicators → External IOC Feed</span></div>
+        <div class="fw"><span class="name">Sophos Firewall (SFOS 21.0+)</span><span class="path">Active threat response → Third-party threat feeds → Add</span></div>
+        <div class="fw"><span class="name">SonicWall (SonicOS 7)</span><span class="path">Object → Match Objects → Dynamic External Object</span></div>
+        <div class="fw"><span class="name">CrowdSec bouncers</span><span class="path">Built-in publishing: nginx, Traefik, HAProxy, Cloudflare, iptables/nftables</span></div>
         <div class="fw"><span class="name">pfSense (pfBlockerNG)</span><span class="path">IPv4 sources · domain feeds → DNSBL Groups</span></div>
         <div class="fw"><span class="name">OPNsense</span><span class="path">Firewall → Aliases → URL Table (IPs)</span></div>
         <div class="fw"><span class="name">Pi-hole / AdGuard Home</span><span class="path">Adlists / DNS blocklists → add a domain feed URL</span></div>
-        <div class="fw"><span class="name">CrowdSec bouncers</span><span class="path">Built-in publishing: nginx, Traefik, HAProxy, Cloudflare, iptables/nftables</span></div>
+        <div class="fw"><span class="name">UniFi (UDM / UDM Pro / SE)</span><span class="path">Branch gateways (can't poll URLs): built-in push maintains IP lists on the gateway</span></div>
       </div>
     </div>
   </section>

@@ -10,9 +10,9 @@ MineMeld did, then goes a step further: it notices when feeds are just
 republishing each other, so copies don't add up to fake agreement and your
 strictest list stays small and trustworthy. It serves the result the way your
 security stack consumes it: block-list URLs for firewalls and DNS filters,
-TAXII 2.1 for SIEMs, and direct publishing to CrowdSec bouncers and UniFi
-gateways. One container, no accounts, no API keys. Feed it threats. It's
-always hungry.
+TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog),
+and direct publishing to CrowdSec bouncers (plus branch UniFi gateways). One
+container, no accounts, no API keys. Feed it threats. It's always hungry.
 
 - **Real agreement, not just a pile of feeds.** Public feeds copy each other,
   so "five feeds list this IP" can mean one source republished five times.
@@ -602,11 +602,10 @@ goes up only when the list's content changes. Like the list URLs, both are
 unauthenticated, so anyone who can reach the server can see which lists are
 switched on, including the names of your own lists (never their source URLs).
 
+- **Palo Alto:** Objects → External Dynamic Lists → *IP List* (domain URLs as a *Domain List*); the lists are EDL-native, so a MineMeld EDL output maps one-to-one
 - **FortiGate:** Security Fabric → External Connectors → Create New → *IP Address Threat Feed* (domain URLs as a *Domain Name* threat feed, used in a DNS Filter profile)
-- **UniFi (UDM / UDM Pro / UDM SE):** UniFi can't poll a URL; use the built-in
-  [push integration](#unifi-udm--udm-pro--udm-se) instead: it maintains IP
-  network lists on the gateway after every refresh, managed from the
-  dashboard. For domains, use the gateway's own DNS filtering.
+- **Cisco Secure Firewall (FMC):** Objects → Object Management → Security Intelligence → Network Lists and Feeds
+- **Check Point** (R81+): Security Policies → Threat Prevention → Custom Policy Tools → Indicators → External IOC Feed
 - **Sophos Firewall** (SFOS 21.0+): Active threat response → Third-party threat feeds → Add (type IPv4, action Block). SFOS
   "doesn't support IP address ranges, IPv6 addresses, network addresses, wildcard domains" (SFOS 21.5 help, *Configure third-party
   threat feeds*), so give it the list URL with `?hosts=1`: that serves single addresses only, with network entries left out
@@ -614,11 +613,12 @@ switched on, including the names of your own lists (never their source URLs).
   7 d or 30 d), add `?limit=N` to the URL so the list fits what the box can take. If you turn on *Validate server certificate*
   for an HTTPS URL with a private certificate, upload that CA first under Certificates → Certificate authorities.
 - **SonicWall** (SonicOS 7): Object → Match Objects → Dynamic External Object (HTTPS URL)
-- **Palo Alto:** Objects → External Dynamic Lists → *IP List* (domain URLs as a *Domain List*); the lists are EDL-native, so a MineMeld EDL output maps one-to-one
-- **Cisco Secure Firewall (FMC):** Objects → Object Management → Security Intelligence → Network Lists and Feeds
-- **Check Point** (R81+): Security Policies → Threat Prevention → Custom Policy Tools → Indicators → External IOC Feed
 - **pfSense (pfBlockerNG):** Firewall → pfBlockerNG → IPv4 → add the URL as a source
 - **OPNsense:** Firewall → Aliases → URL Table (IPs)
+- **UniFi (UDM / UDM Pro / UDM SE):** Branch gateways can't poll a URL; use the built-in
+  [push integration](#unifi-udm--udm-pro--udm-se) instead: it maintains IP
+  network lists on the gateway after every refresh, managed from the
+  dashboard. For domains, use the gateway's own DNS filtering.
 
 ### UniFi (UDM / UDM Pro / UDM SE)
 

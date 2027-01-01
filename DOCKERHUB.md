@@ -23,13 +23,13 @@ into your firewall. The set-up guide shows when your firewall starts polling.
 - **High, Medium and Everything lists** for IPs and for domains, using fixed
   independent-vote thresholds so feeds that copy each other never inflate agreement.
 - **Quick Block:** paste attacker IPs or CIDR ranges (even defanged or with
-  ports) straight onto every IP list and push immediately to UniFi or CrowdSec,
+  ports) straight onto every IP list and push immediately to CrowdSec or UniFi,
   with optional 24-hour or 7-day expiry.
 - **Application allow-lists:** built-in vendor lists for Microsoft 365, AWS,
   Azure, Google, Google Cloud, GitHub, Cloudflare, Fastly, Zoom, Atlassian,
   Okta, Stripe, Oracle Cloud and DigitalOcean, kept separate from threat scoring.
-- **Works with** FortiGate, Palo Alto EDL, pfSense, OPNsense, Sophos, SonicWall,
-  Check Point and Cisco by URL, and pushes to UniFi (IP lists) and CrowdSec.
+- **Works with** Palo Alto EDL, FortiGate, Cisco, Check Point, Sophos,
+  SonicWall, pfSense and OPNsense by URL, plus CrowdSec and UniFi push.
 - **Safety rails:** private, reserved and known-good addresses are kept off
   every list, plus Ownership Guard, Never-Block, and scoped whitelists.
 - **TAXII 2.1**, CSV and JSON for SIEMs, TIPs and scripts.
