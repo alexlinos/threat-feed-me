@@ -1,4 +1,4 @@
-"""Offline tests for Synology / NAS Docker packaging and persistence env vars."""
+"""Offline tests for Docker, NAS, and app-store packaging and persistence env vars."""
 
 from __future__ import annotations
 
@@ -119,3 +119,35 @@ def test_app_store_icon_png_valid_and_synced():
     assert (width, height) == (512, 512), f"Expected 512x512, got {width}x{height}"
     color_type = data[25]
     assert color_type == 6, f"Expected RGBA (color type 6), got {color_type}"
+
+
+def test_unraid_template_valid_and_synced():
+    import xml.etree.ElementTree as ET
+
+    xml_path = _ROOT / "deploy" / "unraid" / "threat-feed-me.xml"
+    assert xml_path.is_file(), "deploy/unraid/threat-feed-me.xml missing"
+    root = ET.fromstring(xml_path.read_text(encoding="utf-8"))
+
+    assert root.tag == "Container"
+    assert root.attrib.get("version") == "2"
+    assert root.findtext("Repository") == "alexlinos/threat-feed-me:latest"
+    assert root.findtext("Privileged") == "false"
+    assert root.findtext("WebUI") == "http://[IP]:[PORT:8080]/"
+    assert (root.findtext("Icon") or "").endswith("/assets/icon-512.png")
+    assert (root.findtext("TemplateURL") or "").endswith("/deploy/unraid/threat-feed-me.xml")
+
+    extra = root.findtext("ExtraParams") or ""
+    assert "--user 99:100" in extra
+    assert "--stop-timeout 600" in extra
+
+    configs = {c.attrib["Target"]: c for c in root.findall("Config")}
+    assert configs["8080"].attrib["Type"] == "Port"
+    assert configs["/app/data"].attrib["Type"] == "Path"
+    assert configs["/app/data"].attrib["Default"].startswith("/mnt/user/appdata/threat-feed-me/")
+    assert configs["/app/output"].attrib["Type"] == "Path"
+    assert configs["/app/output"].attrib["Default"].startswith("/mnt/user/appdata/threat-feed-me/")
+    assert configs["TZ"].attrib["Type"] == "Variable"
+    assert configs["DASHBOARD_PASSWORD"].attrib["Mask"] == "true"
+
+    for shadowed in ("OTX_API_KEY", "HONEYDB_API_ID", "HONEYDB_API_KEY", "URLHAUS_AUTH_KEY"):
+        assert shadowed not in configs, f"{shadowed} must not be declared as a blank Unraid Config"

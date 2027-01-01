@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>threat-feed-me</Name>
+  <Repository>alexlinos/threat-feed-me:latest</Repository>
+  <Registry>https://hub.docker.com/r/alexlinos/threat-feed-me</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <!-- Update this to an Unraid Forums support thread URL if preferred before CA submission. -->
+  <Support>https://github.com/alexlinos/threat-feed-me/issues</Support>
+  <Project>https://threatfeedme.app</Project>
+  <ReadMe>https://github.com/alexlinos/threat-feed-me#readme</ReadMe>
+  <Overview>On-prem threat-intelligence aggregator for enterprise firewalls (Palo Alto EDL, FortiGate, pfSense, OPNsense, Cisco, Check Point, Sophos, SonicWall, CrowdSec, UniFi) and SIEMs (TAXII 2.1, CSV, JSON). Starts with 22 free keyless feeds in a single container under 1 GB RAM. Feed API keys can be added directly in the dashboard UI and are saved to /app/data/.env. Runs as nobody:users (99:100) with a 10-minute stop timeout so database migrations finish cleanly on upgrade.</Overview>
+  <Category>Security: Network:Other Status:Stable</Category>
+  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/alexlinos/threat-feed-me/main/deploy/unraid/threat-feed-me.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/alexlinos/threat-feed-me/main/assets/icon-512.png</Icon>
+  <ExtraParams>--user 99:100 --stop-timeout 600</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web UI and Feed Port" Target="8080" Default="8080" Mode="tcp" Description="HTTP port for the dashboard UI and firewall block-list URLs." Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="Data Directory" Target="/app/data" Default="/mnt/user/appdata/threat-feed-me/data" Mode="rw" Description="Persistent storage for the SQLite database, saved feed API keys (.env), uploads, and backups." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/threat-feed-me/data</Config>
+  <Config Name="Output Directory" Target="/app/output" Default="/mnt/user/appdata/threat-feed-me/output" Mode="rw" Description="Persistent storage for exported feed files." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/threat-feed-me/output</Config>
+  <Config Name="Time Zone" Target="TZ" Default="UTC" Mode="" Description="Container time zone (e.g. America/New_York, Europe/London, UTC)." Type="Variable" Display="always" Required="false" Mask="false">UTC</Config>
+  <Config Name="Dashboard Username" Target="DASHBOARD_USER" Default="" Mode="" Description="Optional Basic auth username. Set both Dashboard Username and Dashboard Password to turn on dashboard sign-in. Feed URLs remain open so firewalls can poll them." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Dashboard Password" Target="DASHBOARD_PASSWORD" Default="" Mode="" Description="Optional Basic auth password. Set both Dashboard Username and Dashboard Password to turn on dashboard sign-in. Feed URLs remain open so firewalls can poll them." Type="Variable" Display="advanced" Required="false" Mask="true"/>
+  <Config Name="Allowed Hostnames" Target="TFM_ALLOWED_HOSTS" Default="" Mode="" Description="Optional comma-separated hostnames the dashboard answers to for DNS-rebinding protection (e.g. threatfeedme.lan). The server IP always works and feed URLs are never checked." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>
