@@ -1,4 +1,4 @@
-# Build and publish the multi-arch image to Docker Hub.
+# Build and publish the multi-arch image to Docker Hub and GitHub Container Registry (ghcr.io).
 #
 # The published image is the deploy path the README recommends first, so it
 # must never drift behind main. Pushing a version tag ships it:
@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,7 +69,8 @@ jobs:
             exit 1
           fi
           IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/threat-feed-me"
-          echo "tags=${IMAGE}:${VERSION},${IMAGE}:latest" >> "$GITHUB_OUTPUT"
+          GHCR="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "tags=${IMAGE}:${VERSION},${IMAGE}:latest,${GHCR}:${VERSION},${GHCR}:latest" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       # Guard against the version drifting from the package metadata: the
@@ -169,6 +171,13 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push (amd64 + arm64)
         uses: docker/build-push-action@v6
