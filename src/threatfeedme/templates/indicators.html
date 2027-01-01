@@ -3,8 +3,9 @@
 {% block content %}
     <div class="view-head">
         <h1>Indicators</h1>
-        <p class="hint">The deduplicated result across all feeds. Search for an IP or domain, add one manually,
-           or remove one (removing whitelists it everywhere, so a refresh won't bring it back).</p>
+        <p class="hint">Every deduplicated IP and domain across your feeds. Click any entry to see why it is listed.
+           Use <b>+ Add</b> to add a normal indicator (scored with your feeds), or <b>Quick Block</b> at the top to
+           block an attacker immediately. Removing an entry whitelists it everywhere.</p>
     </div>
     <div class="toolbar">
         <input id="ind-q" type="text" class="text-input" placeholder="Search IP / domain…" value="{{ q }}">
@@ -17,29 +18,28 @@
         <button class="mini-btn" id="ind-prev" onclick="indPage(-1)">‹ Prev</button>
         <button class="mini-btn" id="ind-next" onclick="indPage(1)">Next ›</button>
     </div>
+    <p id="ind-qb" class="ind-qb" aria-live="polite" hidden></p>
     <div class="table-scroll">
     <table>
         <thead><tr><th>Indicator</th><th>Tier</th><th>Score</th>
             <th title="Independent witnesses: each source's vote is discounted by its measured overlap with sources already counted. Includes netblock votes, so it can exceed the listed sources.">Votes</th>
             <th>Sources</th>
-            <th title="The URL a URL-shaped feed submitted, for feeds published as a list of URLs. It is what separates a payload parked on a shared platform from malware on a domain the attacker owns. Blank for domain and IP feeds, and for rows ingested before it was retained.">Submitted URL</th>
+            <th class="ind-sub" title="The URL a URL-shaped feed submitted, for feeds published as a list of URLs. It is what separates a payload parked on a shared platform from malware on a domain the attacker owns. Blank for domain and IP feeds, and for rows ingested before it was retained.">Submitted URL</th>
             <th></th></tr></thead>
         <tbody id="ind-body"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
     </table>
     </div>
 
     <h2 class="section-title" id="whitelist">Whitelist</h2>
-    <p class="hint">Whitelist an entry from <b>all tiers</b> (excluded everywhere) or from a
-       <b>single tier</b> (only that tier's feed drops it; the others still list it).
-       Accepts an IP, a CIDR, a domain, or a wildcard like <code>*.example.com</code>
-       (covers the domain and every subdomain).</p>
+    <p class="hint">Allow an IP, CIDR, domain, or wildcard (<code>*.example.com</code>) across <b>all tiers</b> or a
+       <b>single tier</b>. Choosing <b>False positive</b> also lowers the reporting feed's weight.</p>
     <form class="wl-form" onsubmit="return addWl(event)">
         <input class="ip" id="wl-ip" type="text" placeholder="IP, CIDR, or *.domain" required style="width:190px">
         <select id="wl-feed" title="Scope">
             <option value="{{ all_feeds }}">All tiers</option>
             <option value="tier:high">High only</option>
             <option value="tier:medium">Medium only</option>
-            <option value="tier:low">Low only</option>
+            <option value="tier:low">Everything only</option>
         </select>
         {# No preselected reason: "False positive" sorts first and lowers the
            reporting feeds' reputation, so defaulting to it penalized feeds
@@ -54,12 +54,12 @@
     </form>
     <div class="table-scroll">
     <table>
-        <thead><tr><th>IP</th><th>Scope</th><th>Reason</th><th>Added by</th><th></th></tr></thead>
+        <thead><tr><th>Value</th><th>Scope</th><th>Reason</th><th>Added by</th><th></th></tr></thead>
         <tbody>
         {% for w in whitelist_rows %}
             <tr>
                 <td><code>{{ w.ip }}</code> <a class="vt-btn" href="https://www.virustotal.com/gui/search/{{ w.ip|urlencode }}" target="_blank" rel="noopener noreferrer" title="Look up on VirusTotal">VT</a></td>
-                <td>{% if w.feed_name == all_feeds %}All tiers{% elif w.feed_name.startswith('tier:') %}<code>{{ w.feed_name.split(':')[1]|capitalize }} only</code>{% else %}<code>{{ w.feed_name }}</code>{% endif %}</td>
+                <td>{% if w.feed_name == all_feeds %}All tiers{% elif w.feed_name.startswith('tier:') %}<code>{{ 'Everything' if w.feed_name == 'tier:low' else w.feed_name.split(':')[1]|capitalize }} only</code>{% else %}<code>{{ w.feed_name }}</code>{% endif %}</td>
                 <td><span class="{{ w.reason_class }}">{{ w.reason_label }}</span><span class="muted" style="font-size:.85em">{% if w.reason %} {{ w.reason }}{% endif %}</span></td>
                 <td>{{ w.added_by }}</td>
                 <td><button class="rm-btn" onclick='removeWl({{ w.ip|tojson }}, {{ w.feed_name|tojson }})'>Remove</button></td>
@@ -72,11 +72,9 @@
     </div>
 
     <h2 class="section-title" id="never-block">Never block</h2>
-    <p class="hint">Destinations you decide are <b>never</b> emitted, whatever the feeds say — enforced at the
-       last moment for every list, push and export, at any tier. A veto that tier, provenance and rescoring
-       cannot override. <b>This is not a false positive:</b> a feed that reported the value keeps its reputation
-       (use the whitelist above for those, and note never-block entries never expire). Accepts an IP, a CIDR,
-       a domain, or a wildcard like <code>*.example.com</code>.</p>
+    <p class="hint">Permanent safety veto: anything here is excluded from every list, export, and push at every tier,
+       and never expires. Unlike a False positive whitelist, this never penalizes any feed. Accepts an IP, CIDR,
+       domain, or wildcard (<code>*.example.com</code>).</p>
     <form class="wl-form" onsubmit="return addNb(event)">
         <input class="ip" id="nb-value" type="text" placeholder="IP, CIDR, or *.domain" required style="width:190px">
         <input class="reason" id="nb-reason" type="text" placeholder="Why (optional)">
@@ -105,18 +103,20 @@
 {% endblock %}
 
 {% block modals %}
-<div class="modal-overlay" id="wl-modal" role="dialog" aria-modal="true" aria-label="Whitelist indicator">
+<div class="modal-overlay" id="wl-modal" role="dialog" aria-modal="true" aria-label="Indicator details">
     <div class="modal">
-        <h3>Whitelist indicator</h3>
+        <h3>Indicator details</h3>
         <p class="muted" id="wl-modal-ip"></p>
         <div class="field">
             <label>Reported by</label>
             <div class="sources" id="wl-modal-sources">—</div>
+            <div class="votes" id="wl-modal-votes" role="status" hidden></div>
         </div>
         <div class="field" id="wl-modal-url-field" hidden>
             <label>Submitted URL (from the feed)</label>
             <code class="wl-url" id="wl-modal-url"></code>
         </div>
+        <h4 class="wl-modal-sub">Whitelist it</h4>
         <div class="field">
             <label for="wl-modal-scope">Scope: whitelist from which tier?</label>
             <select id="wl-modal-scope"></select>

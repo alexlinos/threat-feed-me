@@ -16,7 +16,7 @@ from threatfeedme import core  # noqa: F401  (module-level __getattr__ lazy init
 from threatfeedme.middleware import BodyLimitMiddleware, HostCheckMiddleware, loggable_access
 from threatfeedme.scheduler import _scheduler_loop, _scheduler_stop
 from threatfeedme.routers import (applications, feeds, indicators, integrations,
-                                  never_block, system, taxii, whitelist)
+                                  never_block, quick_block, system, taxii, whitelist)
 
 
 @asynccontextmanager
@@ -88,6 +88,7 @@ app.include_router(system.router)
 app.include_router(feeds.router)
 app.include_router(whitelist.router)
 app.include_router(never_block.router)
+app.include_router(quick_block.router)
 app.include_router(applications.router)
 app.include_router(integrations.router)
 app.include_router(taxii.router)

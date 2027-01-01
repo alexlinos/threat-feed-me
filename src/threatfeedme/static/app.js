@@ -182,6 +182,34 @@ async function removeFeed(name, btn) {
 // Flip a feed on/off. Update the row's dimmed styling immediately so the
 // change is visible without waiting for a full page reload (the row used to
 // stay greyed until refresh). Revert the toggle if the server rejects it.
+// Links to a folded panel open it: <a href="#integrations" data-open="firewall-howto">.
+document.addEventListener('click', e => {
+    const a = e.target.closest('a[data-open]');
+    const panel = a && document.getElementById(a.dataset.open);
+    if (panel) panel.open = true;
+});
+// Switched-off feeds fold into "you can turn on" and "Retired" per kind. An opened fold stays open
+// across the reload that follows a switch, a refresh or a remove.
+function toggleOffFeeds(btn, open) {
+    if (open === undefined) open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    document.querySelectorAll('tr[data-off="' + btn.dataset.shelf + '"]').forEach(r => { r.hidden = !open; });
+    try { sessionStorage.setItem('tfm.off.' + btn.dataset.shelf, open ? '1' : ''); } catch (e) {}
+}
+document.querySelectorAll('.off-toggle').forEach(b => {
+    let open = false;
+    try { open = sessionStorage.getItem('tfm.off.' + b.dataset.shelf) === '1'; } catch (e) {}
+    if (open) toggleOffFeeds(b, true);
+});
+// "Browse N more feeds" links: open those folds and bring the first into view.
+// The view switches here, not on the hashchange that follows the click: that
+// one scrolls to the top and would undo the scroll below.
+function showMoreFeeds() {
+    showView('feeds', false);
+    const folds = document.querySelectorAll('.off-try');
+    folds.forEach(b => toggleOffFeeds(b, true));
+    setTimeout(() => { if (folds[0]) folds[0].scrollIntoView({block: 'start'}); }, 0);
+}
 async function toggleFeed(el, name) {
     const enabled = el.checked;
     const row = el.closest('tr');
@@ -296,6 +324,7 @@ const _MODAL_CLOSERS = {
     'cs-creds-modal': () => closeCsCredsModal(),
     'fp-modal': () => closeFpModal(),
     'wl-modal': () => closeWlModal(),
+    'qb-modal': () => qbClose(),
 };
 // While a modal is open, Esc closes it and Tab stays inside it. Without the
 // trap, Tab walked off the dialog into the page behind the overlay, where the
@@ -707,6 +736,8 @@ async function loadIndicators() {
         r = null;
     }
     const body = document.getElementById('ind-body');
+    const qbNote = document.getElementById('ind-qb');
+    qbNote.hidden = true;
     // A failed search used to leave the previous results under the new query.
     const j = r && r.ok ? await r.json().catch(() => null) : null;
     if (!j || !Array.isArray(j.indicators)) {
@@ -716,9 +747,19 @@ async function loadIndicators() {
         return;
     }
     indTotal = j.total;
+    if (j.quick_block.length) {
+        const on = j.quick_block.filter(e => !e.held).map(e => e.value);
+        const held = j.quick_block.filter(e => e.held).map(e => e.value);
+        qbNote.textContent = [on.length && 'Blocked by Quick Block: ' + on.join(', '),
+            held.length && 'In Quick Block but held back: ' + held.join(', ')].filter(Boolean).join('. ');
+        qbNote.hidden = false;
+    }
     if (!j.indicators.length) {
-        body.innerHTML = '<tr><td colspan="7" class="muted">No matching indicators.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="muted">' +
+            (j.quick_block.length ? 'No feed lists it.' : 'No matching indicators.') + '</td></tr>';
     } else {
+        // Most pages have no submitted URL at all; the empty column squeezed Sources.
+        body.closest('table').classList.toggle('no-sub', !j.indicators.some(i => i.submitted_url));
         body.innerHTML = j.indicators.map(i => {
             const badge = 'tier-' + i.tier;
             // Effective votes can exceed the source count (netblock votes are
@@ -734,12 +775,13 @@ async function loadIndicators() {
                 ? '<code class="ind-url" title="' + esc(i.submitted_url) + '">' +
                   esc(i.submitted_url) + '</code>'
                 : '<span class="muted">—</span>';
-            return '<tr><td><code>' + esc(i.value) + '</code></td>' +
+            return '<tr><td><button type="button" class="ind-open" title="Why it is listed" data-ip="' + esc(i.ip) +
+                '" onclick="openWhitelistModal(this.dataset.ip)"><code>' + esc(i.value) + '</code></button></td>' +
                 '<td><span class="badge ' + badge + '">' + esc(i.tier) + '</span></td>' +
                 '<td>' + esc(i.confidence_score) + '</td>' +
                 '<td title="independent witnesses (overlap-discounted)">' + esc(votes) + '</td>' +
                 '<td class="muted" style="font-size:.82em">' + esc(i.sources.join(', ')) + '</td>' +
-                '<td>' + sub + '</td>' +
+                '<td class="ind-sub">' + sub + '</td>' +
                 '<td><button class="mini-btn" data-ip="' + esc(i.ip) + '" onclick="openWhitelistModal(this.dataset.ip)">Whitelist…</button> <a class="vt-btn" href="https://www.virustotal.com/gui/search/' + encodeURIComponent(i.value) + '" target="_blank" rel="noopener noreferrer" title="Look up on VirusTotal">VT</a></td></tr>';
         }).join('');
     }
@@ -829,6 +871,11 @@ function openFeedInfo(name) {
         ['Commercial use', comm, ''],
     ];
     if (m.attribution) rows.push(['Attribution', m.attribution, '']);
+    if ((m.overlaps || []).length) rows.push(['Overlap', m.overlaps.join('; '), '']);
+    // Declared lineage: why two of these on one entry count as one vote.
+    const one = ' (each pair counts as one vote)';
+    if ((m.republishes || []).length) rows.push(['Republishes', m.republishes.join(', ') + one, '']);
+    if ((m.republished_by || []).length) rows.push(['Republished by', m.republished_by.join(', ') + one, '']);
     rows.forEach(([label, val, href]) => {
         const dt = document.createElement('dt');
         dt.textContent = label;
@@ -882,7 +929,7 @@ async function previewFeedImpact(name, btn) {
         const ov = (j.top_overlaps || []).map(o => o.pct + '% in ' + o.feed).join(', ') || 'none';
         const rows = [
             ['Parsed / Eligible', Number(j.parsed_count).toLocaleString() + ' / ' + Number(j.eligible_count).toLocaleString()],
-            ['Net-new (' + j.kind + ')', '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
+            ['Net-new ' + (j.kind === 'domain' ? 'domains' : 'IPs'), '+' + Number(j.net_new).toLocaleString() + ' (' + Number(j.already_present).toLocaleString() + ' already in corpus)'],
             ['High tier', Number(proj.high).toLocaleString() + ' (' + fmtDelta(del.high) + ' from ' + Number(cur.high).toLocaleString() + ')'],
             ['Medium tier', Number(proj.medium).toLocaleString() + ' (' + fmtDelta(del.medium) + ' from ' + Number(cur.medium).toLocaleString() + ')'],
             ['Everything tier', Number(proj.everything).toLocaleString() + ' (' + fmtDelta(del.everything) + ' from ' + Number(cur.everything).toLocaleString() + ')'],
@@ -922,6 +969,32 @@ async function clearAllFp() {
 
 // ---- Whitelist modal (shows which feed reported the IP) ----
 let wlModalIp = null;
+// Fills in after the dialog opens: the first one after a rescore reads every
+// listing, later ones answer at once.
+async function loadVotes(ip) {
+    const box = document.getElementById('wl-modal-votes');
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = 'Adding up the votes…';
+    let j = null;
+    try {
+        const r = await fetch('/api/indicators/' + encodeURIComponent(ip) + '/votes');
+        if (r.ok) j = await r.json();
+    } catch (e) { /* shown below */ }
+    if (wlModalIp !== ip) return;      // another entry was opened meanwhile
+    if (!j) { box.textContent = 'Could not load the vote breakdown'; return; }
+    if (!j.available) { box.hidden = true; return; }
+    document.getElementById('wl-modal-sources').hidden = true;   // the table names them all
+    const tier = t => t.charAt(0).toUpperCase() + t.slice(1);
+    box.innerHTML = '<table>' + j.sources.map(s =>
+        '<tr' + (s.votes ? '' : ' class="zero"') + '><td><code>' + esc(s.source) + '</code>' +
+        '<div class="muted">' + (s.network ? 'lists ' + esc(s.network) + ', ' : '') + esc(s.why) + '</div></td>' +
+        '<td>' + esc(s.votes.toFixed(2)) + '</td></tr>').join('') +
+        '<tr class="total"><td>' + esc(tier(j.tier)) + ': ' + esc(j.reason) + '</td><td>' +
+        esc(j.votes.toFixed(2)) + '</td></tr></table>' +
+        (j.stale ? '<div class="muted">Listings changed since the last scoring. It is on ' +
+            esc(tier(j.stored_tier)) + ' until the next refresh.</div>' : '');
+}
 async function openWhitelistModal(ip) {
     wlModalIp = ip;
     document.getElementById('wl-modal-ip').textContent = ip;
@@ -932,8 +1005,11 @@ async function openWhitelistModal(ip) {
     scope.innerHTML = '<option value="*">All tiers</option>' +
         '<option value="tier:high">High only</option>' +
         '<option value="tier:medium">Medium only</option>' +
-        '<option value="tier:low">Low only</option>';
+        '<option value="tier:low">Everything only</option>';
     srcBox.textContent = 'Loading…';
+    srcBox.hidden = false;
+    const votesBox = document.getElementById('wl-modal-votes');
+    if (votesBox) { votesBox.textContent = ''; votesBox.hidden = true; }
     const urlField = document.getElementById('wl-modal-url-field');
     const urlCode = document.getElementById('wl-modal-url');
     if (urlCode) { urlCode.textContent = ''; urlCode.title = ''; }   // never carry over
@@ -946,11 +1022,7 @@ async function openWhitelistModal(ip) {
         srcBox.innerHTML = sources.length
             ? sources.map(s => '<code>' + esc(s) + '</code>').join(' ')
             : '<span class="muted">no feed sources on record</span>';
-        if (j.effective_votes != null) {
-            srcBox.innerHTML += '<div class="muted" style="margin-top:6px" ' +
-                'title="Independent witnesses after overlap discounting; netblock votes are counted but not listed above.">' +
-                '≈ ' + esc(j.effective_votes.toFixed(1)) + ' independent votes</div>';
-        }
+        loadVotes(ip);
         // The submitted URL of a URL-shaped feed line (issue #17), in the
         // dialog where the block/allow call is actually made. textContent, not
         // innerHTML: this string came from a feed.
@@ -2486,8 +2558,247 @@ document.addEventListener('DOMContentLoaded', () => {
 // The top bar's "new feeds available" link: open Feeds and bring the first
 // row awaiting review into view (they sort to the top of their group).
 function showPendingFeeds() {
+    showView('feeds', false);   // before the scroll, see showMoreFeeds
     setTimeout(() => {
         const row = document.querySelector('tr[data-pending]');
         if (row) row.scrollIntoView({block: 'center'});
     }, 0);
 }
+
+// ==================== QUICK BLOCK ====================
+// Force pasted addresses onto every IP list. The server decides what may be
+// blocked (quick_block.py); this only shows its answer. Everything shown here
+// was typed or pasted by someone, so it goes in as text, never as HTML.
+let qbState = {entries: [], total: 0, blocked: 0};
+let qbSeq = 0, qbTimer = null, qbSure = false, qbChanged = false, qbTicket = 0;
+const QB_NAMES = {unifi: 'UniFi', crowdsec: 'CrowdSec'};
+const QB_SHOWN = 50;                 // left-out items listed one by one
+
+function qbEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+}
+function qbCount(n) { return n.toLocaleString('en-US') + (n === 1 ? ' entry' : ' entries'); }
+
+async function qbLoad() {
+    const r = await apiFetch('/api/quick-block');
+    if (!r.ok) return false;
+    qbState = await r.json();
+    const s = qbState, btn = document.getElementById('qb-btn');
+    btn.textContent = s.total ? 'Quick Block · ' + s.total : 'Quick Block';
+    btn.classList.toggle('on', s.total > 0);
+    document.getElementById('qb-banner').hidden = !s.total;
+    const held = s.total - s.blocked;
+    document.getElementById('qb-banner-text').textContent = qbCount(s.blocked) + ' blocked on every list.' +
+        (held ? ' ' + held + ' held back by your safety settings.' : '');
+    document.querySelectorAll('.lc-qb').forEach(p => {
+        p.hidden = !s.blocked;
+        p.textContent = '+' + s.blocked.toLocaleString('en-US') + ' from Quick Block';
+    });
+    return true;
+}
+
+function qbShow(pane, title) {
+    for (const p of ['paste', 'done', 'manage']) document.getElementById('qb-' + p).hidden = p !== pane;
+    document.getElementById('qb-title').textContent = title;
+    qbArm(false);
+    if (!document.getElementById('qb-modal').classList.contains('open')) openModal('qb-modal');
+}
+function qbOpen() { if (qbState.total) qbManage(); else qbPaste(); }
+function qbPaste() {
+    qbShow('paste', 'Quick Block');
+    document.getElementById('qb-text').focus();
+    qbCheck();
+}
+function qbClose() {
+    qbArm(false);
+    qbTicket = 0;                    // stop following the push
+    closeModal('qb-modal');
+    // The numbers on the cards are server-rendered; get the new ones.
+    if (qbChanged && document.querySelector('.lc-qb') && !pageHasUnsavedWork()) reloadPage();
+    if (qbChanged && document.getElementById('ind-q')) loadIndicators();
+    qbChanged = false;
+}
+
+// ---- paste ----
+function qbTyped() {
+    clearTimeout(qbTimer);
+    qbSeq++;                         // an answer about the older text is void
+    const go = document.getElementById('qb-go');
+    go.disabled = true;
+    go.textContent = document.getElementById('qb-text').value.trim() ? 'Checking' : 'Nothing to block yet';
+    qbTimer = setTimeout(qbCheck, 250);
+}
+async function qbCheck() {
+    const seq = ++qbSeq, text = document.getElementById('qb-text').value;
+    const go = document.getElementById('qb-go'), box = document.getElementById('qb-result');
+    if (!text.trim()) {
+        box.replaceChildren(); go.disabled = true; go.textContent = 'Nothing to block yet';
+        return;
+    }
+    const r = await apiFetch('/api/quick-block/check', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const j = await r.json().catch(() => ({}));
+    if (seq !== qbSeq) return;
+    if (!r.ok) {
+        box.replaceChildren(qbEl('p', 'qb-err', 'Could not check that: ' + (detailText(j.detail) || r.status)));
+        go.disabled = true; go.textContent = 'Nothing to block yet';
+        return;
+    }
+    const out = [];
+    const wide = j.ready.filter(e => e.size);
+    if (wide.length) {
+        out.push(qbEl('h4', 'qb-warn', wide.length === 1 ? 'This is a wide range' : 'These are wide ranges'));
+        out.push(qbItems(wide, e => e.value + ' = ' + e.size, () => ''));
+    }
+    if (j.rejected.length) {
+        out.push(qbEl('h4', 'qb-warn', j.rejected.length.toLocaleString('en-US') + ' left out for safety'));
+        out.push(qbItems(j.rejected, e => e.value, e => e.reason));
+    }
+    const v6 = j.ready.filter(e => e.value.includes(':')).length;
+    if (v6) out.push(qbEl('p', 'qb-warn', (v6 === 1 ? '1 of these is' : v6.toLocaleString('en-US') + ' of these are') +
+        ' IPv6. A firewall that only takes IPv4 may reject the whole list, unless its list URL ends in ?family=4.'));
+    const old = j.already.length;
+    if (old) out.push(qbEl('p', 'muted', old.toLocaleString('en-US') + ' already in Quick Block. ' +
+        (old === 1 ? 'It stays' : 'They stay') + ' on for the time you pick, if that is longer.'));
+    box.replaceChildren(...out);
+    go.disabled = !j.ready.length && !old;
+    go.textContent = j.ready.length ? 'Block ' + j.ready.length.toLocaleString('en-US') + ' now'
+        : old ? 'Extend ' + old.toLocaleString('en-US') : 'Nothing to block yet';
+}
+function qbItems(items, value, why) {
+    const ul = qbEl('ul', 'qb-items');
+    items.slice(0, QB_SHOWN).forEach(e => {
+        const li = qbEl('li');
+        li.append(qbEl('span', 'mono', value(e)));
+        if (why(e)) li.append(qbEl('span', 'why', why(e)));
+        ul.append(li);
+    });
+    if (items.length > QB_SHOWN) ul.append(qbEl('li', 'muted', 'and ' + (items.length - QB_SHOWN).toLocaleString('en-US') + ' more'));
+    return ul;
+}
+async function qbBlock() {
+    const go = document.getElementById('qb-go');
+    if (go.disabled) return;
+    go.disabled = true; go.textContent = 'Blocking';
+    const expires = document.getElementById('qb-expires');
+    const r = await apiFetch('/api/quick-block', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text: document.getElementById('qb-text').value,
+                              note: document.getElementById('qb-note').value, expires: expires.value})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+        await qbCheck();
+        document.getElementById('qb-result').prepend(
+            qbEl('p', 'qb-err', 'Nothing was changed: ' + (detailText(j.detail) || r.status)));
+        return;
+    }
+    qbChanged = true;
+    const until = {never: 'They stay blocked until you remove them.',
+                   '24h': 'They come off again in 24 hours.', '7d': 'They come off again in 7 days.'}[expires.value];
+    document.getElementById('qb-text').value = '';
+    document.getElementById('qb-note').value = '';
+    expires.value = '24h';
+    document.getElementById('qb-result').replaceChildren();
+    document.getElementById('qb-done-until').textContent = until;
+    qbShow('done', j.added.length
+        ? qbCount(j.added.length) + (j.added.length === 1 ? ' is' : ' are') + ' on every list'
+        : qbCount(j.extended.length) + ' extended');
+    document.getElementById('qb-title').focus();
+    qbFollow(j, 'qb-push');
+    qbLoad();
+}
+
+// ---- UniFi and CrowdSec: say what really happened ----
+async function qbFollow(change, listId) {
+    const ul = document.getElementById(listId), ticket = change.push;
+    qbTicket = ticket;
+    if (!change.connected.length) { ul.replaceChildren(); return; }
+    ul.replaceChildren(...change.connected.map(n =>
+        qbEl('li', 'muted', QB_NAMES[n] + ': updating. If a feed refresh is running, this waits for it.')));
+    while (qbTicket === ticket) {
+        await new Promise(res => setTimeout(res, 1000));
+        if (qbTicket !== ticket) return;
+        const r = await apiFetch('/api/quick-block/push/' + ticket);
+        const j = r.ok ? await r.json() : {};
+        if (!j.done || qbTicket !== ticket) continue;
+        ul.replaceChildren(...change.connected.map(n => {
+            const o = j.results[n];
+            if (!o) return qbEl('li', 'bad', QB_NAMES[n] + ': no answer, see the server log.');
+            if (o.state === 'failed') return qbEl('li', 'bad', QB_NAMES[n] + ': not updated, ' + o.detail + '. It is tried again every 5 minutes.');
+            return qbEl('li', o.state === 'ok' ? 'good' : 'part',
+                        QB_NAMES[n] + ': updated' + (o.detail ? ', ' + o.detail : '') + '.');
+        }));
+        return;
+    }
+}
+
+// ---- manage ----
+function qbWhen(iso) {
+    return new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+}
+function qbLeft(iso) {
+    const m = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60000));
+    const t = m < 60 ? m + 'm' : m < 2880 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+    return 'expires in ' + t + ' (' + qbWhen(iso) + ')';
+}
+async function qbManage() {
+    qbTicket = 0;
+    document.getElementById('qb-push-manage').replaceChildren();
+    if (!await qbLoad()) { alert(SERVER_UNREACHABLE); return; }
+    if (!qbState.total) { qbPaste(); return; }      // the last one ran out meanwhile
+    qbShow('manage', 'Quick Block entries');
+    document.getElementById('qb-remove-all').hidden = false;
+    qbRenderList();
+    document.getElementById('qb-title').focus();
+}
+function qbRenderList() {
+    document.getElementById('qb-list').replaceChildren(...qbState.entries.map(e => {
+        const li = qbEl('li'), info = qbEl('span', 'qb-info'), btn = qbEl('button', 'rm-btn', 'Remove');
+        info.append(qbEl('span', 'mono', e.value));
+        info.append(qbEl('span', 'why', [e.note, 'added ' + qbWhen(e.added_at),
+            e.expires_at && qbLeft(e.expires_at)].filter(Boolean).join(' · ')));
+        if (e.held) info.append(qbEl('span', 'why qb-warn', 'Not on the lists: held back by your whitelist, never-block list or safety settings'));
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Remove ' + e.value);
+        btn.onclick = () => qbRemove('/' + e.id, btn);
+        li.append(info, btn);
+        return li;
+    }));
+    qbArm(false);
+}
+function qbArm(sure) {
+    qbSure = sure;
+    document.getElementById('qb-remove-all').textContent = sure ? 'Yes, remove all ' + qbState.total : 'Remove all';
+}
+function qbRemoveAll() {
+    if (!qbSure) { qbArm(true); return; }
+    qbRemove('', document.getElementById('qb-remove-all'));
+}
+async function qbRemove(path, btn) {
+    btn.disabled = true;
+    const r = await apiFetch('/api/quick-block' + path, {method: 'DELETE'});
+    const j = await r.json().catch(() => ({}));
+    btn.disabled = false;
+    // 404: it expired or someone else removed it, which is what was wanted.
+    if (!r.ok && r.status !== 404) { alert('Could not remove: ' + (detailText(j.detail) || r.status)); return; }
+    qbChanged = true;
+    await qbLoad();
+    qbRenderList();
+    document.getElementById('qb-title').focus();
+    if (!qbState.total) document.getElementById('qb-list').replaceChildren(qbEl('li', 'muted', 'Nothing is blocked by Quick Block now.'));
+    document.getElementById('qb-remove-all').hidden = !qbState.total;
+    if (r.ok && j.push) qbFollow(j, 'qb-push-manage');
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const m = document.getElementById('qb-modal');
+    if (!m) return;
+    // Both press and release on the backdrop: selecting text in the box and
+    // letting go outside it must not close the dialog.
+    let downOnBackdrop = false;
+    m.addEventListener('mousedown', e => { downOnBackdrop = e.target === m; });
+    m.addEventListener('click', e => { if (e.target === m && downOnBackdrop) qbClose(); });
+    qbLoad();
+});

@@ -82,6 +82,81 @@ def test_cidr_overlap_promotes_to_medium(client):
     assert "45.66.230.99" in client.get("/feeds/medium.txt").text
 
 
+def test_vote_breakdown_endpoint_matches_the_stored_tier(client):
+    j = client.get("/api/indicators/45.66.230.99/votes").json()
+    assert j["available"] and not j["stale"]
+    assert j["tier"] == j["stored_tier"] == "medium"
+    rows = {r["source"]: r for r in j["sources"]}
+    assert rows["spamhaus_drop"]["network"] == "45.66.230.0/24"
+    assert client.get("/api/indicators/192.0.2.77/votes").status_code == 404
+
+
+def test_list_cards_state_their_votes(client):
+    html = client.get("/").text
+    assert "More than 2.1 votes" in html and "More than 1.33 votes" in html
+
+
+def test_switched_off_feeds_fold_at_the_end_of_their_group(client):
+    from threatfeedme import core
+    db = core.db
+    def table():
+        html = client.get("/").text
+        return html[html.index('<table class="feeds">'):html.index("</table>", html.index('<table class="feeds">'))]
+    try:
+        db.set_feed_enabled("spamhaus_drop", True)
+        db.set_feed_enabled("custom_honeypot", True)
+        assert "off-toggle" not in table()
+        for off, on in (("custom_honeypot", "spamhaus_drop"),
+                        ("spamhaus_drop", "custom_honeypot")):
+            db.set_feed_enabled(on, True)
+            db.set_feed_enabled(off, False)
+            live, folded = table().split("1 more IP feed you can turn on")
+            assert f"<b>{on}</b>" in live and "hidden" not in live
+            assert f"<b>{off}</b>" in folded and 'data-off="ip-try" hidden' in folded
+        # a feed waiting for review is off too, but the operator has to see it
+        db.set_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop", "1")
+        assert "off-toggle" not in table()
+    finally:
+        db.delete_setting(db.CATALOG_PENDING_PREFIX + "spamhaus_drop")
+        for name in ("spamhaus_drop", "custom_honeypot"):
+            db.set_feed_enabled(name, True)
+
+
+def test_overlap_wording():
+    from threatfeedme.routers.system import _overlap_lines
+    pairs = [{"smaller": "small", "larger": "big", "pct": 98, "kind": "ip"},
+             {"smaller": "small", "larger": "other", "pct": 10, "kind": "ip"}]
+    assert _overlap_lines("small", pairs, {}) == ["98% of it is also in big"]
+    assert _overlap_lines("big", pairs, {"big": ["small"]}) == ["holds 98% of small (count as one vote)"]
+
+
+def test_retired_feeds_are_kept_apart_from_feeds_to_try(client):
+    from threatfeedme import core
+    from threatfeedme.models import FeedSource, FeedType
+    db = core.db
+    def add(name, by):
+        db.add_feed(FeedSource(name=name, url=f"https://example.net/{name}.txt", enabled=False,
+                               feed_type=FeedType.THREAT_INTEL), added_by=by)
+    try:
+        add("bbcan177", "seed")
+        add("vetter", "sync-defaults")
+        html = client.get("/").text
+        tries, retired = html.split("Retired (1)")
+        assert "<b>vetter</b>" in tries and "Ready to turn on" in tries
+        assert "<b>bbcan177</b>" in retired and "<b>bbcan177</b>" not in tries
+        assert "1 more feed to try" in html and "Optional: add more feeds" in html
+        # New only when it arrived after the install did.
+        assert "vetter" not in db.recently_shipped_feeds()
+        with db._cursor() as cur:
+            cur.execute("UPDATE feeds SET added_at = '2020-01-01T00:00:00+00:00' WHERE name = 'bbcan177'")
+        assert "vetter" in db.recently_shipped_feeds()
+        assert "bbcan177" not in db.recently_shipped_feeds()
+        assert "New: vetter" in client.get("/").text
+    finally:
+        with db._cursor() as cur:
+            cur.execute("DELETE FROM feeds WHERE name IN ('bbcan177', 'vetter')")
+
+
 def test_unknown_feed_returns_404(client):
     assert client.get("/feeds/bogus.txt").status_code == 404
 

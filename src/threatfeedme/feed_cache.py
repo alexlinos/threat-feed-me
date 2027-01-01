@@ -140,6 +140,15 @@ def _build_txt(db, name: str, kind: str, version: str, hosts_only: bool = False,
     return _TxtEntry(version, buf.getvalue(), offsets, etag)
 
 
+def _policy_part(version: str) -> str:
+    """The non-row-count portion of serve_fingerprint() (rescore stamp,
+    whitelist, disabled feeds, Quick Block). Row counts (n:top) move on every
+    feed batch during fetch_feeds; policy parts only move on rescores and
+    operator edits that must be visible immediately."""
+    parts = version.split(":", 2)
+    return parts[2] if len(parts) == 3 else version
+
+
 def txt_with_count(db, name: str, kind: str, limit: Optional[int] = None,
                    hosts_only: bool = False,
                    family: Optional[int] = None) -> Tuple[bytes, str, int]:
@@ -153,15 +162,25 @@ def txt_with_count(db, name: str, kind: str, limit: Optional[int] = None,
     key = (getattr(db, "db_path", None), kind, name, hosts_only, family)
     version = db.serve_fingerprint()
     entry = _txt.get(key)
+    seen_version = entry.version if entry is not None else None
     if entry is None or entry.version != version:
         with _lock_for(key):
-            # Re-read fingerprint inside the lock so a slower thread cannot
-            # overwrite a newer cached body built while it waited.
-            version = db.serve_fingerprint()
             entry = _txt.get(key)
-            if entry is None or entry.version != version:
-                entry = _build_txt(db, name, kind, version, hosts_only, family)
-                _txt[key] = entry
+            # If another thread already built a fresh body while we waited on
+            # the lock, reuse it unless a policy/override/rescore change
+            # occurred. Otherwise a continuous stream of feed ingests during
+            # fetch_feeds (moving only n:top) causes every queued waiter to
+            # trigger another full rebuild back-to-back, starving readers.
+            if (entry is not None and entry.version != seen_version
+                    and _policy_part(entry.version) == _policy_part(version)):
+                pass
+            else:
+                # Re-read fingerprint inside the lock so a slower thread cannot
+                # overwrite a newer cached body built while it waited.
+                version = db.serve_fingerprint()
+                if entry is None or entry.version != version:
+                    entry = _build_txt(db, name, kind, version, hosts_only, family)
+                    _txt[key] = entry
     total = len(entry.offsets) - 1
     if limit is None or limit >= total:
         return entry.body, entry.etag, total

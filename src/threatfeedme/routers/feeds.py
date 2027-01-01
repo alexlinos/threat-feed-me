@@ -15,7 +15,7 @@ from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme import core
 from threatfeedme.credentials import KeyPolicy, split_vars
 from threatfeedme.feed_ingestor import parse_domain_feed_content, parse_feed_content
-from threatfeedme.models import FeedSource, FeedType
+from threatfeedme.models import FeedSource, FeedType, QUICK_BLOCK_SOURCE
 from threatfeedme.scheduler import _refresh_state, start_refresh_async
 from threatfeedme.schemas import ApiKeyRequest, FeedRequest, WhitelistResponse
 from threatfeedme.scorer import fp_penalty_factor
@@ -92,6 +92,8 @@ def add_feed_source(request: FeedRequest, _=Depends(require_auth), _csrf=Depends
             status_code=400,
             detail="Feed name may only contain letters, numbers, dot, dash, underscore (max 64)",
         )
+    if name.lower() == QUICK_BLOCK_SOURCE:
+        raise HTTPException(status_code=400, detail=f"The name {QUICK_BLOCK_SOURCE} is reserved")
     # Remote feeds must be plain http/https URLs (no file://, ftp://, etc.).
     if not request.local_file and not re.match(r"https?://", url, re.IGNORECASE):
         raise HTTPException(status_code=400, detail="Feed URL must start with http:// or https://")

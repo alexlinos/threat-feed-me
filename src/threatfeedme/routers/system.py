@@ -16,7 +16,7 @@ from threatfeedme import core
 from threatfeedme import catalog_sync
 from threatfeedme.exporter import is_included, row_included
 from threatfeedme.feed_helpers import TIER_FEEDS, _feed_base
-from threatfeedme.feed_metadata import get_feed_metadata
+from threatfeedme.feed_metadata import OUTDATED_FEEDS, get_feed_metadata
 from threatfeedme.feed_report import build_feed_report, render_feed_report_markdown
 from threatfeedme.models import (ALL_FEEDS, ConfidenceTier, CUMULATIVE_TIERS,
                                  FeedType, WHITELIST_REASONS)
@@ -24,7 +24,8 @@ from threatfeedme.scheduler import (REFRESH_INTERVAL_KEY, _refresh_interval_minu
                                     _refresh_state, _run_backup)
 from threatfeedme.pipeline import RETENTION_MAX_AGE_KEY, retention_max_age_days
 from threatfeedme.schemas import SettingsRequest
-from threatfeedme.scorer import fp_penalty_factor, FP_DEGRADED_FACTOR
+from threatfeedme.scorer import (FP_DEGRADED_FACTOR, fp_penalty_factor,
+                                 republish_map, tier_rules)
 from threatfeedme.telemetry import feed_telemetry
 
 router = APIRouter()
@@ -162,6 +163,51 @@ def _system_info(request: Request, poll_log: dict) -> dict:
     }
 
 
+def _lineage_of(name: str, republishes: dict, installed: set) -> dict:
+    """Declared republishing around one feed, among the feeds installed here."""
+    return {
+        "republishes": [u for u in republishes.get(name, ()) if u in installed],
+        "republished_by": sorted(f for f, ups in republishes.items()
+                                 if name in ups and f in installed),
+    }
+
+
+def _declared(a: str, b: str, republishes: dict) -> bool:
+    """One of the two is declared to republish the other."""
+    return a in republishes.get(b, ()) or b in republishes.get(a, ())
+
+
+def _overlap_lines(name: str, pairs: list, republishes: dict) -> list:
+    """The strongest overlaps of one feed in words, for its Info dialog."""
+    out = []
+    for p in pairs:
+        if name not in (p["smaller"], p["larger"]) or p["pct"] < 25:
+            continue
+        out.append((f"{p['pct']}% of it is also in {p['larger']}" if p["smaller"] == name
+                    else f"holds {p['pct']}% of {p['smaller']}")
+                   + (" (count as one vote)" if _declared(p["smaller"], p["larger"], republishes) else ""))
+    return out[:4]
+
+
+def _shelve(row: dict, covered_by: list, is_new: bool) -> None:
+    """File a switched-off feed under "try" or "retired", and say in a few
+    words what turning it on takes, so nobody has to open info to find out."""
+    if row["enabled"] or row["pending"]:
+        row["shelf"] = None
+        return
+    row["shelf"] = "retired" if row["name"] in OUTDATED_FEEDS else "try"
+    row["new"] = is_new
+    if row["name"].startswith("crowdsec_"):
+        row["needs"] = "Needs CrowdSec"
+    elif row["source_kind"] == "file":
+        row["needs"] = "Uploaded file"
+    elif row["auth_env"] and not row["key_configured"]:
+        row["needs"] = "Needs a key"
+    else:
+        row["needs"] = ""
+    row["covered_by"] = covered_by
+
+
 def _every_text(seconds: int) -> str:
     """A feed's cadence for the Feeds table: 15m, 1h, 12h, 1d."""
     m = max(1, int(seconds) // 60)
@@ -198,7 +244,9 @@ def _served_counts_cached(db, wl_map):
     for its result instead of starting their own."""
     import copy
     from threatfeedme.telemetry import refresh_running
-    key = (getattr(db, "db_path", None), db.serve_fingerprint())
+    # Quick Block is added after the cache: blocking an address must not make
+    # the next page wait for the whole recount.
+    key = (getattr(db, "db_path", None), db.serve_fingerprint(quick=False))
     c = _counts_cache
 
     def cached():
@@ -210,18 +258,39 @@ def _served_counts_cached(db, wl_map):
 
     hit = cached()
     if hit is not None:
-        return hit
+        return _add_quick_block(db, wl_map, hit)
     with _counts_lock:
         hit = cached()
         if hit is not None:
-            return hit
+            return _add_quick_block(db, wl_map, hit)
         value = _served_counts(db, wl_map)
         c.update(key=key, value=value)
-        return copy.deepcopy(value)
+        return _add_quick_block(db, wl_map, copy.deepcopy(value))
+
+
+def _add_quick_block(db, wl_map, counts):
+    """Count the lines Quick Block adds to each IP list, in place. An entry
+    the feeds put on a list already adds nothing there."""
+    served, total_inds = counts
+    ip = served["ip"]
+    for r in db.quick_block_rows():
+        feed_outs = (_OUTPUTS_CONTAINING[ConfidenceTier(r["feed_tier"])]
+                     if r["feed_tier"] else ())
+
+        def on(sources, tier=None):
+            return row_included(r["ip"], sources, wl_map, tier=tier, cidr=r["cidr"])
+
+        if on(r["sources"]) and not (feed_outs and on(r["feed_sources"])):
+            ip["all"] += 1
+        for out in ConfidenceTier:
+            if on(r["sources"], out) and not (out in feed_outs and on(r["feed_sources"], out)):
+                ip[out.value] += 1
+    return served, total_inds
 
 
 def _served_counts(db, wl_map):
-    """(served, total_inds) per kind for the feed matrix.
+    """(served, total_inds) per kind for the feed matrix, from the feeds
+    alone (_add_quick_block adds the operator's own entries).
 
     Fast path: whitelists are rare and small, the corpus is not — so count
     the corpus in SQL (one aggregation) and apply whitelist exclusions as
@@ -329,7 +398,7 @@ def _served_counts_walk(db, wl_map):
     total_inds = {"ip": 0, "domain": 0}
     for kind in served:
         for ip, cidr, sources, _score, tier, _first, _last in db.iter_served_rows(
-                kind, tuple(ConfidenceTier)):
+                kind, tuple(ConfidenceTier), quick=False):
             total_inds[kind] += 1
             if not row_included(ip, sources, wl_map, cidr=cidr):
                 continue
@@ -405,6 +474,7 @@ def dashboard(request: Request, _=Depends(require_auth)):
                 "agent": last.get("agent", "")}
 
     matrix_rows = []
+    rules = tier_rules(core.config, core.db.get_feed_sources())
     for f in TIER_FEEDS:
         if f.get("hidden"):
             continue
@@ -419,11 +489,12 @@ def dashboard(request: Request, _=Depends(require_auth)):
                 "processing": (key != "all" and n == 0 and total_inds[kind] > 0
                                and not kind_scored[kind]),
                 "polled": _last_poll(kind, key),
+                "rule": rules.get(key, {}).get(kind),
+                "blurb": f.get("description_" + kind) or f["description"],
             }
         matrix_rows.append({
             "name": key,
             "label": f["label"],
-            "blurb": f["description"],
             "recommended": f["recommended"],
             "ip": cells["ip"],
             "domain": cells["domain"],
@@ -479,9 +550,10 @@ def dashboard(request: Request, _=Depends(require_auth)):
             # Problems float (D9): a feed that is erroring, stale, or
             # reputation-degraded surfaces above healthy rows within its kind
             # group — a monitoring table must not hide its alarms mid-scroll.
-            "problem": bool(
+            # A feed that is switched off has nothing to fix.
+            "problem": bool(fsrc.enabled and (
                 (tele and tele["health"]["state"] in ("error", "stale"))
-                or degraded_pct is not None),
+                or degraded_pct is not None)),
             # API-key UI: only whether a key exists — never the value.
             "auth_env": fsrc.auth_env,
             # Multi-credential feeds (comma-separated auth_env): the badge
@@ -493,10 +565,26 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "tele": tele,
             "meta": get_feed_metadata(fsrc.name),
         })
+    lineage = republish_map(core.config)
+    on = {r["name"] for r in feed_rows if r["enabled"]}
+    new_feeds = core.db.recently_shipped_feeds()
+    for r in feed_rows:
+        _shelve(r, _lineage_of(r["name"], lineage, on)["republished_by"], r["name"] in new_feeds)
+
+    for p in telemetry["pairs"]:
+        p["declared"] = _declared(p["smaller"], p["larger"], lineage)
+    for r in feed_rows:
+        twin = r["tele"] and r["tele"]["twin"]
+        if twin:
+            twin["declared"] = _declared(r["name"], twin["name"], lineage)
+
     # Within each kind group: problems first, then the feeds you would most
-    # miss (exclusive contribution), then size, then name.
+    # miss (exclusive contribution), then size, then name. Switched-off feeds
+    # go last, the ones to try (new, then easiest to turn on) above retired.
     feed_rows.sort(key=lambda r: (
         0 if r["pending"] else 1,      # waiting on the operator: top bar links here
+        (None, "try", "retired").index(r["shelf"]),
+        (not r["new"], bool(r["needs"]), bool(r["covered_by"])) if r["shelf"] else (),
         0 if r["problem"] else 1,
         -(r["tele"]["exclusive"] if r["tele"] else 0),
         -(r["indicators"] or 0),
@@ -517,8 +605,16 @@ def dashboard(request: Request, _=Depends(require_auth)):
             "kind": kind,
             "label": label,
             "feed_count": len(rows),
+            "try": [r for r in rows if r["shelf"] == "try"],
+            "retired": [r for r in rows if r["shelf"] == "retired"],
             "entry_count": total_inds[kind],
         })
+
+    # Pointers from the Lists, Guide and Feeds pages: people don't go looking
+    # for a feed they haven't heard of.
+    to_try = [r for r in feed_rows if r["shelf"] == "try"]
+    more_feeds = {"count": len(to_try), "ready": sum(not r["needs"] for r in to_try),
+                  "new": [r["name"] for r in to_try if r["new"]]}
 
     # ---- Ops pulse row ----
     # Five glanceable answers: anything broken / data fresh / what arrived /
@@ -647,13 +743,18 @@ def dashboard(request: Request, _=Depends(require_auth)):
         "matrix_rows": matrix_rows,
         "feed_rows": feed_rows,
         "feed_groups": feed_groups,
+        "more_feeds": more_feeds,
         "feed_types": [t.value for t in FeedType],
         "interval_min": _refresh_interval_minutes(),
         "retention_days": retention_max_age_days(core.db, core.config),
         "catalog_auto_add": catalog_sync.resolve_auto_add(core.db, core.config),
         "catalog": _catalog_status_payload(),
         "feed_names": [fsrc.name for fsrc in feed_sources],
-        "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"]} for r in feed_rows},
+        "feed_meta_map": {r["name"]: {**r["meta"], "kind": r["kind"], "feed_type": r["feed_type"],
+                                      "overlaps": _overlap_lines(r["name"], telemetry["pairs"], lineage),
+                                      **_lineage_of(r["name"], lineage,
+                                                    {f.name for f in feed_sources})}
+                          for r in feed_rows},
         "all_feeds": ALL_FEEDS,
         "generated_at": datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
     }, headers=_HTML_SECURITY_HEADERS)

@@ -225,6 +225,10 @@ live-verified 2026-08-13.
   readable; counts compact (42.4k).
 - **D9, feeds management**: ONE table, kind-grouped with slim group header
   rows (green IP / purple domain, each with feed + indicator counts).
+  (Changed 2026-12-28, maintainer: switched-off feeds fold at the end of each
+  group, "N more feeds you can turn on" apart from "Retired". People need to
+  be shown new things, so Lists, Guide and Feeds all point at the first one;
+  don't bury it. Live feeds and feeds awaiting review never fold.)
   Telemetry (Entries/Unique/First/New/twin) computed WITHIN KIND — cross-
   kind overlap is structurally zero, so mixed-roster uniqueness would be
   meaningless flattery. Long scroll, NO collapse (monitoring surface: a
@@ -1429,6 +1433,64 @@ read-through changed. What to keep in mind:
   synced, so those installs switch it off by hand.
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
+
+## Scoring redesign (branch `scoring-redesign`, not merged, for 2.9)
+
+Fixed vote thresholds instead of k-means breaks, declared republishers,
+weights and false-positive penalties in the vote, and votes that one more
+listing can never lower. Measured on a default roster (2026-12-28):
+
+- With k-means, the same feeds and data gave an IP High of 5,627 or 10,113
+  depending on the order feeds were switched on. With fixed lines every order
+  gives identical tiers. Default 8,088, plus Vetter 9,200, plus Trapline 10,069.
+- Vote totals come in clusters of up to ~10,000 IPs (everything listed by the
+  same feeds has the same total). A line next to a cluster flips all of it on
+  a few points of overlap drift: 2.0 sits on one. 1.33 and 2.1 sit in gaps
+  seen on three installs; recheck them before moving a line.
+- Tried and rejected: Jaccard overlap (High 15,000 to 19,000 and weaker
+  evidence, since a small feed inside a huge one is hardly discounted), and
+  flat lineage groups (Spamhaus and DShield are independent although Emerging
+  Threats bundles both, so lineage is declared per republisher).
+- Entries no feed has listed for longer than the vote grace stay in
+  Everything until retention: dropping every zero-vote row would have removed
+  49,472 IPs from one install's Everything list. Only entries whose sole
+  source is switched off are dropped.
+- Third install (28 feeds, 2026-12-28): a 3-point overlap drift flips 25 IPs
+  at 1.33 and 833 at 2.1. High 17,421 to about 19,240 and Medium 64,520 to
+  about 52,607, before range matches: the release notes must say so.
+- **Never order the vote count by weight.** Tried and reverted: a 5% penalty on
+  AbuseIPDB put it last, it stopped discounting the others, and votes rose on
+  28,037 entries (735 up a tier). Largest feed first, always.
+- The blast radius preview now matches a real switch-on exactly for High and
+  Medium (Vetter +1,111/+2,108, Trapline +927/+1,218).
+- **Shown on the dashboard** (`tier_rules`, `explain_votes`): the rule on each
+  list card, and a per-entry vote breakdown in the whitelist dialog. Both read
+  the scorer itself: `_count` and `_tier_and_reason` are the only copies of
+  the count and the tier rule, and a test compares the breakdown with a real
+  rescore. Change the rule there and the words change with it. Votes are not
+  the only way into a tier (trusted curators, `authoritative_ip_feeds`), so
+  never show a bare threshold. On 629k entries the first breakdown after a
+  rescore took 3 s (overlap plus netblocks, then cached), the next 30 ms.
+- Open: release notes for the tier changes above, then merge for 2.9.
+
+### Quick Block (branch `claude/lockdown-c90fd9`, for 2.9)
+
+- One button that forces pasted IPs onto all three IP lists. The maintainer
+  cut a larger design down to this; keep it small.
+- Entries live in their own table and are merged in where rows are READ
+  (`Database.iter_served_rows` and its siblings), never stored as indicators:
+  no votes, no rescore, no churn, and removal is one DELETE. Anything new that
+  reads served rows gets them for free; anything that counts or scores the
+  feeds must pass `quick=False` or use the `_iter_feed_*` originals.
+- They sort first, so an entry cap or `?limit=N` never drops them.
+- Safety runs at output too (`quick_block_rows`, then `row_included`): a
+  never-block or whitelist entry added later takes an entry off, and Manage
+  shows it as held back.
+- Pushes run on a worker because `jobs.write_lock` can be held for a whole
+  refresh. `quick_block_push_pending` survives a restart and the scheduler
+  retries it. Tested against fakes, not a live gateway.
+- Dashboard counts add these lines after the count cache, so blocking an
+  address does not make the next page load wait for a full recount.
 
 ## v2.8.8 (2026-12-27): dead lists, old installs, scoring fixes, new opt-in feeds
 

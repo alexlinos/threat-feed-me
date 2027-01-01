@@ -17,15 +17,17 @@ from threatfeedme.domains import normalize_domain
 # contradicted the docs. Medium is corroborated by independent sources, so
 # false-positive risk is low and coverage is several times High's. High is
 # for strict or capacity-capped devices (the UniFi panel recommends it for
-# its own reason: one list per policy). The blurbs sit on rows shared by
-# both kinds, so High describes domain authority too, not just vote counts.
+# its own reason: one list per policy). A tier can say something else on its
+# domain card ("description_domain"): one trusted curator is enough there.
 TIER_FEEDS = [
     {
         "key": "high",
         "label": "High Confidence",
-        "description": ("Strongest evidence: several independent sources agree (for "
-                        "domains, a primary curator such as URLhaus is enough). Smallest "
-                        "list, for strict or capacity-limited devices"),
+        "description": ("Strongest evidence: several independent sources agree. "
+                        "Smallest list, for strict or capacity-limited devices"),
+        "description_domain": ("Strongest evidence: several independent sources agree, or a "
+                               "primary curator such as URLhaus lists it. Smallest list, "
+                               "for strict or capacity-limited devices"),
         "recommended": False,
     },
     {

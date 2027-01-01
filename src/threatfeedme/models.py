@@ -13,6 +13,10 @@ from enum import Enum
 # specific feed name only suppresses that feed's report of the IP.
 ALL_FEEDS = "*"
 
+# The source name a Quick Block entry carries on the served lists. Reserved: a
+# feed may not take it, or switching that feed off would unblock the entries.
+QUICK_BLOCK_SOURCE = "quick_block"
+
 # Why an IP was whitelisted. Only FALSE_POSITIVE feeds back into feed scoring
 # (it means the feed was wrong); the others mean the feed was right but the org
 # is choosing not to block, so the feed is not penalized.

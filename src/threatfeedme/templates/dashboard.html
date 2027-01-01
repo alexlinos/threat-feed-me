@@ -79,8 +79,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
             <span class="polled{% if not m.polled %} never{% endif %}"><i aria-hidden="true"></i>{{ polled(m.polled) }}</span>
             {% endif %}
             <p class="vendor-links">Steps for
-                <a href="#integrations">FortiGate</a> · <a href="#integrations">Palo Alto</a> ·
-                <a href="#integrations">pfSense / OPNsense</a> · <a href="#integrations">every firewall</a></p>
+                <a href="#integrations" data-open="firewall-howto">FortiGate</a> · <a href="#integrations" data-open="firewall-howto">Palo Alto</a> ·
+                <a href="#integrations" data-open="firewall-howto">pfSense / OPNsense</a> · <a href="#integrations" data-open="firewall-howto">every firewall</a></p>
         </div>
         <div class="guide-more">
             {% if guide.high %}
@@ -124,7 +124,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     <span class="num" aria-hidden="true">2</span>
                     <div class="step-body">
                         <b>Your firewall is pulling</b>
-                        {% if guide.ip_poll %}<p>{{ guide.ip_poll.by }} fetched the {{ guide.ip_poll.tier }} IP list {% if guide.ip_poll.age_min < 1 %}just now{% elif guide.ip_poll.age_min < 120 %}{{ guide.ip_poll.age_min }} minutes ago{% else %}{{ guide.ip_poll.age_min // 60 }} hours ago{% endif %}.</p>
+                        {% if guide.ip_poll %}<p>{{ guide.ip_poll.by }} fetched the {{ guide.ip_poll.tier }} IP list {% if guide.ip_poll.age_min < 1 %}just now{% elif guide.ip_poll.age_min < 120 %}{{ guide.ip_poll.age_min }} minute{{ "s" if guide.ip_poll.age_min != 1 }} ago{% else %}{{ guide.ip_poll.age_min // 60 }} hours ago{% endif %}.</p>
                         {% else %}<p>Paste the URL into your firewall's external block list or threat feed setting. This ticks when it first polls, so a mistyped URL can't fail silently.</p>{% endif %}
                     </div>
                 </li>
@@ -156,6 +156,16 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                         <div class="name-result" id="guide-name-result" role="status" aria-live="polite"></div>
                     </div>
                 </li>
+                {% if more_feeds.count %}
+                <li class="step optional">
+                    <span class="num" aria-hidden="true">+</span>
+                    <div class="step-body">
+                        <b>Optional: add more feeds</b>
+                        <p>{{ more_feeds.count }} more {{ 'are' if more_feeds.count != 1 else 'is' }} built in and switched off; {{ more_feeds.ready }} need no key or set-up. More independent sources give each entry better evidence.</p>
+                        <a class="btn sec" href="#feeds" onclick="showMoreFeeds()">Browse feeds</a>
+                    </div>
+                </li>
+                {% endif %}
                 <li class="step optional{% if guide.integrations %} done{% endif %}">
                     <span class="num" aria-hidden="true">+</span>
                     <div class="step-body">
@@ -208,7 +218,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 {% if cell.processing %}<span class="feeding" title="First fetch for this kind is running">Feeding<span class="feeding-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>
                 {% else %}<span class="count-full">{{ '{:,}'.format(cell.count) }}</span><span class="count-compact">{{ cell.compact }}</span>{% endif %}
             </div>
-            <p class="lc-blurb">{{ row.blurb }}</p>
+            {% if kind == 'ip' %}<p class="lc-qb" hidden></p>{% endif %}
+            <p class="lc-blurb">{{ cell.blurb }}</p>
+            {% if cell.rule %}<p class="lc-rule"{% if cell.rule.detail %} title="{{ cell.rule.detail }}"{% endif %}>{{ cell.rule.rule }}</p>{% endif %}
             <div class="url-row">
                 <input class="url-box" type="text" readonly value="{{ feed_base }}{{ cell.path }}.txt"
                        onclick="this.select()" aria-label="{{ row.label }} {{ kind }} feed URL">
@@ -228,23 +240,24 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         </article>
         {% endfor %}{% endfor %}
     </div>
-    <p class="hint lists-hint">IP lists go to your firewall's address or threat-feed setting, domain lists to your
-        DNS filter. Lists are cumulative (Medium includes High), whitelisted entries are removed, and an IP list
-        never contains a domain. Use <b>Medium</b> for general outbound egress; for inbound rules protecting exposed
-        public servers, consider <b>Everything</b> (or <b>Medium</b> plus <code>crowdsec_local</code> via <a href="#integrations">Connect</a>) to catch
-        single-source day-0 exploiters. <a href="#integrations">Step-by-step for your firewall →</a></p>
+    <p class="hint lists-hint">IP lists go to your firewall; domain lists go to your DNS filter. Each tier includes the
+        stricter ones above it, with your whitelist removed. <b>Which list?</b> Use <b>Medium</b> for outbound
+        traffic, <b>High</b> for strict or capped devices, and <b>Everything</b> for inbound rules on exposed servers.
+        Need to block an attacker right now? Use <b>Quick Block</b> at the top.
+        <a href="#integrations" data-open="firewall-howto">Firewall set-up steps →</a></p>
+    {% if more_feeds.count %}
+    <a class="more-feeds" href="#feeds" onclick="showMoreFeeds()"><b>Want stronger lists? {{ more_feeds.count }} more feed{{ 's' if more_feeds.count != 1 }} to try</b>
+        <span class="muted">{% if more_feeds.new %}New: {{ more_feeds.new[:3]|join(', ') }}. {% endif %}{{ more_feeds.ready }} need no key or set-up. Preview shows what a feed would change before you turn it on.</span></a>
+    {% endif %}
 </section>
 
 {# ======================= APPLICATIONS (vendor allow-lists) ============= #}
 <section class="view" id="view-applications" aria-labelledby="apps-title">
     <div class="view-head">
         <h1 id="apps-title">Applications</h1>
-        <p class="hint">Vendor allow-lists (cloud and SaaS ranges) served at their own URLs,
-            separate from the threat lists: these entries are known-good by definition, so they
-            never enter scoring, telemetry or the predictor, and the known-good output filter
-            does not run on them. Instead every refresh passes prefix floors, a special-use
-            address check, and the change guard; a refresh that moves too much of a list is
-            held here for your approval instead of served silently.</p>
+        <p class="hint">Vendor allow-lists (cloud and SaaS IP ranges) served at their own URLs, completely separate
+            from threat blocking. Each refresh is sanity-checked before going live, and unusually large changes pause
+            here for your approval.</p>
     </div>
 
     <div id="apps-pending-callout" hidden class="callout" role="status"></div>
@@ -253,8 +266,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
        with an on/off switch; a list that is on shows its URL and the URL
        builder. Rendered by app.js (renderCatalog) from the published manifest. #}
     <h2 class="apps-subhead">Catalog</h2>
-    <p class="hint">Vendor lists the project builds from each vendor's own published files.
-        Nothing downloads until you switch a list on; switching it off stops fetching and serving.</p>
+    <p class="hint">Built from each vendor's published IP/domain files. Nothing downloads until you turn a list on;
+        turning it off stops fetching and serving.</p>
     <div id="apps-catalog" class="cat"><p class="muted">Loading the catalog…</p></div>
 
     <h2 class="apps-subhead">Your lists</h2>
@@ -266,15 +279,15 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     </table>
     </div>
 
-    <form id="apps-add-form" class="wl-form apps-add" aria-label="Add an application list">
+    <form id="apps-add-form" onreset="this.filter_expr.hidden = true" class="wl-form apps-add" aria-label="Add an application list">
         <input class="ip" name="name" required pattern="[a-z0-9][a-z0-9-]{0,62}[a-z0-9]" maxlength="64"
                placeholder="list name" title="Lowercase letters, digits and dashes" aria-label="List name">
         <input class="reason" name="url" required type="url" maxlength="2048"
                placeholder="https://vendor.example/ip-ranges.txt" aria-label="Source URL">
-        <select name="format" aria-label="Format">
+        <select name="format" aria-label="Format" onchange="const f = this.form.filter_expr; f.hidden = this.value !== 'json'; if (f.hidden) f.value = ''">
             <option value="list">Plain list</option><option value="json">JSON</option>
         </select>
-        <input name="filter_expr" maxlength="512" placeholder="JSON filter, e.g. $.prefixes[*].ipv4Prefix"
+        <input name="filter_expr" hidden maxlength="512" placeholder="JSON filter, e.g. $.prefixes[*].ipv4Prefix"
                aria-label="JSON filter (JSON format only)">
         <select name="update_interval" aria-label="Refresh every">
             <option value="3600">Refresh hourly</option>
@@ -284,8 +297,8 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         </select>
         <button type="submit">Add list</button>
     </form>
-    <p class="hint">Fetched URLs follow the same private-address rules as feeds. A JSON filter is a small
-        expression, <code>$.a.b[*].c</code>.</p>
+    <p class="hint">Fetched URLs follow the same private-address safety rules as feeds. For JSON sources, enter a
+        path like <code>$.prefixes[*].ipv4Prefix</code>.</p>
     <p id="apps-msg" class="hint" role="status" aria-live="polite"></p>
 </section>
 
@@ -293,13 +306,12 @@ window.tfmFeedBase = {{ feed_base|tojson }};
 <section class="view" id="view-feeds" aria-labelledby="feeds-title">
     <div class="view-head">
         <h1 id="feeds-title">Feeds</h1>
-        <p class="hint">Grouped by what the feeds produce, and sorted within each group by what each one
-           contributes that nothing else does, after any feed with a problem, which always floats to the top.
-           <b>Unique</b> is the share of a feed's entries no other feed reports (within its own kind);
-           <b>first</b> is how often it saw a threat before anyone else; <b>new</b> and the status catch a feed
-           that has quietly gone stale.</p>
+        <p class="hint">Grouped by IPs and domains, with problems at the top and optional feeds folded at the bottom.
+           <b>Unique</b> is the share no other feed reports; <b>First</b> is how often this feed saw a threat first;
+           <b>New</b> and <b>Status</b> spot stale feeds.</p>
     </div>
     <div class="toolbar">
+        {% if more_feeds.count %}<a class="btn" href="#feeds" onclick="showMoreFeeds()">Browse {{ more_feeds.count }} more feed{{ 's' if more_feeds.count != 1 }}{% if more_feeds.new %} · {{ more_feeds.new|length }} new{% endif %}</a>{% endif %}
         <button class="mini-btn" onclick="restoreDefaults()">Restore default feeds</button>
         <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Feed report</a>
         <span class="grow"></span>
@@ -319,19 +331,35 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         </tr></thead>
         <tbody>
         {% for g in feed_groups %}
-            {# Slim kind-group header (D9). No collapse on purpose: this is a
+            {# Slim kind-group header (D9). Live feeds never collapse: this is a
                monitoring surface, and a collapsed group is where a feed rots
-               unseen. Long scroll is the honest trade. #}
+               unseen. Switched-off feeds fold into two rows (maintainer,
+               2026-12-28): feeds worth trying, which say so and name a few,
+               and Retired. Feeds awaiting review stay out of both. #}
             <tr class="group-row group-{{ g.kind }}"><td colspan="8">
                 {{ g.label }} <span class="muted">· {{ g.feed_count }} feed{{ 's' if g.feed_count != 1 }} ·
                 {{ '{:,}'.format(g.entry_count) }} distinct indicators</span>
             </td></tr>
+            {% set ns = namespace(fold=none) %}
             {% for row in feed_rows if row.kind == g.kind %}
-            <tr class="{% if not row.enabled %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}>
+            {% if row.shelf and row.shelf != ns.fold %}{% set ns.fold = row.shelf %}
+            {% set shelf = g[row.shelf] %}
+            <tr class="off-row"><td colspan="8">
+                <button type="button" class="off-toggle off-{{ row.shelf }}" aria-expanded="false" data-shelf="{{ g.kind }}-{{ row.shelf }}"
+                    onclick="toggleOffFeeds(this)">
+                    {%- if row.shelf == 'retired' %}Retired ({{ shelf|length }})
+                    {%- else %}{{ shelf|length }} more {{ 'IP' if g.kind == 'ip' else 'domain' }} feed{{ 's' if shelf|length != 1 }} you can turn on
+                    <span class="off-names">{% for r in shelf[:3] %}{{ r.name }}{% if r.new %} <span class="badge health-good">New</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% if shelf|length > 3 %} and {{ shelf|length - 3 }} more{% endif %}</span>{% endif %}</button>
+            </td></tr>
+            {% endif %}
+            <tr class="{% if not row.enabled and row.shelf != 'try' %}row-off{% endif %}{% if row.problem %} row-problem{% endif %}"{% if row.pending %} data-pending{% endif %}{% if row.shelf %} data-off="{{ g.kind }}-{{ row.shelf }}" hidden{% endif %}>
                 <td>
-                    <b>{{ row.name }}</b> <button type="button" class="badge feed-info-btn" title="Feed provenance, license, and attribution" onclick='openFeedInfo({{ row.name|tojson }})'>info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
+                    <button type="button" class="feed-name" title="{{ row.name }}: what it is, who publishes it, license" onclick='openFeedInfo({{ row.name|tojson }})'><b>{{ row.name }}</b></button> <button type="button" class="badge feed-info-btn" title="What it is, who publishes it, license" aria-label="About {{ row.name }}" onclick='openFeedInfo({{ row.name|tojson }})'>ⓘ Info</button>{% if row.pending %} <span class="badge badge-warn" title="added by the remote feed catalog and awaiting your review: not fetched and not scored until you Add it">awaiting review</span>{% elif row.added_by == 'sync-catalog' %} <span class="badge" title="added from the remote feed catalog (feed_catalog.yaml)">catalog</span>{% endif %}{% if row.problem %} <span class="reorder-flag" title="Sorted to the top of its group because this feed needs attention (see the last error)">↑ needs attention</span>{% endif %}
                     <div class="feed-url" title="{{ row.url }}"><bdi>{{ row.url }}</bdi></div>
                     <div class="muted">{{ row.feed_type }} · {{ row.source_kind }} · w={{ row.weight }}{% if row.every %} · every {{ row.every }}{% if row.next_min is not none %} · <span class="next-fetch">{% if row.next_min < 1 %}due now{% else %}next in ~{{ row.next_min }}m{% endif %}</span>{% endif %}{% endif %}</div>
+                    {% if row.shelf == 'try' %}<div class="feed-choice">{{ row.meta.summary }}</div>
+                    <div class="feed-choice">{% if row.new %}<span class="badge health-good">New</span> {% endif %}<span class="badge {{ 'badge-warn' if row.needs else 'health-good' }}">{{ row.needs or ('Key saved' if row.auth_env else 'Ready to turn on') }}</span>
+                    {% if row.covered_by %}<span class="muted">Mostly covered by {{ row.covered_by|join(', ') }}, which you have on.</span>{% endif %}</div>{% endif %}
                     {% if row.meta.choice %}<div class="muted feed-choice">{{ row.meta.choice }}</div>{% endif %}
                 </td>
                 <td><label class="switch"><input type="checkbox" {% if row.enabled %}checked{% endif %}
@@ -349,8 +377,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                         <span class="muted">{{ row.tele.exclusive_pct }}%</span>
                         {% if row.tele.twin %}
                         {# Compact on purpose: the partner's full name here made
-                           this the widest column and forced the table to scroll. #}
-                        <span class="badge badge-warn twin" title="{{ row.tele.twin.pct }}% of this feed is already inside {{ row.tele.twin.name }} : agreement between them is not independent corroboration, so it inflates confidence tiers without adding evidence">≈ {{ row.tele.twin.name }}</span>
+                           this the widest column. It is in the title and in Info. #}
+                        <button type="button" class="badge badge-warn twin" onclick='openFeedInfo({{ row.name|tojson }})'
+                            title="{{ row.tele.twin.pct }}% also in {{ row.tele.twin.name }} ({{ 'the two count as one vote' if row.tele.twin.declared else 'discounted in votes' }})">{{ 'Republished' if row.tele.twin.declared else row.tele.twin.pct ~ '% overlap' }}</button>
                         {% endif %}
                     {% else %}<span class="muted">—</span>{% endif %}
                 </td>
@@ -362,7 +391,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     {% if row.fp_count %} <button class="badge badge-warn fp-badge" title="{{ row.fp_count }} IP(s) flagged as false positives: click to review or clear" onclick='openFpModal({{ row.name|tojson }})'>⚠ {{ row.fp_count }} FP</button>{% endif %}
                     {% if row.degraded_pct is not none %} <span class="badge badge-error" title="reputation reduced ~{{ row.degraded_pct }}%">degraded</span>{% endif %}
                 </td>
-                <td>
+                <td><div class="row-actions">
                     {% if row.auth_env %}
                     <button class="mini-btn" title="API key is read from ${{ row.auth_env }}; saved keys go to the server's data-volume .env"
                         aria-label="Set API key for {{ row.name }}"
@@ -385,7 +414,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                     <button class="mini-btn row-refresh" aria-label="Refresh {{ row.name }}" onclick='refreshFeed({{ row.name|tojson }}, this)'>Refresh</button>
                     <button class="rm-btn" aria-label="Remove {{ row.name }}" onclick='removeFeed({{ row.name|tojson }}, this)'>Remove</button>
                     {% endif %}
-                </td>
+                </div></td>
             </tr>
             {% endfor %}
         {% else %}
@@ -434,10 +463,10 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <input id="u-weight" type="number" step="0.05" min="0" max="1" value="1.0" style="width:80px" title="Reputation weight 0-1 (1.0 = default; false-positive flags lower it automatically)">
         <button type="submit">⬆ Upload list</button>
     </form>
-    <p class="hint">Uploaded lists are stored server-side (max 5 MB, text only) and must contain at least one entry of the selected kind.
-       <b>TAXII 2.1:</b> paste the collection URL (…/collections/&lt;id&gt;/). Only STIX indicators that name a value outright
-       are read (an IP-and-port pattern is skipped, never widened), and revoked or expired ones drop out. A collection
-       holding both kinds is added twice, once as an IP feed and once as a domain feed.</p>
+    <p class="hint"><b>Uploads:</b> text files up to 5 MB, stored locally, with at least one IP/CIDR or domain.<br>
+       <b>TAXII 2.1:</b> paste the collection URL (<code>…/collections/&lt;id&gt;/</code>). Conditional patterns
+       (like IP + port) are skipped rather than widened, and revoked or expired indicators drop out automatically. For
+       mixed collections, add the URL twice (once as IP, once as domain).</p>
 
     <h2 class="section-title">Insights</h2>
     <details class="panel insight">
@@ -447,15 +476,31 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         {% for k in telemetry.kinds %}
         <h3 class="heat-title heat-title-{{ k.kind }}">{{ 'IP feeds' if k.kind == 'ip' else 'Domain feeds' }}</h3>
         {% if k.has_overlap %}
-        <p class="hint" style="margin-top:8px">Each cell is the share of the <i>smaller</i> feed that
-           both report. Dark cells are pairs that are effectively one list: their agreement inflates
-           confidence tiers without adding evidence. Hover a cell to zoom it.</p>
+        {% if k.pairs %}
+        <p class="hint" style="margin-top:8px">Pairs that share at least half of the smaller feed.
+           Scoring already allows for it: overlapping feeds add less than a full vote each.</p>
         <div class="table-scroll">
-        <div class="heat" style="grid-template-columns: 132px repeat({{ k.names|length }}, 26px)">
+        <table class="pairs">
+            <thead><tr><th>Feed</th><th>Shared</th><th>Also in</th><th>In the votes</th></tr></thead>
+            <tbody>
+            {% for p in k.pairs[:10] %}
+            <tr><td>{{ p.smaller }}</td><td>{{ p.pct }}%</td><td>{{ p.larger }}</td>
+                <td class="muted">{{ 'Republished: count as one' if p.declared else 'Discounted' }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if k.pairs|length > 10 %}<p class="hint">And {{ k.pairs|length - 10 }} more in the map.</p>{% endif %}
+        {% endif %}
+        <p class="hint" style="margin-top:8px">Each cell is the share of the <i>smaller</i> feed that
+           both report. Red cells are pairs that are nearly one list, so their agreement counts for little.
+           Columns are numbered like the rows. Only feeds that are switched on are shown. Hover a cell to zoom it.</p>
+        <div class="table-scroll">
+        <div class="heat" style="grid-template-columns: 220px repeat({{ k.names|length }}, 26px)">
             <div></div>
-            {% for n in k.names %}<div class="hl-col" title="{{ n }}">{{ n }}</div>{% endfor %}
+            {% for n in k.names %}<div class="hl-col" title="{{ n }}">{{ loop.index }}</div>{% endfor %}
             {% for r in k.matrix %}
-                <div class="hl-row" title="{{ r.name }}">{{ r.name }}</div>
+                <div class="hl-row" title="{{ r.name }}">{{ loop.index }}. {{ r.name }}</div>
                 {% for c in r.cells %}
                     {% if c.pct is none %}<div class="hc diag"></div>
                     {% else %}<div class="hc ov-{{ (c.pct // 20) if c.pct < 100 else 5 }}" tabindex="0"
@@ -503,38 +548,31 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <p class="hint">Firewalls poll the list URLs. UniFi and CrowdSec can't poll, so threat-feed-me pushes to
            them after every refresh. SIEMs and TIPs read the same lists over TAXII 2.1.</p>
     </div>
-    <details class="panel" open id="firewall-howto">
+    {# Folded: four open panels buried the CrowdSec and UniFi forms. One that
+       is switched on starts open, so its status and notices stay in view. #}
+    <details class="panel" id="firewall-howto">
         <summary><b>Firewalls and DNS filters</b>: where each URL goes</summary>
         <ul>
-            <li><b>FortiGate:</b> Security Fabric → External Connectors → Create New → <i>IP Address Threat Feed</i> for IP URLs, <i>Domain Name Threat Feed</i> for domain URLs, then paste the URL. IP connectors are used as address objects in firewall policies. Domain connectors are used in <b>DNS Filter profiles</b>: Security Profiles → DNS Filter → the connector appears in the category table under the <i>Threat Feeds</i> group (top or bottom of the list depending on firmware) → set it to <i>Redirect to Block Portal</i>, then apply the profile to the policy carrying client DNS. Bonus: adding the IP connector under the same profile's <i>External IP Block Lists</i> also blocks lookups whose answers resolve to blocked IPs.</li>
-            <li><b>Sophos Firewall</b> (SFOS 21.0+): Active threat response → Third-party threat feeds → Add → type <i>IPv4</i> (or <i>Domain</i>), action <i>Block</i>, paste the URL with <code>?hosts=1</code> added: SFOS rejects CIDR and range lines, and that option leaves network entries out. Small XGS models (87/88/107) poll only every 24 hours or less often: add <code>?limit=N</code> to the URL (see the entry-limit note below). Keep <i>Validate server certificate</i> ticked; if this server uses a private certificate, upload its CA under Certificates → Certificate authorities first.</li>
-            <li><b>SonicWall</b> (SonicOS 7): Object → Match Objects → Dynamic External Object → protocol <i>HTTPS</i>, paste the URL; use the created address group in a rule.</li>
-            <li><b>Palo Alto:</b> Objects → External Dynamic Lists → add as an <i>IP List</i> or <i>Domain List</i>.</li>
-            <li><b>Cisco Secure Firewall (FMC):</b> Objects → Object Management → Security Intelligence → <i>Network Lists and Feeds</i> (IPs) / <i>DNS Lists and Feeds</i> (domains).</li>
-            <li><b>Check Point</b> (R81+ SmartConsole): Security Policies → Threat Prevention → Custom Policy Tools → Indicators → New → <i>External IOC Feed</i>, paste the URL.</li>
-            <li><b>UniFi (UDM / UDM Pro / SE):</b> can't poll a URL — use the <i>UniFi integration</i>
-                panel below instead: it pushes the tier into network lists on the
-                gateway after every refresh. Device limitations to know: lists cap ~10k entries and
-                <b>a policy can reference only ONE list</b> (every firmware), so <b>High = 1 list =
-                1 policy per direction</b>, Medium = 4 lists, Everything = 10 — one policy each.
-                Push High unless you enjoy policy bookkeeping.</li>
-            <li><b>pfSense (pfBlockerNG):</b> Firewall → pfBlockerNG → IPv4 for IP URLs; DNSBL → DNSBL Groups for domain URLs.</li>
-            <li><b>OPNsense:</b> Firewall → Aliases → URL Table (IPs); domain lists fit Unbound DNS block lists.</li>
-            <li><b>Pi-hole / AdGuard Home:</b> add a domain URL as a blocklist (Adlists / DNS blocklists).</li>
+            <li><b>FortiGate:</b> <i>Security Fabric → External Connectors → Create New → IP Address Threat Feed</i> (for firewall policies) or <i>Domain Name Threat Feed</i> (enable under <i>Security Profiles → DNS Filter → Threat Feeds</i> → <i>Redirect to Block Portal</i>). Most models cap connectors around ~131k entries / 10 MB, so use <b>Medium</b> or <b>High</b> for domains (or add <code>?limit=N</code>).</li>
+            <li><b>Sophos Firewall (SFOS 21.0+):</b> <i>Active threat response → Third-party threat feeds → Add</i> (type <i>IPv4</i> or <i>Domain</i>, action <i>Block</i>). Add <code>?hosts=1</code> to IP URLs (SFOS rejects CIDR ranges), and <code>?limit=N</code> on small XGS models (87/88/107). For private HTTPS certs, upload your CA under <i>Certificates → Certificate authorities</i>.</li>
+            <li><b>SonicWall (SonicOS 7):</b> <i>Object → Match Objects → Dynamic External Object</i> (HTTPS URL), then use the address group in a rule.</li>
+            <li><b>Palo Alto (PAN-OS):</b> <i>Objects → External Dynamic Lists</i> → add as an <i>IP List</i> or <i>Domain List</i>.</li>
+            <li><b>Cisco Secure Firewall (FMC):</b> <i>Objects → Object Management → Security Intelligence → Network Lists and Feeds</i> (IPs) or <i>DNS Lists and Feeds</i> (domains).</li>
+            <li><b>Check Point (R81+):</b> <i>Security Policies → Threat Prevention → Custom Policy Tools → Indicators → New → External IOC Feed</i>.</li>
+            <li><b>UniFi (UDM / UDM Pro / SE):</b> Cannot poll URLs. Use the <b>UniFi integration</b> panel below to push IP lists automatically (5,000 IPs per list; 1 list per policy, so start with <b>High</b>).</li>
+            <li><b>pfSense (pfBlockerNG):</b> <i>Firewall → pfBlockerNG → IPv4</i> (IPs) or <i>DNSBL → DNSBL Groups</i> (domains).</li>
+            <li><b>OPNsense:</b> <i>Firewall → Aliases → URL Table (IPs)</i> for IPs; Unbound DNS blocklists for domains.</li>
+            <li><b>Pi-hole / AdGuard Home:</b> Add a domain URL under Adlists / DNS blocklists.</li>
         </ul>
-        Lists are plain text, one entry per line, generated live with whitelisted entries removed automatically.
-        IP URLs never contain a domain and domain URLs never contain an IP — an address-type
-        feed import fed the wrong kind errors out on most firewalls.
-        Most firewalls re-poll on their own schedule (e.g. every 5–60 min). Start with the <b>Medium</b> feeds.
-        <b>FortiGate note:</b> external resources are capped per model (commonly ~131k entries / 10 MB);
-        the domain <i>Everything</i> feed can exceed that, so point FortiGate DNS filters at the
-        Medium or High domain feed. <b>Any firewall with an entry limit:</b> add <code>?limit=N</code> to a
-        list URL (for example <code>/feeds/medium.txt?limit=100000</code>) to get only the N strongest
-        entries, so the list fits instead of being cut off wherever the firewall stops reading.
-        If a URL shows a loopback address, replace the host with this server's LAN IP or hostname.
+        <p class="hint"><b>Good to know:</b></p>
+        <ul>
+            <li><b>Start with Medium:</b> lists are plain text, updated live, with your whitelist already removed.</li>
+            <li><b>Keep IPs and domains separate:</b> an IP list never contains a domain, and vice versa.</li>
+            <li><b>Hit a list size cap?</b> Add <code>?limit=N</code> (e.g. <code>/feeds/medium.txt?limit=100000</code>) or use <i>Build a URL for your firewall</i> under <a href="#lists">Lists</a>. If a URL shows a loopback address, replace the host with this server's LAN IP or hostname.</li>
+        </ul>
     </details>
 
-    <details class="panel" open id="taxii-panel">
+    <details class="panel" id="taxii-panel">
         <summary><b>TAXII 2.1</b>: read-only STIX for SIEMs and TIPs</summary>
         <p class="hint">Sentinel, QRadar, MISP and OpenCTI can subscribe to the same six lists as the feed URLs.</p>
         <div class="url-row" style="max-width:560px">
@@ -547,20 +585,13 @@ window.tfmFeedBase = {{ feed_base|tojson }};
     {# CrowdSec, both directions (v2.5.0). Settings in a DB row; the machine
        login and bouncer key are write-only into the data-volume .env and
        bound to the LAPI (changing it clears them). Test is read-only. #}
-    <details class="panel" open id=crowdsec-panel>
+    <details class="panel"{% if pulse.crowdsec %} open{% endif %} id=crowdsec-panel>
         <summary><b>CrowdSec integration</b>: publish tiers to your bouncers, pull its decisions as feeds</summary>
-        <p class="hint" style="margin-top:8px"><b>Publish:</b> after every refresh, the chosen IP
-           tier is written into your CrowdSec Local API as ban decisions, so every CrowdSec
-           bouncer you run (nginx, Traefik, Cloudflare, firewall) enforces it. On the CrowdSec
-           host: <code>cscli machines add threatfeedme --password '…' -f /dev/null</code>, then
-           enter that login under <i>Set credentials</i>. Each publish replaces the previous one
-           with no gap; if threat-feed-me stops, its decisions expire after the duration.<br>
-           <b>Pull:</b> <code>cscli bouncers add threatfeedme</code> and enter the key, then
-           enable any of the <code>crowdsec_*</code> feeds under <a href="#feeds">Feeds</a>: your own detections, the
-           community blocklist, and your subscribed lists each vote as a separate source.
-           Decisions threat-feed-me published are never read back as votes.<br>
-           <b>Never publish into a honeypot's CrowdSec</b>: a honeypot needs attackers to reach
-           it. Pull from it; publish to the CrowdSec that protects your services.</p>
+        <ul class="hint" style="margin-top:8px">
+            <li><b>Publish to bouncers:</b> Run <code>cscli machines add threatfeedme --password '…' -f /dev/null</code> on your CrowdSec host, save under <i>Set credentials</i>, and every refresh pushes bans to your bouncers (nginx, Traefik, Cloudflare, firewall) with no gap.</li>
+            <li><b>Pull as feeds:</b> Run <code>cscli bouncers add threatfeedme</code>, save the key, and enable <code>crowdsec_*</code> under <a href="#feeds">Feeds</a>. Bans published by Threat Feed Me are never counted back as votes.</li>
+            <li><b>Honeypot warning:</b> Never publish into a honeypot's CrowdSec (it needs attackers to reach it). Pull from it instead.</li>
+        </ul>
         <div class="wl-form" style="margin-top:8px" data-unsaved-scope>
             <label class="unifi-enable-label" title="When enabled, every refresh publishes the tier to the LAPI">
                 Publish
@@ -592,33 +623,13 @@ window.tfmFeedBase = {{ feed_base|tojson }};
        tier into firewall groups after every refresh. Everything managed
        here — settings in a DB row, credentials write-only into the
        data-volume .env (feed-API-key mechanics), Test = read-only. #}
-    <details class="panel" open id=unifi-panel>
+    <details class="panel"{% if pulse.unifi %} open{% endif %} id=unifi-panel>
         <summary><b>UniFi integration</b>: push IP tiers into UDM firewall groups</summary>
-        <p class="hint" style="margin-top:8px">UniFi gateways can't poll a blocklist URL, so
-           threat-feed-me pushes instead: after every refresh it maintains firewall groups named
-           <code>threatfeedme-&lt;tier&gt;-1..N</code> on the gateway. Use a
-           <b>dedicated local-only UniFi admin</b> restricted to the Network app.</p>
-        <p class="hint"><b>The groups block nothing until you create policies referencing them
-           (one-time step, after the first push):</b><br>
-           · Current UniFi Network (zone-based firewall): <i>Settings → Policy Table → Create
-           Policy</i> — <b>External → Internal</b>, action <b>Block</b>, Source = the
-           <code>threatfeedme-*</code> objects; then a second policy <b>Internal → External</b>
-           with Destination = the same objects (catches an infected host beaconing out).
-           Enable logging on both to see hits in System Log / Flows.<br>
-           · Older firmware (classic firewall): <i>Settings → Firewall &amp; Security → Firewall
-           Rules</i> — an <b>Internet In / Drop</b> rule with Source = the groups, and an
-           <b>Internet Out / Drop</b> rule with Destination = the groups.<br>
-           <b>UniFi allows exactly one list per policy</b> (every firmware), so each list needs its
-           own policy per direction. The number of lists never changes by itself: High starts at 1,
-           Medium at 4, Everything at 10, each holding 5,000 addresses, and lists not needed yet
-           are created empty. If a tier outgrows its lists, the weakest addresses are left out
-           and the status line below says how many. Raise <b>Lists</b> to cover them, then create
-           policies for each new list.<br>
-           <b>IP lists only.</b> The push does not send domains: a domain list in a firewall
-           policy blocks the addresses its names resolve to, and one listed name on shared
-           hosting blocks every other site on that address. For domains, use the gateway's own
-           DNS filtering (Content Filtering, Ad Blocking), or point a Pi-hole or AdGuard Home at
-           the domain feed URLs; both block by name.</p>
+        <ul class="hint" style="margin-top:8px">
+            <li><b>1. Connect &amp; push:</b> Create a dedicated <b>local-only</b> UniFi admin restricted to the Network app, enter the gateway IP and credentials below, click <b>Test connection</b>, then <b>Save &amp; push now</b>.</li>
+            <li><b>2. Create two Block policies (one-time):</b> Groups block nothing until referenced by a policy. In <b>Zone-based firewall</b> (<i>Settings → Policy Table → Create Policy</i>), add <i>External → Internal</i> (Block, Source = <code>threatfeedme-*</code>) and <i>Internal → External</i> (Block, Destination = <code>threatfeedme-*</code>). In <b>Classic firewall</b> (<i>Settings → Firewall &amp; Security → Firewall Rules</i>), add <i>Internet In / Drop</i> and <i>Internet Out / Drop</i>. Enable logging to see hits.</li>
+            <li><b>3. Good to know:</b> UniFi allows <b>one list per policy</b> (5,000 IPs per list; High = 1 list, Medium = 4, Everything = 10), so start with <b>High</b>. If the status line below says addresses were withheld at cap, raise <b>Lists</b> and create policies for each new list. IP lists only: blocking domains by resolved IP breaks shared CDNs; use UniFi DNS filtering, Pi-hole, or AdGuard Home for domains.</li>
+        </ul>
         <p class="hint" id="unifi-domain-retired" style="display:none;color:var(--amber)">
            <b>The domain push was retired.</b> It was switched on here, so the next push replaces
            the <code>threatfeedme-dom-*</code> list on the gateway with one reserved name that
@@ -693,9 +704,9 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                 {% endif %}
             </div>
             <p class="hint" id="catalog-sync-status" role="status" aria-live="polite" hidden></p>
-            <p class="hint">Off (the default): new feeds in the project's feed catalog{% if catalog and catalog.version %} (version {{ catalog.version }}){% endif %}
-               appear under <a href="#feeds">Feeds</a> as <i>awaiting review</i> and the top bar says so; Add or Dismiss each one.
-               Dismissed feeds stay gone. On: they are added and fetched as they ship.{% if catalog and catalog.last_error %} Last catalog fetch failed: see /api/settings.{% endif %}</p>
+            <p class="hint">Off (default): new catalog feeds{% if catalog and catalog.version %} (v{{ catalog.version }}){% endif %}
+               wait under <a href="#feeds">Feeds</a> for you to Add or Dismiss. On: they are added and fetched
+               automatically.{% if catalog and catalog.last_error %} Last catalog fetch failed: see /api/settings.{% endif %}</p>
         </div>
 
         <div class="panel card" id="system-panel">
@@ -736,7 +747,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
                        value="{{ a.username or '' }}" placeholder="Username" aria-label="Username">
                 <input id="si-pass" class="text-input" type="password" autocomplete="new-password" required
                        minlength="{{ a.min_password }}" maxlength="128"
-                       placeholder="New password ({{ a.min_password }}+ characters)" aria-label="New password">
+                       placeholder="New password ({{ a.min_password }}+)" title="At least {{ a.min_password }} characters" aria-label="New password, at least {{ a.min_password }} characters">
                 <input id="si-pass2" class="text-input" type="password" autocomplete="new-password" required
                        placeholder="Repeat the new password" aria-label="Repeat the new password">
                 {% if a.source == 'dashboard' %}<input id="si-current" class="text-input" type="password"
@@ -792,7 +803,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <h3>UniFi credentials</h3>
         <p class="muted">A dedicated <b>local-only</b> UniFi admin (Admins &amp; Users →
            restrict to local access). Stored write-only in the server's data-volume
-           <code>.env</code> — never displayed again. Leave both empty to clear.</p>
+           <code>.env</code>; never displayed again. Leave both empty to clear.</p>
         <div class="field">
             <label for="unifi-cred-user">Username</label>
             <input id="unifi-cred-user" type="text" autocomplete="off" placeholder="svc-threatfeedme">
@@ -854,7 +865,7 @@ window.tfmFeedBase = {{ feed_base|tojson }};
         <p class="muted" id="feed-info-summary"></p>
         <dl class="sysinfo" id="feed-info-details"></dl>
         <div class="actions">
-            <a class="mini-btn" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
+            <a class="btn sec" href="/report/feeds" target="_blank" rel="noopener">Full governance report</a>
             <button class="cancel" onclick="closeFeedInfoModal()">Close</button>
         </div>
     </div>

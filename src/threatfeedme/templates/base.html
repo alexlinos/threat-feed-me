@@ -42,12 +42,58 @@
                 <input id="lookup-ip" type="search" placeholder="Look up an IP or domain" autocomplete="off" spellcheck="false">
                 <kbd aria-hidden="true">/</kbd>
             </form>
-            <div class="topbar-end">{% block topbar %}{% endblock %}</div>
+            <div class="topbar-end"><button type="button" class="btn qb-btn" id="qb-btn" onclick="qbOpen()">Quick Block</button>{% block topbar %}{% endblock %}</div>
         </header>
         <main id="main" class="content" tabindex="-1">
+            <section class="qb-banner" id="qb-banner" aria-live="polite" hidden>
+                <span><b>Quick Block is active.</b> <span id="qb-banner-text"></span></span>
+                <button type="button" class="btn ghost" onclick="qbManage()">See or remove</button>
+            </section>
 {% block content %}{% endblock %}
         </main>
         <footer class="foot">Threat Feed Me! v{{ app_version }} · page generated {{ generated_at }}</footer>
+    </div>
+</div>
+{# Quick Block: one dialog, three panes (paste, done, manage). app.js qb*. #}
+<div class="modal-overlay" id="qb-modal" role="dialog" aria-modal="true" aria-labelledby="qb-title">
+    <div class="modal qb-modal">
+        <h3 id="qb-title" tabindex="-1">Quick Block</h3>
+        <div id="qb-paste">
+            <p class="hint" id="qb-help">Paste the attacker's IPs or CIDR ranges. They go on every IP block list straight away.</p>
+            <textarea id="qb-text" rows="6" maxlength="100000" spellcheck="false" autocomplete="off"
+                      aria-label="IPs or CIDR ranges" aria-describedby="qb-help" oninput="qbTyped()"></textarea>
+            <div id="qb-result" aria-live="polite"></div>
+            <div class="qb-options">
+                <div class="field"><label for="qb-note">Note (optional)</label>
+                    <input id="qb-note" type="text" maxlength="200" placeholder="Case number or reason" autocomplete="off"></div>
+                <div class="field"><label for="qb-expires">Expires</label>
+                    <select id="qb-expires"><option value="24h" selected>24 hours</option><option value="7d">7 days</option><option value="never">Until removed</option></select></div>
+            </div>
+            <div class="actions">
+                <button type="button" class="cancel" onclick="qbClose()">Cancel</button>
+                <button type="button" class="btn qb-go" id="qb-go" onclick="qbBlock()" disabled>Nothing to block yet</button>
+            </div>
+        </div>
+        <div id="qb-done" hidden>
+            <p>Firewalls that fetch a list block them on their next poll. To enforce it right now, refresh the list (EDL or alias) on the firewall.</p>
+            <ul class="qb-push" id="qb-push" aria-live="polite"></ul>
+            <p class="hint" id="qb-done-until"></p>
+            <div class="actions">
+                <button type="button" class="cancel" onclick="qbManage()">See the entries</button>
+                <button type="button" class="btn" onclick="qbClose()">Close</button>
+            </div>
+        </div>
+        <div id="qb-manage" hidden>
+            <p class="hint">Removing an entry takes it off the lists, unless your feeds list it too.</p>
+            <ul class="qb-list" id="qb-list"></ul>
+            <ul class="qb-push" id="qb-push-manage" aria-live="polite"></ul>
+            <div class="actions">
+                <button type="button" class="rm-btn" id="qb-remove-all" onclick="qbRemoveAll()">Remove all</button>
+                <span class="grow"></span>
+                <button type="button" class="cancel" onclick="qbPaste()">Add more</button>
+                <button type="button" class="btn" onclick="qbClose()">Close</button>
+            </div>
+        </div>
     </div>
 </div>
 {% block modals %}{% endblock %}

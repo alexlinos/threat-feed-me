@@ -1,13 +1,14 @@
 """
 Confidence Scoring Engine - Calculate and assign confidence tiers
 """
-import bisect
 import logging
 import math
 import ipaddress
 import json
 import os
+import socket
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import List, Dict, Optional
 
 from threatfeedme.models import ThreatIndicator, ConfidenceTier, FeedType, effective_sources
@@ -107,6 +108,13 @@ DEFAULT_SHARED_PLATFORMS = (
 )
 
 
+@lru_cache(maxsize=8)
+def _platform_set(platforms) -> frozenset:
+    """A platform list cleaned up for lookup, once per distinct list."""
+    cleaned = (str(p).strip().lower().lstrip('.') for p in platforms)
+    return frozenset(p for p in cleaned if p)
+
+
 def shared_platform_for(value, platforms=DEFAULT_SHARED_PLATFORMS):
     """Return the shared-platform entry `value` sits on, else None.
 
@@ -120,10 +128,15 @@ def shared_platform_for(value, platforms=DEFAULT_SHARED_PLATFORMS):
     v = str(value).strip().lower().rstrip('.')
     if not v:
         return None
-    for s in platforms or ():
-        s = str(s).strip().lower().lstrip('.')
-        if s and (v == s or v.endswith('.' + s)):
-            return s
+    if not isinstance(platforms, (tuple, frozenset)):
+        platforms = frozenset(platforms or ())
+    known = _platform_set(platforms)
+    # Drop one leading label at a time: a rescore asks this of every domain,
+    # and trying every platform in turn was its slowest single step.
+    while v:
+        if v in known:
+            return v
+        v = v.partition('.')[2]
     return None
 
 
@@ -157,6 +170,96 @@ def fp_penalty_factor(fp_count: int, reported_count: int,
 # if they have a measured reason to.
 DEFAULT_SOURCE_WEIGHT = 1.0
 
+# Votes needed for each tier (strictly more than). Every IP listed by the same
+# set of feeds has the same vote total, so totals come in clusters of up to
+# ~10,000 IPs and a line next to one flips the whole cluster when an overlap
+# moves a few points. These sit in gaps that were empty or nearly so on a
+# default roster (2026-12-28), on variants of it and on two older installs
+# (2026-11-16 and 2026-12-28): the clusters nearby are at 1.20-1.27, 1.42-1.56,
+# 2.00-2.01 and 2.21-2.53. Recheck the gaps before moving either line.
+DEFAULT_MEDIUM_THRESHOLD = 1.33
+DEFAULT_HIGH_THRESHOLD = 2.1
+
+
+def _threshold_float(raw, default):
+    """Parse a configured threshold/floor defensively: None, invalid strings,
+    and non-finite values (nan/inf) fall back to `default`."""
+    if raw is None:
+        return default
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return default
+    return v if math.isfinite(v) else default
+
+
+# Feeds that republish other feeds' entries: each pair is one witness. Kept
+# here as well as in config.yaml so an install with an older mounted config
+# gets it too; `republishes: {}` turns it off. A test keeps the two identical.
+DEFAULT_REPUBLISHES = {
+    'emerging_threats_block': ['spamhaus_drop', 'dshield_block'],
+    'emerging_threats_compromised': ['bruteforceblocker'],
+    'phishing_army': ['openphish_community', 'phishunt', 'phishtank_online_valid', 'cert_pl'],
+    'hagezi_threat_intel': ['hagezi_fake'],
+    'urlhaus_keyed': ['urlhaus_keyed_small', 'urlhaus_hostfile'],
+    'honeydb_bad_hosts': ['honeydb_mydata'],
+}
+
+
+def republish_map(config: Dict) -> Dict[str, List[str]]:
+    """{republisher: [upstream, ...]} from scoring.tiering.republishes.
+
+    Declared per republisher, not as a flat group: Emerging Threats bundles
+    both Spamhaus DROP and DShield, which are independent of each other."""
+    declared = ((config.get('scoring') or {}).get('tiering') or {}).get('republishes')
+    if declared is None:
+        declared = DEFAULT_REPUBLISHES
+    out: Dict[str, List[str]] = {}
+    if isinstance(declared, dict):
+        for feed, upstreams in declared.items():
+            if isinstance(upstreams, str):
+                upstreams = [upstreams]
+            ups = [up for up in upstreams or [] if up != feed]
+            if ups:
+                out[feed] = ups
+    return out
+
+
+def _is_configured_feed(feed, config_urls: Dict) -> bool:
+    """A stored feed that is still the one config.yaml names: same URL, and
+    not an upload. Authority is only ever granted to these."""
+    return not feed.local_file and config_urls.get(feed.name) == feed.url
+
+
+def tier_rules(config: Dict, feeds) -> Dict[str, Dict[str, Dict]]:
+    """What puts an entry on each served list, in words, for the dashboard:
+    {tier: {kind: {"rule", "detail"}}}. Empty with tiering.method legacy,
+    where votes decide nothing. `feeds` are the stored feed rows."""
+    scorer = ConfidenceScorer(None, config)      # thresholds only, reads no data
+    if scorer.tier_method == 'legacy':
+        return {}
+    urls = {f.get('name'): f.get('url') for f in config.get('feeds') or []
+            if isinstance(f, dict)}
+    live = {f.name for f in feeds if f.enabled and _is_configured_feed(f, urls)}
+    curators = sorted(scorer.authoritative_sources & live)
+    own = sorted(scorer.authoritative_ip_sources & live)
+    out: Dict[str, Dict[str, Dict]] = {'high': {}, 'medium': {}, 'all': {}}
+    for kind in ('ip', 'domain'):
+        med, high = scorer.thresholds_for(kind)
+        out['high'][kind] = {'rule': f"More than {high:g} votes", 'detail': ''}
+        out['medium'][kind] = {'rule': f"More than {med:g} votes", 'detail': ''}
+        out['all'][kind] = {'rule': "Any one feed", 'detail': ''}
+    witnesses = scorer.min_domain_witnesses
+    if witnesses <= scorer.thresholds_for('domain')[1]:
+        out['high']['domain']['rule'] = f"{witnesses:g} votes or more"
+    if curators:
+        out['high']['domain']['rule'] += ", or one trusted curator"
+        out['high']['domain']['detail'] = "Trusted curators: " + ", ".join(curators)
+    if own:
+        out['medium']['ip']['rule'] += ", or one trusted feed"
+        out['medium']['ip']['detail'] = "Trusted feeds: " + ", ".join(own)
+    return out
+
 
 class ConfidenceScorer:
     def __init__(self, db: Database, config: Dict):
@@ -188,25 +291,41 @@ class ConfidenceScorer:
         self.weights = {k: v / total for k, v in raw_weights.items()}
 
         # Tiering method. 'effective_votes' (default) discounts each source's
-        # vote by its measured overlap with sources already counted, then
-        # finds the tier boundaries from the vote distribution itself
-        # (natural breaks), never below the configured floors. 'legacy'
-        # restores the fixed source-count/score gates.
+        # vote by its overlap with the other sources and compares the total
+        # with fixed thresholds. 'legacy' restores the fixed
+        # source-count/score gates.
         tiering = scoring.get('tiering') or {}
         self.tier_method = str(tiering.get('method', 'effective_votes'))
-        self.medium_floor = float(tiering.get('medium_floor', 1.1))
-        self.high_floor = float(tiering.get('high_floor', 2.0))
-        raw_dht = tiering.get('domain_high_threshold')
-        self.domain_high_threshold = float(raw_dht) if raw_dht is not None else None
+        # Fixed thresholds. Until 2.9 the lines were k-means breaks of the
+        # vote distribution, so adding a feed moved them for every indicator:
+        # on one day's data the same roster gave an IP High of 5,627 or 10,113
+        # depending on the order the feeds were switched on. The older
+        # medium_floor/high_floor keys still act as minimums, for a mounted
+        # config that raised them.
+        medium = _threshold_float(tiering.get('medium_threshold'), DEFAULT_MEDIUM_THRESHOLD)
+        high = _threshold_float(tiering.get('high_threshold'), DEFAULT_HIGH_THRESHOLD)
+        medium = max(medium, _threshold_float(tiering.get('medium_floor'), 0.0))
+        high = max(high, _threshold_float(tiering.get('high_floor'), 0.0), medium)
+        dht = _threshold_float(tiering.get('domain_high_threshold'), None)
+        self.thresholds = {
+            'ip': (medium, high),
+            'domain': (medium, high if dht is None else max(dht, medium)),
+        }
+        self.republishes = republish_map(config)
+        self.lineage = {frozenset((feed, up))
+                        for feed, ups in self.republishes.items() for up in ups}
+        self.min_domain_witnesses = float(
+            (scoring.get('high_confidence') or {}).get('min_domain_sources', 3))
         # Overlap ratios and per-source sizes are loaded once per rescore
         # (and lazily for single-IP scoring); (a, b) keys are stored both ways.
         self._overlap = None
         self._source_sizes = {}
+        self._votes_memo = {}
         # Votes come from what feeds list now plus a short grace after a drop
         # (database.CURRENT_ATTRIBUTION_SQL; the grace itself is enforced by
         # pipeline pruning source_left before every rescore). Overlap is
         # measured on the same listings, so two installs with the same feeds
-        # discount alike however long each has been running.
+        # score alike however long each has been running.
         self.current_votes = current_votes_enabled(config)
 
         # Reputation weights are driven by config/DB (via pipeline.scorer_config)
@@ -258,9 +377,7 @@ class ConfidenceScorer:
         # Shared-platform guard (see DEFAULT_SHARED_PLATFORMS). Config may
         # override the curated list; an explicit empty list disables it.
         shared = resolve_shared_platforms(config)
-        self.shared_platforms = {
-            str(d).strip().lower().lstrip('.') for d in (shared or [])
-            if str(d).strip()}
+        self.shared_platforms = _platform_set(frozenset(shared or ()))
         if self.db is not None:
             try:
                 verified = set()
@@ -271,11 +388,9 @@ class ConfidenceScorer:
                     self.source_types[feed.name] = feed.feed_type.value
                     if not feed.enabled:
                         self.disabled_sources.add(feed.name)
-                    if (feed.name in auth_cfg and not feed.local_file
-                            and config_urls.get(feed.name) == feed.url):
+                    if feed.name in auth_cfg and _is_configured_feed(feed, config_urls):
                         verified.add(feed.name)
-                    if (feed.name in auth_ip_cfg and not feed.local_file
-                            and config_urls.get(feed.name) == feed.url):
+                    if feed.name in auth_ip_cfg and _is_configured_feed(feed, config_urls):
                         verified_ip.add(feed.name)
                 for name in sorted(auth_cfg - verified):
                     logger.warning(
@@ -323,11 +438,7 @@ class ConfidenceScorer:
     # ==================== PUBLIC API ====================
 
     def calculate_score(self, ip: str) -> tuple[float, ConfidenceTier]:
-        """Calculate confidence score and tier for a single IP.
-
-        Tier boundaries come from the last full rescore (persisted in
-        settings); before any rescore has run, the configured floors apply.
-        """
+        """Calculate confidence score and tier for a single IP."""
         indicator = self.db.get_indicator(ip, current_sources=self.current_votes)
         if not indicator:
             return 0.0, ConfidenceTier.LOW
@@ -338,86 +449,63 @@ class ConfidenceScorer:
         if self.tier_method == 'legacy':
             tier = self._determine_tier(score, len(sources or []), sources)
         else:
-            med_b, high_b = self._stored_breaks(kind=indicator.kind)
-            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=indicator.kind)
+            med_b, high_b = self.thresholds_for(indicator.kind)
             tier = self._tier_from_votes(votes, sources, med_b, high_b,
                                          kind=indicator.kind,
                                          value=indicator.ip)
         return score, tier
 
     def recalculate_all_scores(self) -> int:
-        """Recalculate scores for all indicators.
+        """Recalculate scores for all indicators in bounded memory.
 
-        Data is loaded once. With effective-votes tiering this is a two-pass
-        computation: evidence for every indicator first, then tier boundaries
-        from the resulting vote distribution (natural breaks over the floors),
-        then tiers. Only rows whose score, tier or votes actually changed are
-        written, in short chunked transactions (_write_changes).
+        Tiers use fixed thresholds (no corpus-wide pass needed), so each
+        primary-key page is scored and only changed rows are written in short
+        chunked transactions (_write_changes) before moving to the next page.
+        Holding the full evidence/previous/updates lists in memory used to add
+        ~900 MB on a 1.35M-indicator corpus, pushing 1 GB NAS hosts over cap.
         """
         whitelist_map = self.db.get_whitelist_map()
         netblocks = self._load_netblock_sources()
 
-        # Stream the table and keep only the per-indicator evidence tuple —
-        # holding the full model list AND an evidence list roughly doubled
-        # the largest allocation in the process, which starved 2 GB hosts
-        # (small Synology/NAS deployments) during the hourly rescore.
-        evidence = []
-        previous = []   # (score, tier, votes) as stored, aligned with evidence
         count = 0
-        for indicator in self.db.iter_indicators_by_tiers(
-                tuple(ConfidenceTier), current_sources=self.current_votes):
-            count += 1
-            score, votes, sources = self._evidence(indicator, netblocks, whitelist_map)
-            evidence.append((indicator.ip, score, votes, sources, indicator.kind))
-            previous.append((indicator.confidence_score, indicator.tier.value,
-                             indicator.effective_votes))
+        total_changed = 0
+        seen_kinds = set()
+        legacy = self.tier_method == 'legacy'
+        lines = None if legacy else {k: self.thresholds_for(k) for k in ('ip', 'domain')}
+        now = datetime.now(timezone.utc)
 
-        if self.tier_method == 'legacy':
-            updates = [
-                (score, self._determine_tier(score, len(sources or []), sources).value,
-                 votes, ip)
-                for ip, score, votes, sources, _kind in evidence
-            ]
-        else:
-            # Tier boundaries are computed PER KIND. Domain vote distributions
-            # differ wildly from IP ones; shared breaks would let one
-            # population silently set the other's tier lines. Split the vote
-            # populations and persist two break pairs (tier_breaks /
-            # tier_breaks_domains) so each kind's tiers stay its own.
-            ip_votes = [votes for _ip, _s, votes, sources, kind in evidence
-                        if kind == 'ip' and sources]
-            dom_votes = [votes for _ip, _s, votes, sources, kind in evidence
-                        if kind == 'domain' and sources]
-            ip_med, ip_high = self.medium_floor, self.high_floor
-            dom_med, dom_high = self._clamp_breaks(
-                self.medium_floor, self.high_floor, kind='domain')
-            # A kind with no population keeps (or never gains) its stored
-            # breaks: persisting floor breaks for an EMPTY kind would mark it
-            # "already tiered" (the dashboard's Processing gate reads exactly
-            # this key) before a single indicator of that kind ever scored.
-            if ip_votes:
-                ip_med, ip_high = self._breaks_for_votes(ip_votes, kind='ip')
-                self._persist_breaks(ip_med, ip_high, kind='ip')
-            if dom_votes:
-                dom_med, dom_high = self._breaks_for_votes(dom_votes, kind='domain')
-                self._persist_breaks(dom_med, dom_high, kind='domain')
-            # Unknown/future kind values fall to the IP breaks — the same
-            # fallback the dashboard's counting uses — rather than silently
-            # adopting domain boundaries.
-            updates = [
-                (score,
-                 self._tier_from_votes(
-                     votes, sources,
-                     dom_med if kind == 'domain' else ip_med,
-                     dom_high if kind == 'domain' else ip_high,
-                     kind, value=ip).value,
-                 votes, ip)
-                for ip, score, votes, sources, kind in evidence
-            ]
+        for page in self.db.iter_scoring_pages(current_sources=self.current_votes):
+            changed = []
+            for (ip, kind, last_seen, metadata, old_score, old_tier, old_votes,
+                 listed) in page:
+                count += 1
+                score, votes, sources = self._score_row(
+                    ip, kind, last_seen, metadata, listed, netblocks, whitelist_map, now)
+                if legacy:
+                    tier_val = self._determine_tier(score, len(sources or []), sources).value
+                else:
+                    k = 'domain' if kind == 'domain' else 'ip'
+                    if sources:
+                        seen_kinds.add(k)
+                    tier_val = self._tier_from_votes(
+                        votes, sources, *lines[k], kind, value=ip).value
+                u = (score, tier_val, votes, ip)
+                if _differs(u, (old_score, old_tier, old_votes)):
+                    changed.append(u)
+            if changed:
+                self._write_changes(changed)
+                total_changed += len(changed)
 
-        changed = [u for u, prev in zip(updates, previous) if _differs(u, prev)]
-        self._write_changes(changed)
-        logger.info(f"[score] rescored {count} indicators; {len(changed)} changed")
+        if total_changed == 0:
+            self._write_changes([])
+
+        if not legacy:
+            # The dashboard shows "Processing" for a kind until it has been
+            # tiered once, and reads this key for it.
+            for kind in seen_kinds:
+                self._persist_breaks(*lines[kind], kind=kind)
+
+        logger.info(f"[score] rescored {count} indicators; {total_changed} changed")
         return count
 
     # Rows per write transaction, and how long one waits on a busy writer.
@@ -447,13 +535,21 @@ class ConfidenceScorer:
     ) -> tuple[float, float, Optional[List[str]]]:
         """Compute (score, effective_votes, surviving_sources) for an
         indicator given precomputed netblocks (from _load_netblock_sources)
-        and the whitelist scoping map. Tier is decided by the caller — with
-        effective-votes tiering it needs the whole population's vote
-        distribution, which no single indicator can know."""
+        and the whitelist scoping map. Tier is decided by the caller."""
+        return self._score_row(
+            indicator.ip, indicator.kind, indicator.last_seen,
+            indicator.metadata or {}, indicator.sources, netblocks, whitelist_map)
+
+    def _score_row(self, ip: str, kind: str, last_seen, metadata: Dict,
+                   listed: List[str], netblocks, whitelist_map: Dict,
+                   now: Optional[datetime] = None
+                   ) -> tuple[float, float, Optional[List[str]]]:
+        """_evidence on plain values. The rescore calls this directly:
+        building a model object per row cost it more than the scoring."""
         # Apply whitelist scoping: drop globally-whitelisted IPs/CIDRs entirely
         # and remove any per-feed-whitelisted sources.
-        cidr = (indicator.metadata or {}).get('cidr')
-        eff = effective_sources(indicator.ip, indicator.sources, whitelist_map, cidr=cidr)
+        cidr = metadata.get('cidr')
+        eff = effective_sources(ip, listed, whitelist_map, cidr=cidr)
         if eff is None:
             return 0.0, 0.0, None
         sources = [s for s in eff if s not in self.disabled_sources]
@@ -461,14 +557,14 @@ class ConfidenceScorer:
         # exact match. Used below to skip re-adding a netblock source that has
         # been whitelisted for this IP/CIDR.
         if hasattr(whitelist_map, "scoped_feeds"):
-            scoped = whitelist_map.scoped_feeds(cidr or indicator.ip)
-            if cidr and cidr != indicator.ip:
-                ip_scoped = whitelist_map.scoped_feeds(indicator.ip)
+            scoped = whitelist_map.scoped_feeds(cidr or ip)
+            if cidr and cidr != ip:
+                ip_scoped = whitelist_map.scoped_feeds(ip)
                 if ip_scoped:
                     scoped = (set(scoped) if scoped else set()) | set(ip_scoped)
         else:
-            scoped = set(whitelist_map.get(indicator.ip) or ())
-            if cidr and cidr != indicator.ip:
+            scoped = set(whitelist_map.get(ip) or ())
+            if cidr and cidr != ip:
                 scoped |= set(whitelist_map.get(cidr) or ())
 
         # IP-over-CIDR overlap: an IP inside a netblock reported by another
@@ -476,7 +572,8 @@ class ConfidenceScorer:
         # real prefix rather than a guess. Sources whitelisted for this IP are
         # not re-added. Sorted so source order (and anything derived from it)
         # stays deterministic.
-        for src in sorted(self._netblock_sources_for(indicator.ip, netblocks)):
+        ranges = () if kind == 'domain' else self._netblock_sources_for(ip, netblocks)
+        for src in sorted(ranges):
             if (src not in sources and src not in scoped
                     and src not in self.disabled_sources):
                 sources.append(src)
@@ -494,7 +591,7 @@ class ConfidenceScorer:
         else:
             source_score = min(votes * 0.25, 1.0)
         reputation_score = self._calculate_reputation_score(sources)
-        recency_score = self._calculate_recency_score(indicator.last_seen)
+        recency_score = self._calculate_recency_score(last_seen, now)
         # Predictor factor: the stored probability from a prior predict pass
         # (metadata.predictive_score, written by Predictor.predict_and_store).
         # Missing/None/invalid contributes exactly 0, and with the weight
@@ -502,7 +599,7 @@ class ConfidenceScorer:
         # come from effective votes, so this shifts score within a tier, not
         # the tier itself. That composition is what keeps an FP-degraded
         # feed's IPs from riding the predictor back up the ranking.
-        raw_ps = (indicator.metadata or {}).get("predictive_score")
+        raw_ps = metadata.get("predictive_score")
         predictor_score = 0.0
         if raw_ps is not None:
             try:
@@ -528,12 +625,12 @@ class ConfidenceScorer:
     # A raw source count treats every feed as an independent witness, but
     # public feeds aggregate each other and share reporter communities, so
     # adding feeds inflates counts without adding evidence. Instead each
-    # source's vote is discounted by its measured overlap with sources
-    # already counted: the first (largest) source is a full vote, and a
-    # source that 100%-overlaps an already-counted one adds nothing. The
-    # overlap ratios come from the live database — the same data behind the
-    # dashboard's overlap heatmap — so the discount tracks reality as feeds
-    # drift, with no hand-tuned correlation constants.
+    # source's vote is discounted by its overlap with the sources already
+    # counted, and by nothing else. Two things say how dependent a pair is:
+    #   - declared lineage (scoring.tiering.republishes): the pair is one
+    #     witness, whatever the measured overlap says that day;
+    #   - otherwise the measured share of the smaller feed that is also in the
+    #     larger one, over what enabled feeds list now.
 
     def _load_overlap(self) -> Dict:
         """Pairwise overlap ratios |A∩B|/min(|A|,|B|), cached per scorer
@@ -560,188 +657,84 @@ class ConfidenceScorer:
         self._overlap = ov
         return ov
 
+    def _weight(self, source: str) -> float:
+        """A source's vote before discounting: its configured weight times its
+        false-positive penalty, held to 0-1 so no feed outvotes a witness."""
+        w = self.source_weights.get(source, DEFAULT_SOURCE_WEIGHT)
+        return min(max(w, 0.0), 1.0) if math.isfinite(w) else 0.0
+
+    # Subsets double with every source, so past this many the search drops one
+    # source at a time (the one whose removal costs least) until the rest can
+    # be searched in full. The most seen on one IP so far is 11.
+    _EXACT_VOTES_MAX = 12
+
     def _effective_votes(self, sources: List[str]) -> float:
-        """Overlap-discounted vote count. Greedy, largest source first (the
-        biggest feed anchors; each later source is discounted by its highest
-        overlap with anything already counted). Deterministic: ties broken
-        by name."""
-        overlap = self._load_overlap()
-        votes, counted = 0.0, []
-        for s in sorted(sources, key=lambda s: (-self._source_sizes.get(s, 0), s)):
-            discount = max((overlap.get((s, c), 0.0) for c in counted), default=0.0)
-            votes += max(0.0, 1.0 - discount)
-            counted.append(s)
+        """Weighted, overlap-discounted vote count.
+
+        The value is the best any subset of the sources supports. Counting the
+        full set alone let one more listing LOWER the total: a very large feed
+        anchors the count and discounts everybody else, so two independent
+        feeds dropped below 2 votes because AbuseIPDB agreed with them (7,099
+        IPs on a default roster)."""
+        self._load_overlap()
+        return self._best_votes(frozenset(sources))[0]
+
+    def _best_votes(self, sources: frozenset) -> tuple[float, frozenset]:
+        """(votes, the subset that gives them). A tie keeps the larger set."""
+        memo = self._votes_memo
+        if sources not in memo:
+            best = (self._greedy_votes(sources), sources)
+            if 1 < len(sources) <= self._EXACT_VOTES_MAX:
+                rests = [self._best_votes(sources - {s}) for s in sorted(sources)]
+            elif len(sources) > self._EXACT_VOTES_MAX:
+                rests = [self._best_votes(max((sources - {s} for s in sorted(sources)),
+                                              key=self._greedy_votes))]
+            else:
+                rests = []
+            for rest in rests:
+                if rest[0] > best[0]:
+                    best = rest
+            memo[sources] = best
+        return memo[sources]
+
+    def _greedy_votes(self, sources) -> float:
+        """Largest source first; each later one is discounted by its highest
+        overlap with anything already counted. Ties broken by name.
+
+        The order must not depend on weight. With the strongest source first,
+        a 5% false-positive penalty moved AbuseIPDB to the back of the count,
+        where it no longer discounted anyone, and votes went UP on 28,037
+        entries of one install."""
+        votes = 0.0
+        for _s, vote, _dep, _c in self._count(sources):
+            votes += vote
         return votes
+
+    def _count(self, sources):
+        """The count itself, one feed at a time: (feed, votes it adds, highest
+        overlap with a feed already counted, that feed). The vote breakdown
+        shows these same steps."""
+        counted = []
+        for s in sorted(sources, key=lambda s: (-self._source_sizes.get(s, 0), s)):
+            dep, against = 0.0, None
+            for c in counted:
+                d = self._dependence(s, c)
+                if d > dep:
+                    dep, against = d, c
+            yield s, self._weight(s) * (1.0 - dep), dep, against
+            counted.append(s)
+
+    def _dependence(self, a: str, b: str) -> float:
+        if frozenset((a, b)) in self.lineage:
+            return 1.0
+        return self._overlap.get((a, b), 0.0)
 
     TIER_BREAKS_KEY = 'tier_breaks'
     TIER_BREAKS_KEY_DOMAINS = 'tier_breaks_domains'
-    TIER_FINGERPRINT_KEY = 'tier_breaks_fingerprint'
-    TIER_FINGERPRINT_KEY_DOMAINS = 'tier_breaks_fingerprint_domains'
 
-    def _clamp_breaks(self, med_b: float, high_b: float,
-                      kind: str = 'ip') -> tuple[float, float]:
-        """Apply floor minimums, and optional domain_high_threshold cap/override."""
-        med_b = max(med_b, self.medium_floor)
-        if kind == 'domain' and self.domain_high_threshold is not None:
-            high_b = max(self.domain_high_threshold, med_b + 1e-9)
-        else:
-            high_b = max(high_b, self.high_floor, med_b)
-        return med_b, high_b
-
-    def _breaks_for_votes(self, votes: List[float], kind: str = 'ip') -> tuple[float, float]:
-        """Tier boundaries, held stable between rescores unless the vote
-        distribution actually moves.
-
-        Because tier is the firewall block gate, hourly k-means recomputation
-        would silently re-bucket live indicators as feeds age in/out. We reuse
-        the persisted breaks unless (a) the vote distribution has shifted past
-        a threshold (quantile fingerprint drift) or (b) the feed roster
-        changed (source-count fingerprint). Only then re-run k-means. The
-        configured floors remain hard minimums in all paths.
-
-        `kind` selects which stored break/fingerprint pair is read and
-        written ('ip' -> tier_breaks, 'domain' -> tier_breaks_domains) so each
-        kind's boundaries stay its own.
-        """
-        # First rescore (no stored fingerprint): compute and persist.
-        fingerprint = self._load_fingerprint(kind=kind)
-        if fingerprint is None:
-            med_b, high_b = self._natural_breaks(votes)
-            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=kind)
-            self._persist_fingerprint(votes, kind=kind)
-            return med_b, high_b
-
-        if self._fingerprint_moved(votes, fingerprint, kind=kind):
-            med_b, high_b = self._natural_breaks(votes)
-            med_b, high_b = self._clamp_breaks(med_b, high_b, kind=kind)
-            self._persist_fingerprint(votes, kind=kind)
-            return med_b, high_b
-
-        # Distribution unchanged -> keep the stable boundaries, while still
-        # enforcing configured floors as hard minimums if an operator raised them.
-        med_b, high_b = self._stored_breaks(kind=kind)
-        return self._clamp_breaks(med_b, high_b, kind=kind)
-
-    def _load_fingerprint(self, kind: str = 'ip') -> Optional[dict]:
-        key = self.TIER_FINGERPRINT_KEY_DOMAINS if kind == 'domain' \
-            else self.TIER_FINGERPRINT_KEY
-        try:
-            raw = self.db.get_setting(key)
-            if raw:
-                j = json.loads(raw)
-                if 'votes' in j and 'sources' in j:
-                    return j
-        except Exception:
-            pass
-        return None
-
-    def _persist_fingerprint(self, votes: List[float], kind: str = 'ip') -> None:
-        key = self.TIER_FINGERPRINT_KEY_DOMAINS if kind == 'domain' \
-            else self.TIER_FINGERPRINT_KEY
-        try:
-            self.db.set_setting(
-                key,
-                json.dumps({'votes': self._fingerprint(votes),
-                            'sources': self._source_fingerprint(kind)}),
-            )
-        except Exception:
-            # never let bookkeeping break a rescore
-            logger.warning("[score] could not persist the %s roster fingerprint", kind,
-                           exc_info=True)
-
-    def _fingerprint(self, votes: List[float]) -> List[float]:
-        """Quantile snapshot of the vote distribution (deciles). Stable,
-        order-independent, robust to outliers — a cheap summary of the whole
-        population."""
-        vals = sorted(v for v in votes if v > 0)
-        if not vals:
-            return []
-        qs = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0]
-        return [vals[min(len(vals) - 1, int(q * (len(vals) - 1)))] for q in qs]
-
-    def _source_fingerprint(self, kind: str = 'ip') -> Dict[str, int]:
-        """Roster fingerprint for one kind: {feed_name: attribution count}
-        over indicators OF THAT KIND only. Switched-off feeds cast no vote, so
-        they are left out: switching one on or off is a roster change.
-
-        Two properties matter here. Per-kind: the shared whole-roster
-        snapshot let routine IP-feed churn force a DOMAIN break recompute
-        (and vice versa) — the exact cross-kind re-bucketing D3's split
-        exists to prevent. Tolerant compare (see _fingerprint_moved): the
-        old exact-count string equality tripped on every single-indicator
-        change, so the "held stable between rescores" guarantee never
-        actually held on a live system."""
-        try:
-            return {n: int(c) for n, c in self.db.get_source_counts(kind=kind).items()
-                    if n not in self.disabled_sources}
-        except Exception:
-            return {}
-
-    def _fingerprint_moved(self, votes: List[float], fingerprint: dict,
-                           kind: str = 'ip') -> bool:
-        """True when the current vote distribution differs from the stored one
-        past a relative threshold, or the feed roster materially changed
-        (feed added/removed, or any feed resized >25%)."""
-        new = self._fingerprint(votes)
-        old = fingerprint.get('votes') or []
-        if len(new) != len(old):
-            return True
-        for n, o in zip(new, old):
-            # Relative drift: any decile moving >25% (floor at 1.0) triggers
-            # a recompute. Absolute cap keeps tiny distributions from flapping.
-            denom = max(abs(o), 1.0)
-            if abs(n - o) / denom > 0.25:
-                return True
-        old_sources = fingerprint.get('sources')
-        if not isinstance(old_sources, dict):
-            # Legacy format (pre-per-kind list of "name=count" strings):
-            # recompute once, after which the dict format is stored.
-            return True
-        new_sources = self._source_fingerprint(kind)
-        if set(old_sources) != set(new_sources):
-            return True  # feed added or removed
-        for name, n in new_sources.items():
-            o = old_sources.get(name, 0)
-            if abs(n - o) / max(o, 1) > 0.25:
-                return True  # materially resized, not routine churn
-        return False
-
-    def _natural_breaks(self, votes: List[float]) -> tuple[float, float]:
-        """Find the medium/high tier boundaries from the vote distribution:
-        1-D k-means (k=3, deterministic quantile init) over all indicators
-        with evidence; boundaries are the midpoints between adjacent cluster
-        centroids. The configured floors are hard minimums — a boundary is
-        never placed below them — and they alone apply when the population
-        is too small or too uniform to cluster."""
-        vals = sorted(v for v in votes if v > 0)
-        if len(vals) < 50 or len(set(vals)) < 3:
-            return self.medium_floor, self.high_floor
-
-        prefix = [0.0]
-        for v in vals:
-            prefix.append(prefix[-1] + v)
-
-        def seg_mean(i: int, j: int) -> float:
-            return (prefix[j] - prefix[i]) / (j - i)
-
-        c = [vals[len(vals) // 6], vals[len(vals) // 2], vals[(5 * len(vals)) // 6]]
-        if not (c[0] < c[1] < c[2]):
-            d = sorted(set(vals))
-            c = [d[0], d[len(d) // 2], d[-1]]
-        for _ in range(100):
-            i1 = bisect.bisect_right(vals, (c[0] + c[1]) / 2)
-            i2 = bisect.bisect_right(vals, (c[1] + c[2]) / 2)
-            i1 = max(1, min(i1, len(vals) - 2))
-            i2 = max(i1 + 1, min(i2, len(vals) - 1))
-            nc = [seg_mean(0, i1), seg_mean(i1, i2), seg_mean(i2, len(vals))]
-            if nc == c:
-                break
-            c = nc
-
-        c.sort()
-        med_b = max((c[0] + c[1]) / 2, self.medium_floor)
-        high_b = max((c[1] + c[2]) / 2, self.high_floor, med_b + 1e-9)
-        return med_b, high_b
+    def thresholds_for(self, kind: str) -> tuple[float, float]:
+        """(medium, high) for a kind; unknown kinds use the IP lines."""
+        return self.thresholds['domain' if kind == 'domain' else 'ip']
 
     def _is_shared_platform(self, value) -> bool:
         """True for a domain on shared-hosting infrastructure."""
@@ -751,6 +744,18 @@ class ConfidenceScorer:
                          med_b: float, high_b: float,
                          kind: str = 'ip',
                          value: Optional[str] = None) -> ConfidenceTier:
+        """Just the tier of _tier_and_reason."""
+        return self._tier_and_reason(votes, sources, med_b, high_b, kind, value)[0]
+
+    def _trusted(self, sources, authoritative) -> Optional[str]:
+        """A listed feed whose word is enough, unless false positives have
+        degraded it."""
+        return next((s for s in sources if s in authoritative
+                     and self.feed_penalty.get(s, 1.0) >= FP_DEGRADED_FACTOR), None)
+
+    def _tier_and_reason(self, votes: float, sources: Optional[List[str]],
+                         med_b: float, high_b: float, kind: str = 'ip',
+                         value: Optional[str] = None) -> tuple[ConfidenceTier, str]:
         """Tier from effective votes: strictly above the boundary. The high
         tier keeps the require_threat_intel gate — an IP known only from
         custom/manual data tops out at medium no matter how many votes.
@@ -771,9 +776,8 @@ class ConfidenceScorer:
         loses its force-HIGH privilege until the flags are cleared and the
         factor recovers. This keys on the FP penalty, not the configured
         weight, so an operator-pinned low base weight never silently strips
-        authority. It extends the self-healing FP loop to the provenance
-        path: tiers are pure vote math and ignore reputation, so without
-        this a flagged authoritative feed would keep forcing HIGH.
+        authority. The penalty also lowers the feed's vote, but force-HIGH
+        doesn't count votes, so it needs this check of its own.
 
         Secondary domain witness gate: >= min_domain_sources EFFECTIVE
         (overlap-discounted) witnesses also earns HIGH — genuinely
@@ -781,7 +785,7 @@ class ConfidenceScorer:
         source. Both gates honor require_threat_intel.
         """
         if not sources:
-            return ConfidenceTier.LOW
+            return ConfidenceTier.LOW, "no feed lists it now"
         high_cfg = self.config.get('scoring', {}).get('high_confidence', {})
         high_require_intel = bool(high_cfg.get('require_threat_intel', False))
         intel_ok = (not high_require_intel) or self._has_intel_source(sources)
@@ -793,29 +797,97 @@ class ConfidenceScorer:
             # gateway that blocks by resolved IP takes the platform down;
             # Medium is the tier firewalls are told to block. Low keeps them
             # in the Everything list for DNS-layer filtering.
-            return ConfidenceTier.LOW
+            return ConfidenceTier.LOW, "shared hosting platform, never above Low"
         if kind == 'domain':
-            auth_feeds = self.authoritative_sources   # provenance-verified names
-            if (intel_ok and auth_feeds and any(
-                    s in auth_feeds
-                    and self.feed_penalty.get(s, 1.0) >= FP_DEGRADED_FACTOR
-                    for s in sources)):
-                return ConfidenceTier.HIGH
-            min_witnesses = float(high_cfg.get('min_domain_sources', 3))
-            if votes >= min_witnesses and intel_ok:
-                return ConfidenceTier.HIGH
+            curator = self._trusted(sources, self.authoritative_sources)
+            if intel_ok and curator:
+                return ConfidenceTier.HIGH, f"{curator} is a trusted curator"
+            if votes >= self.min_domain_witnesses and intel_ok:
+                return ConfidenceTier.HIGH, f"{self.min_domain_witnesses:g} votes or more"
         if votes > high_b and intel_ok:
-            return ConfidenceTier.HIGH
+            return ConfidenceTier.HIGH, f"more than {high_b:g} votes"
         if votes > med_b:
-            return ConfidenceTier.MEDIUM
+            return ConfidenceTier.MEDIUM, (
+                f"more than {med_b:g} votes" if votes <= high_b else
+                "enough votes for High, but only your own lists report it")
         if kind == 'ip':
-            auth_ip_feeds = self.authoritative_ip_sources
-            if (intel_ok and auth_ip_feeds and any(
-                    s in auth_ip_feeds
-                    and self.feed_penalty.get(s, 1.0) >= FP_DEGRADED_FACTOR
-                    for s in sources)):
-                return ConfidenceTier.MEDIUM
-        return ConfidenceTier.LOW
+            own = self._trusted(sources, self.authoritative_ip_sources)
+            if intel_ok and own:
+                return ConfidenceTier.MEDIUM, f"{own} is a trusted feed"
+        return ConfidenceTier.LOW, f"not more than {med_b:g} votes"
+
+    def explain_votes(self, ip: str, netblocks=None) -> Optional[Dict]:
+        """How one entry's votes add up and what tier they give, or None when
+        it isn't stored or tiering is legacy (no votes there).
+
+        Reuses the rescore's own evidence, count and tier rule, so the parts
+        always add up to the real total. `netblocks` is a cached
+        _load_netblock_sources()."""
+        listed = self.db.get_indicator(ip)
+        if listed is None or self.tier_method == 'legacy':
+            return None
+        current = self.db.get_indicator(ip, current_sources=self.current_votes)
+        if current is None:
+            return None
+        if netblocks is None:
+            netblocks = self._load_netblock_sources()
+        _score, votes, sources = self._evidence(
+            current, netblocks, self.db.get_whitelist_map())
+        rows = []
+        if sources:
+            kept = self._best_votes(frozenset(sources))[1]
+            for s, vote, dep, against in self._count(kept):
+                if against is None:
+                    why = "counted in full"
+                else:
+                    why = self._lineage_text(s, against) or (
+                        f"{dep:.0%} overlap with {against}" if dep >= 0.005
+                        else f"under 1% overlap with {against}")
+                weight = self._weight(s)
+                if weight < 1.0:
+                    why += f", weight {weight:.2f}"
+                rows.append({"source": s, "votes": round(vote, 3), "why": why})
+            # The count is the best any combination supports; a feed outside it
+            # would only have lowered the total.
+            for s in sorted(set(sources) - kept):
+                why = next(filter(None, (self._lineage_text(s, k) for k in sorted(kept))),
+                           "overlaps the feeds above too much")
+                rows.append({"source": s, "votes": 0.0, "why": f"not counted: {why}"})
+        for row in rows:
+            if row["source"] not in current.sources:
+                net = self._widest_netblock(ip, row["source"], netblocks)
+                if net:
+                    row["network"] = str(net)
+        shown = {r["source"] for r in rows}
+        for s in sorted(set(listed.sources) - shown):
+            rows.append({"source": s, "votes": 0.0, "why": (
+                "switched off" if s in self.disabled_sources
+                else "no longer lists it" if s not in current.sources
+                else "left out by your whitelist")})
+        med_b, high_b = self.thresholds_for(current.kind)
+        tier, reason = self._tier_and_reason(votes, sources, med_b, high_b,
+                                             current.kind, current.ip)
+        if sources is None:
+            reason = "on your whitelist"
+        return {"votes": round(votes, 3), "tier": tier.value, "reason": reason,
+                "sources": rows}
+
+    def _lineage_text(self, source: str, other: str) -> str:
+        if other in self.republishes.get(source, ()):
+            return f"republishes {other}"
+        if source in self.republishes.get(other, ()):
+            return f"republished by {other}"
+        return ""
+
+    @staticmethod
+    def _widest_netblock(ip_str: str, source: str, netblocks):
+        """The widest network `source` lists around ip_str, or None."""
+        ip = ipaddress.ip_address(ip_str)
+        buckets, wide = netblocks
+        near = buckets.get(int(ip) >> 24, []) if ip.version == 4 else []
+        return min((net for _first, _last, net, srcs in wide + near
+                    if source in srcs and ip in net),
+                   key=lambda n: n.prefixlen, default=None)
 
     def _persist_breaks(self, med_b: float, high_b: float, kind: str = 'ip') -> None:
         key = self.TIER_BREAKS_KEY_DOMAINS if kind == 'domain' \
@@ -823,56 +895,38 @@ class ConfidenceScorer:
         try:
             self.db.set_setting(key, json.dumps({'medium': med_b, 'high': high_b}))
         except Exception:
-            # never let bookkeeping break a rescore; single-IP scoring falls
-            # back to the floors until a persist succeeds
-            logger.warning("[score] could not persist %s tier breaks", kind, exc_info=True)
-
-    def _stored_breaks(self, kind: str = 'ip') -> tuple[float, float]:
-        """Boundaries persisted by the last full rescore; floors before any
-        rescore has run (fresh database)."""
-        key = self.TIER_BREAKS_KEY_DOMAINS if kind == 'domain' \
-            else self.TIER_BREAKS_KEY
-        try:
-            raw = self.db.get_setting(key)
-            if raw:
-                j = json.loads(raw)
-                return float(j['medium']), float(j['high'])
-        except Exception:
-            logger.warning("[score] stored %s tier breaks unreadable; using the floors",
-                           kind, exc_info=True)
-        return self.medium_floor, self.high_floor
+            # never let bookkeeping break a rescore
+            logger.warning("[score] could not persist %s tier lines", kind, exc_info=True)
 
     def _load_netblock_sources(self):
-        """Map every stored netblock (any feed, real CIDR from indicator
-        metadata) to the set of feeds that reported it, once per run.
+        """Map every listed netblock to the feeds that list THAT network, once
+        per run. A row holds one network for all its sources, so crediting
+        everyone on it gave a feed that listed only the range's first address
+        a vote for every address inside.
 
         Returns (buckets, wide): buckets keys IPv4 first octet -> list of
-        (network, sources) so the per-indicator containment check only scans
-        netblocks that could possibly contain the IP; networks broader than
-        /8 and IPv6 land in the small catch-all list checked for every IP.
+        (first, last, network, sources) so the per-indicator containment
+        check only scans netblocks that could possibly contain the IP;
+        networks broader than /8 and IPv6 land in the small catch-all list
+        checked for every IP. first and last are the network's ends as
+        integers: comparing those is much cheaper than `ip in network`.
         """
         # A netblock's corroboration follows the same current-listing rule as
         # a direct vote, or a dropped /24 would keep voting for every IP in it.
         current = f" AND {CURRENT_ATTRIBUTION_SQL}" if self.current_votes else ""
         with self.db._cursor() as cur:
             cur.execute(
-                "SELECT i.ip, i.metadata, s.source_name "
-                "FROM indicators i "
-                "JOIN indicator_sources s ON i.id = s.indicator_id "
-                f"""WHERE i.metadata LIKE '%"cidr"%'{current}"""
+                "SELECT c.cidr, c.source_name FROM source_cidrs c "
+                "JOIN indicators i ON i.ip = c.ip AND i.kind = 'ip' "
+                "JOIN indicator_sources s ON s.indicator_id = i.id "
+                f"AND s.source_name = c.source_name WHERE 1 = 1{current}"
             )
             rows = cur.fetchall()
 
         nets: Dict = {}
         for row in rows:
             try:
-                cidr = json.loads(row['metadata']).get('cidr')
-            except (ValueError, TypeError):
-                continue
-            if not cidr:
-                continue
-            try:
-                net = ipaddress.ip_network(cidr, strict=False)
+                net = ipaddress.ip_network(row['cidr'], strict=False)
             except ValueError:
                 continue
             nets.setdefault(net, set()).add(row['source_name'])
@@ -880,26 +934,34 @@ class ConfidenceScorer:
         buckets: Dict = {}
         wide = []
         for net, srcs in nets.items():
+            entry = (int(net.network_address), int(net.broadcast_address), net, srcs)
             if net.version == 4 and net.prefixlen >= 8:
-                buckets.setdefault(int(net.network_address) >> 24, []).append((net, srcs))
+                buckets.setdefault(entry[0] >> 24, []).append(entry)
             else:
-                wide.append((net, srcs))
+                wide.append(entry)
         return buckets, wide
 
     @staticmethod
     def _netblock_sources_for(ip_str: str, netblocks) -> set:
         """Union of the sources of every stored netblock containing ip_str."""
         buckets, wide = netblocks
-        try:
-            ip = ipaddress.ip_address(ip_str)
-        except ValueError:
-            return set()
-        candidates = wide
-        if ip.version == 4:
-            candidates = candidates + buckets.get(int(ip) >> 24, [])
         found = set()
-        for net, srcs in candidates:
-            if ip in net:
+        # inet_pton, not inet_aton: the latter reads "45.13" as an address.
+        try:
+            value, version = int.from_bytes(
+                socket.inet_pton(socket.AF_INET, ip_str), 'big'), 4
+        except (OSError, ValueError):
+            try:
+                ip = ipaddress.ip_address(ip_str)
+            except ValueError:
+                return found
+            value, version = int(ip), ip.version
+        if version == 4:
+            for first, last, _net, srcs in buckets.get(value >> 24, ()):
+                if first <= value <= last:
+                    found |= srcs
+        for first, last, net, srcs in wide:
+            if net.version == version and first <= value <= last:
                 found |= srcs
         return found
 
@@ -910,14 +972,13 @@ class ConfidenceScorer:
         return min(len(sources) * 0.25, 1.0)
 
     def _calculate_reputation_score(self, sources: List[str]) -> float:
-        """Average reputation weight across the reporting sources."""
-        if not sources:
-            return 0.0
-        weights = [self.source_weights.get(s, DEFAULT_SOURCE_WEIGHT) for s in sources]
-        return sum(weights) / len(weights)
+        """Weight of the most reputable reporting source. An average let one
+        more listing by a noisy feed lower an indicator's score."""
+        return max((self._weight(s) for s in sources), default=0.0)
 
-    def _calculate_recency_score(self, last_seen) -> float:
-        """Exponential decay based on how recently the indicator was seen."""
+    def _calculate_recency_score(self, last_seen, now: Optional[datetime] = None) -> float:
+        """Exponential decay based on how recently the indicator was seen.
+        The rescore passes one `now` for all rows."""
         try:
             if isinstance(last_seen, datetime):
                 last_seen_dt = last_seen
@@ -927,7 +988,8 @@ class ConfidenceScorer:
             return 0.5  # Default if parsing fails
 
         # Compare in UTC; tolerate both naive and aware timestamps.
-        now = datetime.now(timezone.utc)
+        if now is None:
+            now = datetime.now(timezone.utc)
         if last_seen_dt.tzinfo is None:
             last_seen_dt = last_seen_dt.replace(tzinfo=timezone.utc)
 

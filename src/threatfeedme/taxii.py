@@ -25,7 +25,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 
 from threatfeedme.exporter import row_included
-from threatfeedme.models import CUMULATIVE_TIERS, ConfidenceTier
+from threatfeedme.models import CUMULATIVE_TIERS, QUICK_BLOCK_SOURCE, ConfidenceTier
 
 TAXII_MEDIA = "application/taxii+json;version=2.1"
 STIX_MEDIA = "application/stix+json;version=2.1"
@@ -101,7 +101,8 @@ def _pattern(kind: str, value: str) -> str:
     return f"[{obj}:value = '{esc}']"
 
 
-def indicator(kind: str, row) -> Optional[Dict]:
+def indicator(kind: str, row, expires: Optional[str] = None) -> Optional[Dict]:
+    """`expires`: when a Quick Block entry ends, if that is known."""
     ip, cidr, sources, score, tier, first, last = row
     value = cidr or ip
     created, modified = stix_time(first), stix_time(last)
@@ -111,10 +112,13 @@ def indicator(kind: str, row) -> Optional[Dict]:
         modified = created
     try:
         until = datetime.fromisoformat(str(last)).astimezone(timezone.utc) + timedelta(days=VALID_DAYS)
+        if expires:
+            until = min(until, datetime.fromisoformat(expires))
         valid_until = stix_time(until.isoformat())
     except (TypeError, ValueError):
         valid_until = None
-    feeds = sorted(sources)
+    quick = QUICK_BLOCK_SOURCE in sources
+    feeds = sorted(s for s in sources if s != QUICK_BLOCK_SOURCE)
     obj = {
         "type": "indicator",
         "spec_version": "2.1",
@@ -122,7 +126,8 @@ def indicator(kind: str, row) -> Optional[Dict]:
         "created": created,
         "modified": modified,
         "name": value,
-        "description": (f"threat-feed-me {tier}-confidence indicator, reported by "
+        "description": ("Blocked by the operator with threat-feed-me Quick Block." if quick else
+                        f"threat-feed-me {tier}-confidence indicator, reported by "
                         f"{len(feeds)} feed{'s' if len(feeds) != 1 else ''}"
                         + (f": {', '.join(feeds)}" if feeds else "")
                         + ". Confidence is overlap-discounted corroboration across "
@@ -136,7 +141,7 @@ def indicator(kind: str, row) -> Optional[Dict]:
         # Tier and reporting feeds as labels (an open vocabulary SIEMs index),
         # not x_ custom properties, which STIX 2.1 wants formalized as
         # extensions (validator warning 401).
-        "labels": [f"threat-feed-me:{tier}"] + [f"source:{f}" for f in feeds],
+        "labels": [f"threat-feed-me:{tier}"] + [f"source:{f}" for f in sorted(sources)],
     }
     if valid_until and valid_until > created:
         obj["valid_until"] = valid_until
@@ -171,6 +176,8 @@ def page(db, cid: str, added_after: Optional[str] = None,
     else:
         after = None
     wl = db.get_whitelist_map()
+    expiry = ({r["value"]: r["expires_at"] for r in db.quick_block_rows()}
+              if kind == "ip" else {})
     objects: List[Dict] = []
     added: List[str] = []
     last_key = None
@@ -182,7 +189,7 @@ def page(db, cid: str, added_after: Optional[str] = None,
         last_key = (row[6], row[0])
         if not row_included(row[0], row[2], wl, tier=scope, cidr=row[1]):
             continue
-        obj = indicator(kind, row)
+        obj = indicator(kind, row, expiry.get(row[1] or row[0]))
         if obj is None:
             continue
         objects.append(obj)

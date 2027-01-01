@@ -1,4 +1,6 @@
 """Merged-indicator API endpoints and the firewall-facing public feed routes."""
+import threading
+import time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -7,6 +9,7 @@ from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from threatfeedme import feed_cache
 from threatfeedme import lookup
 from threatfeedme import pipeline
+from threatfeedme import quick_block
 from threatfeedme.auth import csrf_check, require_auth
 from threatfeedme import core
 from threatfeedme.feed_helpers import _FEEDS_BY_NAME, _normalize_indicator, _value_kind
@@ -14,6 +17,13 @@ from threatfeedme.models import ALL_FEEDS
 from threatfeedme.schemas import IndicatorRequest, WhitelistResponse
 
 router = APIRouter()
+
+# The scorer and the listed networks behind the vote breakdown. Loading them
+# reads every attribution, so they are kept until the next rescore or roster
+# change, and one request loads them for everybody.
+_explain_lock = threading.Lock()
+_explain_cache: dict = {}
+_EXPLAIN_TTL = 600.0
 
 
 # ==================== FEED ENDPOINTS (firewall-facing, unauthenticated) ======
@@ -160,6 +170,7 @@ def get_indicators(q: Optional[str] = None, limit: int = 50, offset: int = 0,
         "offset": offset,
         "limit": limit,
         "indicators": result["rows"],
+        "quick_block": quick_block.matching(core.db, q or "")[:20],
     }
 
 
@@ -233,6 +244,41 @@ def get_indicator_detail(ip: str, _=Depends(require_auth)):
         # Rendered escaped by the dashboard (see openWhitelistModal).
         "submitted_url": ind.metadata.get("url"),
     }
+
+
+def _explainer():
+    """(scorer, netblocks) for explain_votes, cached between rescores."""
+    from threatfeedme.scorer import ConfidenceScorer
+    db = core.db
+    key = (id(db), id(core.config), db.get_setting(pipeline._RESCORE_KEY),
+           db.get_setting(feed_cache.SERVE_STAMP_KEY),
+           tuple(sorted(db.disabled_feed_names())))
+    with _explain_lock:
+        hit = _explain_cache.get("entry")
+        if hit and hit[0] == key and time.monotonic() - hit[1] < _EXPLAIN_TTL:
+            return hit[2]
+        scorer = ConfidenceScorer(db, pipeline.scorer_config(db, core.config))
+        scorer._load_overlap()
+        loaded = (scorer, scorer._load_netblock_sources())
+        _explain_cache["entry"] = (key, time.monotonic(), loaded)
+        return loaded
+
+
+@router.get("/api/indicators/{ip}/votes")
+def get_indicator_votes(ip: str, _=Depends(require_auth)):
+    """How the entry's votes add up, feed by feed. Its own endpoint: the
+    whitelist dialog opens at once and this fills in after."""
+    ind = core.db.get_indicator(ip)
+    if not ind:
+        raise HTTPException(status_code=404, detail="Indicator not found")
+    scorer, netblocks = _explainer()
+    out = scorer.explain_votes(ip, netblocks)
+    if out is None:
+        return {"available": False}
+    # Listings move between rescores; say so rather than contradict the badge.
+    stale = (out["tier"] != ind.tier.value or ind.effective_votes is None
+             or abs(out["votes"] - ind.effective_votes) > 0.05)
+    return {"available": True, "stored_tier": ind.tier.value, "stale": stale, **out}
 
 
 @router.delete("/api/indicators/{ip}")

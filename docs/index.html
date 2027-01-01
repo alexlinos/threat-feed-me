@@ -188,7 +188,7 @@
   <div class="wrap">
     <div class="hero">
       <div>
-        <a class="kicker" href="#delivery">New in 2.8: feed governance reports · blast-radius preview · silent-zombie detection →</a>
+        <a class="kicker" href="#delivery">Fixed-threshold consensus · Quick Block · Feed governance reports →</a>
         <h1>The open-source MineMeld replacement<span class="bang">.</span></h1>
         <p class="lede">Threat Feed Me pulls <b>22 free, keyless threat feeds</b> and removes the duplicates,
           like MineMeld did. Then it goes a step further: it notices when feeds are just <b>republishing each
@@ -236,7 +236,7 @@
            poster downloads until the visitor presses play. -->
       <figure class="shot tour">
         <video controls playsinline preload="none" width="1920" height="1080" poster="assets/tour-poster.jpg"
-               aria-label="A 48-second tour of Threat Feed Me v2.8: Guide, Lists, Apps, Feeds, Governance Reports, and Connect">
+               aria-label="A 48-second tour of Threat Feed Me: Guide, Lists, Apps, Feeds, Governance Reports, and Connect">
           <source src="assets/tour.mp4" type="video/mp4">
         </video>
       </figure>
@@ -311,7 +311,7 @@
           <tr><td>EDL feed outputs</td><td>Plain one-per-line lists at <code>/feeds/…</code> that PAN-OS External Dynamic Lists (and every other firewall) take as-is</td></tr>
           <tr><td>TAXII miners</td><td><b>TAXII 2.1</b> collections as feeds (MISP, OpenCTI, ISACs on 2.1)</td></tr>
           <tr><td>TAXII DataFeed (TAXII 1.1 / STIX 1.x)</td><td>A read-only <b>TAXII 2.1</b> server of <b>STIX 2.1</b> Indicators</td></tr>
-          <tr><td>Office 365 and cloud IP-range miners</td><td><b>Application lists</b>: a built-in catalog of Microsoft 365, AWS, Azure, Google, GitHub and Cloudflare lists you switch on per list, kept apart from threat scoring</td></tr>
+          <tr><td>Office 365 and cloud IP-range miners</td><td><b>Application lists</b>: a built-in catalog of Microsoft 365, AWS, Azure, Google, GitHub, Cloudflare, Fastly, Zoom, Atlassian, Okta, Stripe, Oracle Cloud and DigitalOcean lists you switch on per list, kept apart from threat scoring</td></tr>
           <tr><td>A node graph you build and maintain</td><td>Nothing to wire: add a feed and it votes</td></tr>
         </tbody>
       </table>
@@ -319,7 +319,8 @@
       <p class="note"><a href="minemeld.html">The full migration guide</a> covers every common MineMeld use, what carries
         over and what doesn't. Not included: arbitrary processing graphs, TAXII 1.x, or writes over TAXII. Need a full
         threat-intel platform with case management? Pair it with OpenCTI or MISP; Threat Feed Me is the light
-        piece that turns public intel into lists your devices enforce.</p>
+        piece that turns public intel into lists your devices enforce.
+        <a href="opencti.html">Coming from OpenCTI? →</a></p>
     </div>
   </section>
 
@@ -346,16 +347,16 @@
         HaGeZi TIF, Phishunt, DRB-Ra C2, and CyberHost domain feeds), removes duplicates, sorts them into the three lists, and starts serving them,
         then refreshes each feed on its own schedule. Open the dashboard and the set-up guide takes it from
         there. Opt-in sources: <a href="https://github.com/Zikmadol/trapline-ioc" target="_blank" rel="noopener">Trapline IOC</a>
-        and <a href="https://netapi.com/compromised-ips/" target="_blank" rel="noopener">NetAPI Nightwatch</a>
-        first-party honeypots, your own
+        first-party honeypots, <a href="https://carpathian.ai/threat-intelligence" target="_blank" rel="noopener">Carpathian TI</a>,
+        your own
         <a href="https://www.crowdsec.net" target="_blank" rel="noopener">CrowdSec</a> detections and blocklists,
         <a href="https://honeydb.io" target="_blank" rel="noopener">HoneyDB</a> (including sensors <i>you</i>
         operate) and AlienVault OTX.
         Prefer compose? See the
         <a href="https://github.com/alexlinos/threat-feed-me#deploy" target="_blank" rel="noopener">README</a>.
-        Upgrading from 2.4? Read the
+        Upgrading an existing install? Your data survives updates; see the
         <a href="https://github.com/alexlinos/threat-feed-me#upgrading" target="_blank" rel="noopener">upgrade notes</a>
-        first: the High list gets smaller on purpose, and the first start on a large install takes a few minutes.
+        in the README.
       </p>
     </div>
   </section>
@@ -406,9 +407,10 @@
           dropped IPs are likely to return and nudges them up slightly. It never moves an IP onto a stricter list by
           itself; it decides which IPs make the cut when a firewall can only take the top entries.</li>
       </ul>
-      <p class="sub">The lines between High, Medium and Everything are drawn where the scores naturally separate, and held
-        steady so the lists your firewalls pull don't reshuffle every hour. They move only when the feeds themselves
-        change.</p>
+      <p class="sub">The tier thresholds stay fixed (<code>&gt; 1.33</code> independent votes for Medium,
+        <code>&gt; 2.1</code> for IP High, and <code>&gt; 1.85</code> for domain High), so adding or removing a feed
+        never shifts unrelated entries. During an active attack, <b>Quick Block</b> lets you paste attacker IPs or
+        CIDR ranges straight onto High, Medium and Everything without waiting for feed agreement.</p>
       <p class="after-code" style="margin-top:18px">
         Each URL returns plain text, one entry per line, generated live with the whitelist applied.
         The same tiers exist for <b>malicious domains</b> at <code>/feeds/domains/high.txt</code>,
@@ -428,14 +430,15 @@
       <h2>Beyond the firewall</h2>
       <p class="sub">The same consensus lists, delivered to the rest of your stack.</p>
       <div class="cards">
-        <div class="card"><h3>Feed governance report<span class="tag">New in 2.8</span></h3>
+        <div class="card"><h3>Feed governance report</h3>
           <p>On-the-fly printable HTML/PDF, Markdown, and JSON governance report covering every active feed's
             publisher, license, required attributions, live overlap, false-positive history, and Ownership Guard
             posture for audits and change reviews.</p></div>
         <div class="card"><h3>Application allow-lists</h3>
-          <p>Microsoft 365, AWS, Azure, Google, GitHub and Cloudflare lists from a built-in catalog, each linked to
-            the vendor's own documentation and switched on one at a time, served exactly as the vendor publishes
-            them and kept out of threat scoring. A URL builder gives you the exact URL for your firewall.</p></div>
+          <p>Microsoft 365, AWS, Azure, Google, GitHub, Cloudflare, Fastly, Zoom, Atlassian, Okta, Stripe, Oracle
+            Cloud and DigitalOcean lists from a built-in catalog, each linked to the vendor's own documentation and
+            switched on one at a time, served exactly as the vendor publishes them and kept out of threat scoring. A
+            URL builder gives you the exact URL for your firewall.</p></div>
         <div class="card"><h3>CrowdSec</h3>
           <p>Publishes your chosen tier into your CrowdSec Local API as ban decisions, so every bouncer you
             run (nginx, Traefik, Cloudflare, iptables) enforces it. Pulls your own CrowdSec detections, the
@@ -449,9 +452,10 @@
         <div class="card"><h3>UniFi gateways</h3>
           <p>UDMs can't poll a URL, so Threat Feed Me pushes your IP list into UniFi network lists after every
             refresh, no CyberSecure required. For domains, use a DNS filter with the domain list URLs.</p></div>
-        <div class="card"><h3>Proof it's working</h3>
-          <p>Every URL on the dashboard says when it was last polled and by what ("by FortiGate"), and every
-            feed shows its health, uniqueness and overlap, so a dead feed or a typo'd URL can't hide.</p></div>
+        <div class="card"><h3>Quick Block</h3>
+          <p>Under active attack? Paste attacker IPs or CIDR ranges (defanged notation and trailing ports supported)
+            straight onto High, Medium and Everything, and push immediately to UniFi and CrowdSec. Protected by
+            safety, never-block and whitelist guards, with optional 24-hour or 7-day expiry.</p></div>
         <div class="card"><h3>Live Radar<span class="tag">Daily</span></h3>
           <p>Public observatory tracking daily cloud and SaaS IP range churn across 17 vendors plus live health,
             freshness, and overlap across keyless threat feeds. <a href="radar.html">Open Threat Feed Me Radar →</a></p></div>
@@ -489,6 +493,7 @@
     <div>
       Free &amp; open source (MIT) ·
       <a href="radar.html">Live Radar</a> ·
+      <a href="opencti.html">vs OpenCTI</a> ·
       <a href="https://github.com/alexlinos/threat-feed-me" target="_blank" rel="noopener">github.com/alexlinos/threat-feed-me</a>
     </div>
     <div style="margin-top:8px">Feed it threats. It's always hungry.</div>

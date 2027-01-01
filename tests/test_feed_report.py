@@ -80,7 +80,11 @@ def test_build_feed_report_and_markdown_no_raw_indicator_leak(db: Database):
         feed_type=FeedType.CUSTOM,
         enabled=True,
     ), added_by="dashboard")
+    # Shipped once, gone from the metadata since: not the operator's own feed.
+    db.add_feed(FeedSource(name="old_shipped_feed", url="https://example.net/old.txt",
+                           feed_type=FeedType.THREAT_INTEL, enabled=False), added_by="sync-defaults")
 
+    db.add_indicators_bulk([("203.0.113.10", {}), ("203.0.113.11", {})], source="old_shipped_feed", kind="ip")
     db.add_indicators_bulk([("203.0.113.10", {}), ("203.0.113.11", {})], source="tweetfeed_ips", kind="ip")
     db.add_indicators_bulk([("203.0.113.10", {}), ("198.51.100.20", {})], source="dataplane_sshpwauth", kind="ip")
     db.add_indicators_bulk([("198.51.100.30", {})], source="trapline_ioc", kind="ip")
@@ -107,7 +111,11 @@ def test_build_feed_report_and_markdown_no_raw_indicator_leak(db: Database):
     assert ex["tiers"]["domain_total"] == 1
     assert ex["tiers"]["domain_high"] == 1
     assert ex["tiers"]["domain_medium"] == 1
-    assert len(report["catalog_feeds"]) == 4
+    assert len(report["catalog_feeds"]) == 5
+    # The switched-off copy holds all of tweetfeed_ips, and is not named for it.
+    tweet = next(r for r in report["catalog_feeds"] if r["name"] == "tweetfeed_ips")
+    assert tweet["top_overlap"]["feed"] == "dataplane_sshpwauth"
+    assert tweet["top_overlap"]["holds"] is False
     assert len(report["custom_feeds"]) == 1
     cert_row = next(r for r in report["catalog_feeds"] if r["name"] == "cert_pl")
     assert cert_row["authoritative"] is True
@@ -166,3 +174,16 @@ def test_report_endpoints_json_md_and_html(db: Database, monkeypatch):
     assert "tweetfeed_ips" in body
     assert "fonts.googleapis.com" not in body
     assert "\u2014" not in body
+
+
+def test_overlap_says_which_feed_is_inside_which(tmp_path):
+    db = Database(str(tmp_path / "overlap.db"))
+    for name in ("big_feed", "small_feed"):
+        db.add_feed(FeedSource(name=name, url=f"https://example.net/{name}.txt",
+                               feed_type=FeedType.CUSTOM, enabled=True), added_by="dashboard")
+    ips = [(f"203.0.113.{i}", {}) for i in range(1, 11)]
+    db.add_indicators_bulk(ips, source="big_feed", kind="ip")
+    db.add_indicators_bulk(ips[:4], source="small_feed", kind="ip")
+    md = render_feed_report_markdown(build_feed_report(db, {}))
+    assert "holds 100% of `small_feed`" in md
+    assert "100% in `big_feed`" in md

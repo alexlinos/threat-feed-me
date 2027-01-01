@@ -664,8 +664,10 @@ class FeedIngestor:
         # the log tracks what actually entered the corpus.
         self.ingested_values: Dict[str, Set[str]] = {}
 
-    def fetch_feed(self, feed: FeedSource) -> Union[List[Dict], _NotModified]:
-        """Fetch indicators from a feed source.
+    def fetch_feed(self, feed: FeedSource,
+                   download: Optional[Callable] = None) -> Union[List[Dict], _NotModified]:
+        """Fetch indicators from a feed source. `download`, when given, stands
+        in for download_feed: it returns that call's result, or raises.
 
         Returns a list of dicts: {'ip': str, 'cidr': Optional[str]}. For
         netblocks the network address is stored as 'ip' and the full CIDR
@@ -678,34 +680,9 @@ class FeedIngestor:
         Feeds with a custom scraper (feed.scraper) use registered scraper logic
         instead of a plain HTTP GET.
         """
-        logger.info(f"Fetching feed: {feed.name}")
-
-        self._pending_validators = None
-        # Arm the connect-time SSRF guard for every connection this fetch
-        # opens on this thread (generic GET, scrapers, pagination, redirects).
-        guard_was = getattr(_ssrf_guard, "active", False)
-        _ssrf_guard.active = not self.allow_private_urls
-        try:
-            if feed.scraper:
-                scraper_fn = self._SCRAPERS.get(feed.scraper)
-                if not scraper_fn:
-                    raise RuntimeError(
-                        f"Scraper '{feed.scraper}' not registered for feed '{feed.name}'"
-                    )
-                content = scraper_fn(self, feed)
-                if content is NOT_MODIFIED:
-                    return NOT_MODIFIED
-            elif feed.local_file:
-                content = self._read_local_file(feed.url)
-            else:
-                content = self._fetch_url(feed)
-                if content is NOT_MODIFIED:
-                    return NOT_MODIFIED
-        except Exception as e:
-            logger.error(f"Failed to fetch {feed.name}: {_redact(e, self._key_secret(feed))}")
-            raise
-        finally:
-            _ssrf_guard.active = guard_was
+        content = (download or self.download_feed)(feed)
+        if content is NOT_MODIFIED:
+            return NOT_MODIFIED
 
         want_ipv6 = (
             self.ingest_ipv6
@@ -726,6 +703,35 @@ class FeedIngestor:
                 f"indicators ({len(content)} bytes) — treating as a failed fetch"
             )
         return parsed
+
+    def download_feed(self, feed: FeedSource) -> Union[str, _NotModified]:
+        """The network half of fetch_feed: the feed's raw content. Everything
+        thread-bound (the SSRF guard) is armed and released in here, so it can
+        run on another thread; `_pending_validators` lives on the instance, so
+        parallel downloads each need their own (pipeline.fetch_feeds copies)."""
+        logger.info(f"Fetching feed: {feed.name}")
+
+        self._pending_validators = None
+        # Arm the connect-time SSRF guard for every connection this fetch
+        # opens on this thread (generic GET, scrapers, pagination, redirects).
+        guard_was = getattr(_ssrf_guard, "active", False)
+        _ssrf_guard.active = not self.allow_private_urls
+        try:
+            if feed.scraper:
+                scraper_fn = self._SCRAPERS.get(feed.scraper)
+                if not scraper_fn:
+                    raise RuntimeError(
+                        f"Scraper '{feed.scraper}' not registered for feed '{feed.name}'"
+                    )
+                return scraper_fn(self, feed)
+            if feed.local_file:
+                return self._read_local_file(feed.url)
+            return self._fetch_url(feed)
+        except Exception as e:
+            logger.error(f"Failed to fetch {feed.name}: {_redact(e, self._key_secret(feed))}")
+            raise
+        finally:
+            _ssrf_guard.active = guard_was
 
     def _key_secret(self, feed: FeedSource) -> Tuple[str, ...]:
         """The live value (raw and percent-encoded) of a feed's URL-embedded
@@ -992,10 +998,11 @@ class FeedIngestor:
             return parse_domain_feed_content(content)
         return parse_feed_content(content, include_ipv6=bool(include_ipv6 or self.ingest_ipv6))
 
-    def ingest_feed(self, feed: FeedSource) -> int:
-        """Fetch and ingest all indicators from a feed"""
+    def ingest_feed(self, feed: FeedSource, download: Optional[Callable] = None) -> int:
+        """Fetch and ingest all indicators from a feed. `download` hands over
+        content fetched earlier (see fetch_feed)."""
         try:
-            entries = self.fetch_feed(feed)
+            entries = self.fetch_feed(feed, download) if download else self.fetch_feed(feed)
 
             if entries is NOT_MODIFIED:
                 # Upstream content is unchanged, so re-parsing is skipped --

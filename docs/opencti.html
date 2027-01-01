@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threat Feed Me vs OpenCTI for perimeter blocking</title>
+<meta name="description" content="OpenCTI is a threat-intel workbench. Threat Feed Me is a perimeter blocker: one Docker container, 22 free feeds, overlap discounting, firewall safety rails, Quick Block, and TAXII 2.1 pairing with OpenCTI.">
+<link rel="canonical" href="https://threatfeedme.app/opencti.html">
+<link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Threat Feed Me vs OpenCTI for perimeter blocking">
+<meta property="og:description" content="OpenCTI is a CTI workbench. Threat Feed Me is a perimeter blocker in one container, and pairs with OpenCTI over TAXII 2.1.">
+<meta property="og:url" content="https://threatfeedme.app/opencti.html">
+<meta property="og:image" content="https://threatfeedme.app/assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Threat Feed Me vs OpenCTI for perimeter blocking">
+<meta name="twitter:description" content="OpenCTI is a CTI workbench. Threat Feed Me is a perimeter blocker in one container, and pairs with OpenCTI over TAXII 2.1.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Threat Feed Me an OpenCTI alternative?", "acceptedAnswer": {"@type": "Answer", "text": "For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or Graylog, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management."}}, {"@type": "Question", "name": "When should I still use OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Keep OpenCTI when you need a full threat-intelligence platform: threat-actor dossiers, MITRE ATT&CK mapping, STIX relationship graphs, analyst investigations, enrichment pipelines and multi-team intelligence sharing."}}, {"@type": "Question", "name": "Can I use Threat Feed Me alongside OpenCTI?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Graylog enrichment, Quick Block and CrowdSec pushes."}}, {"@type": "Question", "name": "Does it work with my existing firewalls?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It serves plain-text, CSV and JSON lists for FortiGate, Palo Alto EDL, Sophos, SonicWall, Check Point, Cisco, pfSense, OPNsense, Pi-hole and AdGuard Home, publishes directly to CrowdSec and UniFi, and exposes a read-only TAXII 2.1 server."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "Open-source, on-prem threat-intelligence aggregator: free threat feeds, deduplicated and ranked by how many unrelated feeds agree, as firewall block lists (EDLs), TAXII 2.1 in and out, Quick Block, and publishing to CrowdSec and UniFi."}</script>
+<style>
+  :root{
+    --bg:#0e131a; --panel:#141b24; --panel-2:#10161e; --raised:#17202b;
+    --border:#1f2a37; --border-2:#2a3646;
+    --text:#e4e9f0; --text-2:#b9c4d2; --muted:#93a0b2; --dim:#7d8a9b;
+    --green:#10b981; --green-bright:#34d399; --green-deep:#11281f;
+    --purple:#a78bfa; --red:#f87171; --amber:#fbbf24;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:"Plus Jakarta Sans",Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;background:var(--bg)}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--green-bright);text-decoration:none}
+  a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--green-bright);outline-offset:2px}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ---- top bar ---- */
+  .nav{position:sticky;top:0;z-index:10;background:rgba(14,19,26,.88);backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+  .nav .brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:800;font-size:1.05rem}
+  .nav .brand:hover{text-decoration:none}
+  .nav .brand svg{width:32px;height:32px}
+  .nav .brand .bang{color:var(--red)}
+  .nav .links{display:flex;gap:20px;margin-left:auto;font-size:.92rem}
+  .nav .links a{color:var(--muted)}
+  .nav .links a:hover{color:var(--text);text-decoration:none}
+  .nav .gh{color:var(--text);border:1px solid var(--border-2);border-radius:9px;padding:6px 12px;font-weight:600;font-size:.88rem}
+  .nav .gh:hover{border-color:var(--green);text-decoration:none}
+
+  /* ---- hero ---- */
+  header{padding:64px 0 36px;background:
+    radial-gradient(ellipse 60% 70% at 18% 40%,rgba(52,211,153,.13),transparent 70%)}
+  .kicker{display:inline-block;font-family:var(--mono);font-size:.78rem;color:var(--green-bright);
+    border:1px solid #1e4a37;border-radius:999px;padding:4px 12px;background:#0c1f17}
+  h1{margin:16px 0 14px;font-size:2.6rem;line-height:1.08;font-weight:800;letter-spacing:-.03em}
+  h1 .bang{color:var(--red)}
+  .lede{font-size:1.15rem;color:var(--text-2);margin:0;max-width:740px}
+  .lede b{color:var(--text)}
+
+  /* ---- sections ---- */
+  section{padding:64px 0;border-top:1px solid var(--border)}
+  h2{font-size:1.75rem;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 26px;font-size:1.02rem;max-width:760px}
+  .sub b{color:var(--text-2)}
+
+  /* ---- code block ---- */
+  .code{background:#0b1016;border:1px solid var(--border-2);border-radius:14px;overflow:hidden}
+  .code-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel)}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:var(--red)} .dot.y{background:var(--amber)} .dot.g{background:var(--green-bright)}
+  .code-title{margin-left:6px;font-family:var(--mono);font-size:.8rem;color:var(--dim)}
+  .copy-btn{margin-left:auto;font-family:var(--mono);font-size:.78rem;background:var(--panel-2);color:var(--muted);
+    border:1px solid var(--border-2);border-radius:8px;padding:5px 11px;cursor:pointer;transition:.15s;min-height:32px}
+  .copy-btn:hover,.copy-btn.done{color:var(--green-bright);border-color:var(--green)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:.9rem;line-height:1.65;color:#d6dde6}
+  pre .c{color:var(--dim)} pre .k{color:var(--green-bright)} pre .s{color:var(--amber)}
+  .after-code{color:var(--muted);font-size:.93rem;margin-top:14px}
+  .after-code code{font-family:var(--mono);font-size:.85em;background:var(--panel);border:1px solid var(--border-2);
+    border-radius:6px;padding:1px 6px;color:var(--green-bright)}
+
+  /* ---- cards + tables ---- */
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px}
+  .card h3{margin:0 0 8px;font-size:1.08rem}
+  .card p{margin:0;color:var(--muted);font-size:.94rem}
+  .table-wrap{overflow-x:auto}
+  .map{width:100%;border-collapse:separate;border-spacing:0;font-size:.93rem;background:var(--panel);
+    border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .map th,.map td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);vertical-align:top}
+  .map th{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);font-weight:700;background:var(--panel-2)}
+  .map td:first-child{color:var(--text);font-weight:650;width:24%}
+  .map td:nth-child(2){color:var(--muted);width:36%}
+  .map td:nth-child(3){color:var(--text-2);width:40%}
+  .map tr:last-child td{border-bottom:0}
+  .map code{font-family:var(--mono);font-size:.85em;color:var(--green-bright)}
+  ol.mig{padding-left:22px;color:var(--muted)} ol.mig li{margin:12px 0} ol.mig b{color:var(--text-2)}
+  ol.mig code{font-family:var(--mono);font-size:.85em;color:var(--green-bright)}
+  .faq dt{font-weight:700;margin-top:18px} .faq dd{margin:6px 0 0;color:var(--muted)}
+  .note{color:var(--muted);font-size:.92rem;margin-top:14px}
+  .tm{color:var(--dim);font-size:.82rem;margin-top:10px}
+
+  /* ---- footer ---- */
+  footer{border-top:1px solid var(--border);padding:40px 0 64px;text-align:center;color:var(--dim);font-size:.9rem}
+  footer a{color:var(--muted)}
+  footer .logo{height:34px;width:auto;margin-bottom:14px}
+
+  @media (max-width:860px){
+    h1{font-size:2.1rem}
+    .nav .links{display:none}
+    .nav .gh{margin-left:auto}
+  }
+  @media (max-width:720px){
+    .cards{grid-template-columns:1fr}
+    header{padding:36px 0 20px}
+    h2{font-size:1.45rem}
+    section{padding:44px 0}
+  }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M22 74 C12 90 27 102 19 120" stroke="#0c9064" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M24 101 C13 95 6 99 3 107 C13 111 20 108 24 101 Z" fill="#0c9064"/><g transform="translate(24 60)"><g transform="rotate(-10)"><path d="M0 0 C-7 -10 -1 -24 14 -30 C40 -40 70 -32 84 -8 L86 0 L79 8 L72 0 L65 8 L58 0 L51 8 L44 0 L37 8 L30 0 L23 7 L16 0 Z" fill="#10b981"/></g><g transform="rotate(10)"><path d="M0 0 C-7 10 -1 24 14 30 C40 40 70 32 84 8 L86 0 L80 0 L73 -8 L66 0 L59 -8 L52 0 L45 -8 L38 0 L31 -8 L24 0 L16 0 Z" fill="#0c9064"/></g></g><circle cx="117" cy="60" r="6.5" fill="#f87171"/></svg><span>Threat Feed Me<span class="bang">!</span></span></a>
+    <div class="links"><a href="index.html#walkthrough">Walkthrough</a><a href="radar.html">Radar</a><a href="minemeld.html">From MineMeld</a><a href="#compare">Compare</a><a href="#pair">Pair with OpenCTI</a><a href="#deploy">Deploy</a></div>
+    <a class="gh" href="https://github.com/alexlinos/threat-feed-me" target="_blank" rel="noopener">GitHub →</a>
+  </div>
+</nav>
+
+<header class="page">
+  <div class="wrap">
+    <span class="kicker">Coming from OpenCTI</span>
+    <h1>OpenCTI is a CTI workbench.<br>Threat Feed Me is a perimeter blocker<span class="bang">.</span></h1>
+    <p class="lede">If you stood up OpenCTI, OpenSearch, RabbitMQ, Redis, MinIO and a pile of connector containers
+      just to hand your firewall a clean block list, there is a lighter tool for that job. Threat Feed Me runs in
+      <b>one container</b>, turns <b>22 free feeds</b> into safe firewall lists in five minutes, and pairs cleanly
+      with OpenCTI over <b>TAXII 2.1</b> when you run both.</p>
+  </div>
+</header>
+
+<main>
+  <section id="compare">
+    <div class="wrap">
+      <h2>Perimeter blocking, side by side</h2>
+      <p class="sub">Stop running a full threat-intelligence platform just to feed FortiGate, PAN-OS, Check Point, Cisco Secure Firewall, Sophos or Graylog.</p>
+      <div class="table-wrap">
+      <table class="map">
+        <thead><tr><th>Perimeter job</th><th>OpenCTI</th><th>Threat Feed Me</th></tr></thead>
+        <tbody>
+          <tr><td>Footprint</td><td>Multi-service stack (OpenSearch/ES, RabbitMQ, Redis, MinIO, workers and per-feed connector containers; typically 8 to 16 GB RAM)</td><td><b>1 Docker container, ~1 GB RAM</b> (runs on a Synology NAS or tiny VM), SQLite on one volume</td></tr>
+          <tr><td>Time to first firewall block</td><td>Hours of stack setup, connectors, stream filters and firewall glue</td><td><b>5 minutes</b>: <code>docker run</code>, copy <code>/feeds/medium.txt</code>, paste into your firewall</td></tr>
+          <tr><td>Built-in feeds</td><td>Bring and maintain separate connector containers for each feed</td><td><b>22 free, keyless feeds</b> built in, each refreshed on its own schedule</td></tr>
+          <tr><td>Echo-chamber protection</td><td>Scores per connector config; does not discount feeds that republish each other</td><td><b>Overlap and republisher discounting</b> with fixed thresholds so copies never fake High confidence</td></tr>
+          <tr><td>Firewall safety rails</td><td>Built for analysis, not enforcement; easy to push shared CDNs or internal space</td><td><b>Safety floor, Ownership Guard and Never-Block</b> enforced at output so Cloudflare, M365, Google DNS and your own WAN stay reachable</td></tr>
+          <tr><td>Firewall delivery</td><td>TAXII and live streams, with manual shaping for vendor quirks</td><td>Firewall-shaped URLs (<code>?hosts=1&amp;family=4&amp;limit=N</code>), adaptive URL builder, "last polled by FortiGate" proof, plus direct <b>CrowdSec</b> bouncer publishing (and <b>UniFi</b> gateway push for branch offices)</td></tr>
+          <tr><td>Log enrichment (Graylog &amp; SIEMs)</td><td>GraphQL API, TAXII or custom lookup connectors</td><td><b>HTTP JSON lookup</b> (<code>/api/lookup/&lt;ip-or-domain&gt;</code>) for Graylog's HTTP JSONPath adapter (and any SIEM) to enrich both <b>endpoint</b> and <b>firewall</b> logs in real time with tier, votes and reporting feeds (<a href="graylog.html">Graylog guide</a>)</td></tr>
+          <tr><td>Active-attack response</td><td>Create an indicator and wait for stream/export pipeline</td><td><b>Quick Block</b>: paste attacker IPs or CIDRs (including defanged notation or <code>IP:port</code>) straight onto every IP list with immediate CrowdSec/gateway push and optional 24-hour or 7-day expiry</td></tr>
+          <tr><td>SaaS and cloud allow-lists</td><td>Not built for vendor EDL allow-lists</td><td><b>Application allow-lists</b> for 14 vendors including Microsoft 365, AWS, Azure, Google, GitHub, Cloudflare, Zoom and Okta</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="when">
+    <div class="wrap">
+      <h2>When you do want OpenCTI (and when to pair them)</h2>
+      <p class="sub">They solve different jobs. Using the right one for each keeps both simpler.</p>
+      <div class="cards">
+        <div class="card">
+          <h3>Keep OpenCTI for analyst work</h3>
+          <p>Threat-actor tracking, STIX relationship graphs, MITRE ATT&amp;CK mapping, case management, enrichment
+            pipelines, and sharing intelligence across teams. Threat Feed Me does not try to replace any of that.</p>
+        </div>
+        <div class="card">
+          <h3>Use Threat Feed Me at the perimeter</h3>
+          <p>Turning public and internal intel into deduplicated, safety-checked block lists that firewalls, DNS
+            filters and CrowdSec bouncers enforce directly, enriching <b>endpoint</b> and <b>firewall</b> logs in
+            Graylog via the JSON lookup connector, and using Quick Block when an attack is already hitting you.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pair">
+    <div class="wrap">
+      <h2>Already running OpenCTI? Pair them in two minutes</h2>
+      <p class="sub">OpenCTI stays your investigation workbench; Threat Feed Me becomes the hardened enforcement edge.</p>
+      <ol class="mig">
+        <li><b>OpenCTI to Threat Feed Me (TAXII 2.1 in):</b> In Threat Feed Me under <i>Feeds → Add feed</i>, choose
+          format <i>TAXII 2.1 collection</i>, paste your OpenCTI collection URL
+          (<code>.../taxii2/root/collections/&lt;id&gt;/</code>), tick <i>needs a key</i>, and set
+          <code>Bearer &lt;token&gt;</code> via <b>Set key</b>. Only unconditional indicator patterns are read;
+          revoked and expired indicators drop out automatically.</li>
+        <li><b>Threat Feed Me to OpenCTI (TAXII 2.1 out):</b> Point OpenCTI's TAXII 2.1 connector at
+          <code>http://&lt;server&gt;:8080/taxii2/</code> if you want your consensus High, Medium and Everything tiers
+          visible inside OpenCTI with stable STIX 2.1 IDs.</li>
+        <li><b>Enforce safely:</b> Let Threat Feed Me handle firewall URLs, Ownership Guard, Never-Block, CrowdSec
+          bouncer pushes, Graylog log enrichment, and Quick Block while OpenCTI stays focused on investigations.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="deploy">
+    <div class="wrap">
+      <h2>Deploy in one command</h2>
+      <p class="sub">Multi-arch image (amd64 and arm64). No accounts, no API keys.</p>
+      <div class="code">
+        <div class="code-head">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <span class="code-title">bash: run the published image</span>
+          <button class="copy-btn" data-copy="run">Copy</button>
+        </div>
+<pre id="run"><span class="k">docker</span> run -d --name threat-feed-me --restart unless-stopped -p <span class="s">8080:8080</span> \
+  -v threatfeedme-data:/app/data alexlinos/threat-feed-me:latest
+<span class="c"># then open the dashboard at http://&lt;this-server-ip&gt;:8080</span></pre>
+      </div>
+      <p class="after-code">Copy <code>/feeds/medium.txt</code> into your firewall, or see the
+        <a href="index.html#firewalls">firewall list</a> and
+        <a href="https://github.com/alexlinos/threat-feed-me#deploy">README</a> for Compose and Synology set-up.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <dl class="faq">
+        <dt>Is Threat Feed Me an OpenCTI alternative?</dt>
+        <dd>For perimeter blocking, yes. If you only need clean, deduplicated block lists for firewalls, DNS filters, CrowdSec or Graylog, Threat Feed Me replaces a multi-service OpenCTI stack with one Docker container and 22 built-in feeds. It is not a replacement for threat-actor tracking, STIX relationship graphs or case management.</dd>
+        <dt>When should I still use OpenCTI?</dt>
+        <dd>Keep OpenCTI when you need a full threat-intelligence platform: threat-actor dossiers, MITRE ATT&amp;CK mapping, STIX relationship graphs, analyst investigations, enrichment pipelines and multi-team intelligence sharing.</dd>
+        <dt>Can I use Threat Feed Me alongside OpenCTI?</dt>
+        <dd>Yes. Add your OpenCTI TAXII 2.1 collection as a feed in Threat Feed Me so OpenCTI stays your analyst workbench while Threat Feed Me handles overlap discounting, firewall safety rails, shaped list URLs, Graylog enrichment, Quick Block and CrowdSec pushes.</dd>
+        <dt>Does it work with my existing firewalls?</dt>
+        <dd>Yes. It serves plain-text, CSV and JSON lists for FortiGate, Palo Alto EDL, Sophos, SonicWall, Check Point, Cisco, pfSense, OPNsense, Pi-hole and AdGuard Home, publishes directly to CrowdSec and UniFi, and exposes a read-only TAXII 2.1 server.</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="logo" src="assets/logo.svg" alt="Threat Feed Me!">
+    <div>
+      Free &amp; open source (MIT) ·
+      <a href="index.html">Home</a> ·
+      <a href="radar.html">Live Radar</a> ·
+      <a href="minemeld.html">From MineMeld</a> ·
+      <a href="https://github.com/alexlinos/threat-feed-me" target="_blank" rel="noopener">github.com/alexlinos/threat-feed-me</a>
+    </div>
+    <p class="tm">OpenCTI is a trademark of Filigran. Threat Feed Me is an independent open-source project, not
+      affiliated with or endorsed by Filigran. Product names are used only to describe compatibility.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var el = document.getElementById(btn.dataset.copy);
+      navigator.clipboard.writeText(el.innerText).then(function(){
+        var old = btn.textContent;
+        btn.textContent = 'Copied ✓';
+        btn.classList.add('done');
+        setTimeout(function(){ btn.textContent = old; btn.classList.remove('done'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

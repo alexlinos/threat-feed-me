@@ -123,7 +123,7 @@ def test_preview_ip_feed_ownership_guard_never_block_and_promotions(db: Database
     cfg = {
         "safety": {"drop_private_reserved": True, "protect_known_good": False},
         "ownership_guard": {"enabled": True, "remote_enabled": False},
-        "scoring": {"tiering": {"medium_floor": 1.1, "high_floor": 2.0}},
+        "scoring": {"tiering": {"medium_threshold": 1.1, "high_threshold": 2.0}},
     }
 
     res = preview_feed_impact(

@@ -36,17 +36,14 @@ always hungry.
   <img src="docs/assets/screens/lists.png" alt="The Block lists view: High, Medium and Everything lists for IPs and domains, each with its URL, live count and last-polled line" width="100%">
 </p>
 
-**New in 2.7:** application allow-lists. A built-in catalog of Microsoft 365
-(all four clouds), AWS, Azure, Google, Google Cloud, GitHub, Cloudflare,
-Fastly, Zoom, Atlassian, Okta, Stripe, Oracle Cloud and DigitalOcean lists,
-each linked to the vendor's own documentation and switched on one at a time,
-served strictly as the vendor publishes them. A firewall URL builder under every
-list: pick FortiGate, Palo Alto, Sophos, pfSense and more, and copy the exact
-URL. And `?family=4|6` on every list for firewalls that take one IP version.
-Live daily cloud IP churn and public feed health/overlap telemetry are also
+Also included: **Quick Block** for forcing attacker IPs straight onto every IP
+list during an active attack, **Application allow-lists** (Microsoft 365 in all
+four clouds, AWS, Azure, Google, Google Cloud, GitHub, Cloudflare, Fastly, Zoom,
+Atlassian, Okta, Stripe, Oracle Cloud and DigitalOcean, served strictly as the
+vendor publishes them), **Feed Governance Reports**, a firewall URL builder
+under every list, and `?family=4|6` for firewalls that take one IP version.
+Live daily cloud IP churn and public feed health/overlap telemetry are
 published on [Threat Feed Me Radar](https://threatfeedme.app/radar.html).
-Coming from 2.4 or earlier? See [Upgrading](#upgrading) first: High gets
-smaller on purpose.
 
 ### Coming from MineMeld?
 
@@ -71,7 +68,8 @@ or pushing PAN-OS Dynamic Address Groups. The
 [migration guide](https://threatfeedme.app/minemeld.html)
 goes through every common MineMeld use. If you need a full threat-intel platform with case
 management, look at OpenCTI or MISP; Threat Feed Me is the lightweight piece
-that turns public intel into lists your devices enforce.
+that turns public intel into lists your devices enforce. Coming from OpenCTI?
+See [OpenCTI vs Threat Feed Me for perimeter blocking](https://threatfeedme.app/opencti.html).
 
 ## Deploy
 
@@ -121,7 +119,7 @@ on-prem; feeds are pulled inbound only.
   - *Covered by a feed that is already on:* CERT.PL, HaGeZi fake, PhishTank
     online-valid, and the auth-walled abuse.ch ThreatFox export (the keyless
     ThreatFox IOC mirror ships enabled).
-  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), NetAPI Nightwatch (48h honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems).
+  - *Niche or very large:* ThreatView domains, ThreatView high-confidence IPs, Trapline IOC (AI-infra/honeypot IPs, CC BY 4.0), Vetter (IPs caught attacking its own servers; free for your own systems), ThreatCluster domains and IPs (fake download sites and similar, last 30 days; free for your own systems), Carpathian TI (CC BY 4.0).
   - *No longer updated:* the Cisco Talos sample list from Snort.org, unchanged
     since May 2026. An old list still counts as a vote, so leave it off unless
     Cisco starts updating it again.
@@ -272,17 +270,20 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   feeds from the dashboard, including your own custom URL or local-file feeds.
   Switching a feed off takes the entries only it listed off
   every list at once.
+- **Quick Block**: during an attack, paste the attacker's IPs or ranges and
+  they go on every IP list at once, without waiting for a feed to report them
+  ([how it works](#quick-block)).
 - **Force refresh, scheduling & retention**: Refresh all feeds (or one) on
   demand, set the default refresh interval for feeds that don't set their own (60 minutes out of the box), and set how long
   an IP is kept after it drops out of every feed (default 14 days; `0` = keep
   forever), all from the dashboard's System view, no restart needed
 - **Deduplication**: Merge duplicate IPs across feeds with source tracking
 - **Confidence Scoring**: High/Medium/Low tiers based on:
-  - **Effective independent votes**: sources are discounted by their
-    measured overlap so echoing feeds count as one witness, and tier
-    boundaries are found from the live vote distribution rather than fixed
-    thresholds. Full algorithm:
-    [How confidence tiering works](#how-confidence-tiering-works).
+  - **Effective independent votes**: sources are discounted by declared
+    republishers and current-listing overlap over enabled feeds so echoing
+    feeds count as one witness, and compared against fixed thresholds per kind
+    so adding or removing a feed never shifts unrelated entries. Full
+    algorithm: [How confidence tiering works](#how-confidence-tiering-works).
   - Feed reputation, equal for every feed by default and *earned* from there:
     flagging false positives automatically lowers the offending feed's weight
   - Age decay
@@ -293,7 +294,7 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
   The whitelist dialog shows which feed(s) reported the IP, and a reason
   (false positive / risk accepted / internal asset). Flagging a **false
   positive** lowers that feed's reputation, so a noisy feed's indicators score
-  lower — and a feed flagged past the *degraded* threshold also loses its
+  lower, and a feed flagged past the *degraded* threshold also loses its
   authoritative force-HIGH privilege for domains until the flags are cleared
   (self-heals when the whitelist entry is removed). Click a feed's **⚠ N FP** badge to review what
   it was penalized for and forgive individual flags or all of them; the
@@ -380,8 +381,8 @@ score, votes and sources, and the whitelist (by IP, CIDR, domain or
 
 **The one-sentence version.** An IP is dangerous only if *independent*
 sources agree on it, so we count **effective votes**, not raw sources, and
-draw the High/Medium/Low lines from the shape of the vote distribution so the
-tiers stay meaningful as the feed roster changes.
+compare the total against fixed High/Medium thresholds so adding or removing a
+feed never moves unrelated indicators.
 
 **The problem, in plain terms.** Treat every feed as an independent witness
 and you get fooled. Public feeds aren't independent: Emerging Threats bundles
@@ -394,17 +395,24 @@ That's a lie in your blocklist.
 **The fix, as four questions.** Instead of trusting the raw count, each IP
 goes through four checks:
 
-1. **Is this a real agreement?** *(overlap discount)*: We measure how much
-   each pair of feeds overlaps. Two feeds that are 90% the same list are one
-   witness, not two. Their votes get heavily discounted; near-disjoint feeds
-   keep full weight. So `spamhaus_drop + et_block + bbcan177` agreeing on a
-   DROP range is worth ~1.1 votes, not 3.
+1. **Is this a real agreement?** *(lineage and overlap discount)*: Two feeds
+   count as one witness when one is declared to republish the other
+   (`scoring.tiering.republishes`), regardless of that day's overlap.
+   Otherwise, we measure overlap over current active listings of enabled
+   feeds (switched-off feeds are excluded). Two feeds that are 90% the same
+   list are one witness, not two; near-disjoint feeds keep full weight. So
+   `spamhaus_drop + et_block` agreeing on a DROP range is worth ~1.0 vote, not
+   2, while `spamhaus_drop` and `dshield_block` stay independent of each other.
+   The vote total is taken as the best any subset of reporting sources
+   supports, so one more listing can never lower an indicator's vote count.
 2. **Is the witness reliable?** *(reputation weight)*: Every feed starts at
    full weight (1.0). Flag a false positive from the dashboard and that feed's
-   weight drops automatically, so its IPs score lower. The penalty lasts as
-   long as your whitelist entry does: remove the entry, or clear the flag in
-   the feed's ⚠ FP dialog, and the weight comes back. It doesn't fade on a
-   timer.
+   weight drops automatically, scaling both its effective vote and its score
+   contribution. The penalty lasts as long as your whitelist entry does: remove
+   the entry, or clear the flag in the feed's ⚠ FP dialog, and the weight comes
+   back. It doesn't fade on a timer. The reputation part of the score takes the
+   strongest reporting source (`max`), so adding a noisy witness can never
+   lower an indicator's score.
 3. **Is the sighting fresh?** *(recency weight)*: A scan from three days ago
    matters less than one from an hour ago. The recency part of the score
    halves every 72 hours (`scoring.decay_half_life_hours`).
@@ -431,28 +439,34 @@ one is discarded and the current model stays.
 
 **Where the tier lines come from.** After those weights, every IP has one
 number: its *effective votes* (how many genuinely independent, reputable,
-fresh witnesses it has). We then look at the shape of all those numbers,
-find the natural gaps in the crowd, and draw the cut lines there:
+active witnesses it has). That total is compared against fixed thresholds
+(strictly greater than):
 
-- **Medium**: more than one real, independent vote (corroborated by
-  something non-redundant).
-- **High**: more than two independent votes, plus at least one curated
-  threat-intel feed (`require_threat_intel`). The cleanest list. For
-  **domains**, where blocklists aggregate each other so heavily that
-  corroboration collapses toward one witness, a primary curator
-  (`authoritative_domain_feeds`: URLhaus (both keyed feeds, opt-in), CERT.PL) also puts a domain in
-  High on its own word, and loses that privilege if its false-positive rate
-  degrades.
+- **Medium**: more than `1.33` effective votes (`scoring.tiering.medium_threshold`).
+- **High**: more than `2.1` effective votes (`scoring.tiering.high_threshold`)
+  for IPs, or more than `1.85` (`scoring.tiering.domain_high_threshold`) for
+  domains, plus at least one curated threat-intel feed
+  (`require_threat_intel`). The cleanest list. For **domains**, where
+  blocklists aggregate each other so heavily that corroboration collapses
+  toward one witness, a trusted curator (`authoritative_domain_feeds`:
+  OpenPhish, Phishunt, C2IntelFeeds, and the opt-in URLhaus and CERT.PL feeds)
+  also puts a domain in High on its own word, and loses that privilege if its
+  false-positive rate degrades.
 
-A fresh or tiny database falls back to exactly these floors.
+The dashboard shows this for your install: each list card states what an entry
+needs, and **Whitelist…** next to any entry on the Indicators page adds up its
+votes feed by feed.
 
-**Why the lines stay put.** Recomputing tier boundaries every hour would
-silently re-bucket live firewall IPs as feeds age in and out (e.g. AbuseIPDB's
-3-day list cycling), churn you'd see as noise in your blocklist. So the
-boundaries are held stable and only redrawn when the vote distribution
-*actually* moves: any decile drifts past a threshold, or a feed is added,
-removed, or resized. Stable week-to-week, responsive when the threat
-landscape genuinely changes.
+The older `medium_floor` and `high_floor` keys still act as minimums if a
+mounted config raises them.
+
+**Why the lines stay fixed.** Moving the tier boundaries with the vote
+distribution meant adding a feed could demote unrelated entries, removing one
+could promote them, and the order feeds were switched on changed the result.
+Fixed thresholds sit in sparse gaps between common feed-combination clusters
+so small shifts in overlap do not flip thousands of entries at once. Adding a
+feed can only raise votes for the entries it lists; disabling a feed removes
+its vote and drops entries that only that feed ever listed.
 
 **What you'll observe.** Twin feeds stop double-counting; adding a redundant
 feed changes almost nothing; adding a genuinely novel source moves tiers.
@@ -507,7 +521,7 @@ Feeds are **cumulative**: each tier's URL includes every tier above it, so a
 firewall polling one URL gets all indicators at or above that confidence.
 Each URL returns plain text, one entry per line, generated live with the
 whitelist applied. `.csv` and `.json` variants are also available for SIEM
-use. IP URLs never contain a domain and domain URLs never contain an IP — an
+use. IP URLs never contain a domain and domain URLs never contain an IP: an
 address-type feed import fed the wrong kind errors out on most firewalls.
 The on-disk exports split the same way (`*_confidence_ips.*` /
 `*_confidence_domains.*`).
@@ -589,7 +603,7 @@ unauthenticated, so anyone who can reach the server can see which lists are
 switched on, including the names of your own lists (never their source URLs).
 
 - **FortiGate:** Security Fabric → External Connectors → Create New → *IP Address Threat Feed* (domain URLs as a *Domain Name* threat feed, used in a DNS Filter profile)
-- **UniFi (UDM / UDM Pro / UDM SE):** UniFi can't poll a URL — use the built-in
+- **UniFi (UDM / UDM Pro / UDM SE):** UniFi can't poll a URL; use the built-in
   [push integration](#unifi-udm--udm-pro--udm-se) instead: it maintains IP
   network lists on the gateway after every refresh, managed from the
   dashboard. For domains, use the gateway's own DNS filtering.
@@ -621,13 +635,13 @@ Everything is managed from the dashboard's **UniFi integration** panel:
    `https://192.168.1.1`), pick the IP tier (**high** recommended for a
    home gateway), click **Set credentials**
    (stored write-only in the data volume's `.env`, never displayed again),
-   then **Test connection** — it logs in and reads the gateway's lists
+   then **Test connection**: it logs in and reads the gateway's lists
    without changing anything.
 3. Toggle **Enabled** on and click **Save & push now** (afterwards, every
    refresh re-pushes automatically).
 4. **The lists block nothing until you create policies referencing them**
    (one-time step). On current UniFi Network (zone-based firewall):
-   *Settings → Policy Table → Create Policy* — **External → Internal**,
+   *Settings → Policy Table → Create Policy*: **External → Internal**,
    action **Block**, Source = a `threatfeedme-*` list, plus a second policy
    **Internet/Internal → External** with Destination = the same list (the
    egress side catches an infected host beaconing out to a C2). Older
@@ -820,10 +834,41 @@ To switch, turn the new feed on, refresh it, then turn the other off. The saved
 key works for both. If you already use `urlhaus_keyed`, you don't have to change
 anything.
 
+### Quick Block
+
+The **Quick Block** button at the top of every page is for an attack in
+progress. Paste the attacker's addresses (IPv4, IPv6 or CIDR ranges; defanged
+`203[.]0[.]113[.]7` and trailing ports are fine) and they go on the High,
+Medium and Everything IP lists straight away, ahead of everything the feeds
+report.
+
+- **When it takes effect.** A firewall that fetches a list blocks the
+  addresses on its next poll; refresh the list on the firewall to enforce it
+  at once. UniFi and CrowdSec get a push right away if you connected them, and
+  the dialog says whether it worked. A push waits for a feed refresh that is
+  already running, and a failed one is tried again every 5 minutes.
+- **What it refuses.** Private and reserved ranges, public DNS and shared
+  services, anything on your never-block list or whitelist, and ranges wider
+  than `/16` (IPv4) or `/48` (IPv6). Each refused address is shown with the
+  reason before you block anything.
+- **Taking it off.** Entries expire after 24 hours by default, or you can pick
+  7 days or until removed. To keep one longer, paste it again and pick a longer
+  time; this never shortens an entry. A removed address stays on a list only if your feeds
+  list it too.
+- **Scoring is not touched.** Entries are kept apart from the feeds: they add
+  no votes and change no tiers.
+- **IPv6.** IPv6 addresses go on the lists too. If your firewall only takes
+  IPv4, add `?family=4` to its list URL before you paste any, or it may
+  reject the whole list.
+- **Limits.** 1,000 addresses per paste, 5,000 in total.
+
+It blocks addresses at the edge. It does not clean up a machine that is
+already compromised, and an attacker can come back from another address.
+
 ### Custom lists
 
 Add your own feeds from the dashboard: a remote **URL feed**, or **upload a list**
-(one IP/CIDR — or domain — per line; pick the kind in the form). Uploads are
+(one IP/CIDR, or domain, per line; pick the kind in the form). Uploads are
 stored server-side under `data/uploads/`, capped at 5 MB, text-only, validated
 to contain at least one entry of the declared kind, and the storage path is
 boundary-checked so a filename can never escape that directory. Domain feeds
@@ -962,6 +1007,23 @@ automatically on startup:
 - **Feeds you deleted stay deleted.** An update never resurrects them; the
   dashboard's *Restore default feeds* button brings them back explicitly.
 
+**Upgrading to 2.9.** What you will notice:
+
+- **Fixed scoring thresholds.** High and Medium now use fixed independent-vote
+  thresholds (`1.33` for Medium, `2.1` for IP High, `1.85` for domain High), so
+  adding or removing a feed never shifts unrelated entries. Expect both
+  lists to change size once, on upgrade: on one live install High was
+  estimated to grow by about 10% and Medium to shrink by about 18%.
+- **Faster refreshes.** Feeds download side by side (default
+  `parallel_downloads: 4`, configurable from 1 to 8, never two from the same
+  host) and full rescores are about twice as fast with identical results.
+- **Quick Block.** The top-bar **Quick Block** button pastes attacker IPs or
+  CIDR ranges straight onto High, Medium and Everything without touching feed
+  scores or votes. See [Quick Block](#quick-block).
+
+<details>
+<summary>Older upgrades (2.5 to 2.7)</summary>
+
 **Upgrading to 2.7.7 (from 2.7.5 or 2.7.6).** What you will notice:
 
 - **IPv6 from plain-text feeds is off unless you ask for it.** 2.7.6 read
@@ -1057,6 +1119,8 @@ automatically on startup:
 If you run the offline predictor, retrain right after upgrading
 (`scripts/predictor.sh both`): its features were redefined to remove a
 training leak, and an old model is refused rather than misused.
+
+</details>
 
 Schema migrations run automatically and are additive. Running from a plain
 checkout instead of Docker? Same story: `git pull` never touches the `data/`

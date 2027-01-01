@@ -194,6 +194,87 @@ def test_concurrent_polls_build_once(db, monkeypatch):
     assert len(builds) == 1
 
 
+def test_concurrent_polls_coalesce_when_only_row_counts_move_during_build(db, monkeypatch):
+    """During fetch_feeds, each feed commit moves n:top in serve_fingerprint()
+    while policy/override state stays unchanged. Waiters queued behind an
+    in-flight build must reuse the newly-built body instead of cascading into
+    back-to-back rebuilds that starve firewall pollers."""
+    # Warm the cache first so seen_version is non-None
+    feed_cache.txt(db, "all", "ip")
+    # First ingest invalidates the cache
+    db.add_indicators_bulk([("185.9.9.1", {})], source="blocklist_de")
+
+    builds = []
+    real = feed_cache._build_txt
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_build(*a):
+        builds.append(1)
+        entered.set()
+        release.wait(3)
+        return real(*a)
+
+    monkeypatch.setattr(feed_cache, "_build_txt", slow_build)
+    t1 = threading.Thread(target=feed_cache.txt, args=(db, "all", "ip"))
+    t1.start()
+    assert entered.wait(2)
+
+    # While t1 is building, more feed rows arrive (only n:top moves) and
+    # multiple waiters queue on the URL lock.
+    db.add_indicators_bulk([("185.9.9.2", {})], source="blocklist_de")
+    waiters = [threading.Thread(target=feed_cache.txt, args=(db, "all", "ip"))
+               for _ in range(4)]
+    for t in waiters:
+        t.start()
+    # Give waiters a moment to queue on the lock, then let t1 finish.
+    threading.Event().wait(0.1)
+    release.set()
+    t1.join(timeout=5)
+    for t in waiters:
+        t.join(timeout=5)
+
+    assert len(builds) == 1
+
+
+def test_concurrent_poll_rebuilds_when_policy_changes_during_build(db, monkeypatch):
+    """If a rescore or operator edit (Quick Block / Never-Block) lands while a
+    build is in flight, a waiter that arrived after the policy change must NOT
+    reuse the pre-policy body."""
+    feed_cache.txt(db, "high", "ip")
+    db.add_indicators_bulk([("185.9.9.10", {})], source="blocklist_de")
+
+    builds = []
+    real = feed_cache._build_txt
+    entered = threading.Event()
+    release = threading.Event()
+
+    def slow_build(*a):
+        builds.append(1)
+        if len(builds) == 1:
+            entered.set()
+            release.wait(3)
+        return real(*a)
+
+    monkeypatch.setattr(feed_cache, "_build_txt", slow_build)
+    t1 = threading.Thread(target=feed_cache.txt, args=(db, "high", "ip"))
+    t1.start()
+    assert entered.wait(2)
+
+    # Operator adds a Quick Block entry while t1 is building the old snapshot.
+    db.quick_block_add([("51.70.1.99", None)], "urgent", "tester", None, 1000)
+    out = []
+    t2 = threading.Thread(target=lambda: out.append(feed_cache.txt(db, "high", "ip")[0]))
+    t2.start()
+    threading.Event().wait(0.1)
+    release.set()
+    t1.join(timeout=5)
+    t2.join(timeout=5)
+
+    assert len(builds) == 2
+    assert b"51.70.1.99\n" in out[0]
+
+
 def test_an_in_place_tier_change_moves_the_serve_fingerprint(tmp_path):
     """Manual re-add / whitelist edits rescore ONE existing row in place: no
     row count or rowid change, so without the stamp the cached list (and its

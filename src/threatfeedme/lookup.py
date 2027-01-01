@@ -15,7 +15,7 @@ from typing import List
 
 from threatfeedme.exporter import row_included
 from threatfeedme.feed_helpers import _normalize_indicator
-from threatfeedme.models import ConfidenceTier, effective_sources
+from threatfeedme.models import ConfidenceTier, QUICK_BLOCK_SOURCE, effective_sources
 
 MAX_VALUE = 253          # the longest DNS name
 
@@ -69,6 +69,10 @@ def _served_tier(ip, sources, wl_map, tier, cidr):
 def lookup(db, value: str) -> dict:
     stored = normalize(value)
     rows = [r for r in db.lookup_rows(candidates(stored)) if _covers(r[0], r[1], stored)]
+    # Quick Block entries as lookup_rows tuples; "current" is what lists it now.
+    rows += [(q["ip"], q["cidr"], q["sources"], q["sources"], 1.0, "high",
+              q["feed_votes"], q["first_seen"], q["last_seen"])
+             for q in db.quick_block_rows() if _covers(q["ip"], q["cidr"], stored)]
     best = None
     if rows:                       # most lookups miss: skip the whitelist read
         wl_map = db.get_whitelist_map()
