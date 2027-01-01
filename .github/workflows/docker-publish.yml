@@ -72,6 +72,7 @@ jobs:
           GHCR="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
           echo "tags=${IMAGE}:${VERSION},${IMAGE}:latest,${GHCR}:${VERSION},${GHCR}:latest" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
       # Guard against the version drifting from the package metadata: the
       # image tag and pyproject.toml must agree.
@@ -166,6 +167,46 @@ jobs:
               sys.exit(1)
           EOF
 
+      - name: Smoke-test arbitrary UIDs (Unraid 99:100, TrueNAS 568:568)
+        run: |
+          set -euo pipefail
+          for uid_gid in "99:100" "568:568"; do
+            echo "::group::Testing container startup as ${uid_gid}"
+            tmpdir=$(mktemp -d)
+            mkdir -p "$tmpdir/data" "$tmpdir/output"
+            sudo chown -R "$uid_gid" "$tmpdir/data" "$tmpdir/output"
+            cid=$(docker run -d --network none --user "$uid_gid" \
+              -v "$tmpdir/data:/app/data" \
+              -v "$tmpdir/output:/app/output" \
+              threat-feed-me:scan)
+            ok=0
+            for i in $(seq 1 30); do
+              if docker exec "$cid" python -c "import requests,sys; sys.exit(0 if requests.get('http://127.0.0.1:8080/healthz', timeout=2, proxies={'http':None,'https':None}).ok else 1)" 2>/dev/null; then
+                ok=1
+                break
+              fi
+              sleep 1
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "::error::Container failed /healthz as ${uid_gid}"
+              docker logs "$cid" || true
+              docker rm -f "$cid" >/dev/null 2>&1 || true
+              sudo rm -rf "$tmpdir"
+              exit 1
+            fi
+            if [ ! -f "$tmpdir/data/threatfeedme.db" ]; then
+              echo "::error::threatfeedme.db was not created on bind mount for ${uid_gid}"
+              docker logs "$cid" || true
+              docker rm -f "$cid" >/dev/null 2>&1 || true
+              sudo rm -rf "$tmpdir"
+              exit 1
+            fi
+            echo "Verified /healthz and threatfeedme.db creation for ${uid_gid}"
+            docker rm -f "$cid" >/dev/null 2>&1 || true
+            sudo rm -rf "$tmpdir"
+            echo "::endgroup::"
+          done
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
@@ -186,6 +227,10 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
           # Supply-chain attestations: BuildKit SBOM + SLSA provenance ride
           # along in the image manifest (see SECURITY.md for how to inspect).
           sbom: true

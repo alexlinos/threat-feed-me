@@ -61,6 +61,16 @@ USER appuser
 # Expose dashboard port
 EXPOSE 8080
 
+# OCI image metadata for Docker Hub, GHCR, Portainer, and NAS Container Managers
+# (dynamic version/revision/created labels are added at publish time in CI).
+LABEL org.opencontainers.image.title="Threat Feed Me!" \
+      org.opencontainers.image.description="On-prem threat-intelligence aggregator for enterprise firewalls and SIEMs. 22 free keyless feeds, TAXII 2.1, CrowdSec and UniFi push." \
+      org.opencontainers.image.url="https://threatfeedme.app" \
+      org.opencontainers.image.source="https://github.com/alexlinos/threat-feed-me" \
+      org.opencontainers.image.documentation="https://github.com/alexlinos/threat-feed-me#readme" \
+      org.opencontainers.image.vendor="Alex Linos" \
+      org.opencontainers.image.licenses="MIT"
+
 # Health probe: /healthz is constant-cost and unauthenticated (it still works
 # with dashboard sign-in on, where /api/* would 401). Never probe a feed URL
 # here — /feeds/all.txt response time grows with the corpus and eventually

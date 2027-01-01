@@ -67,3 +67,55 @@ def test_synology_compose_valid_and_synced():
     assert "TFM_DATA_DIR=/app/data" in env_str
     assert "TZ=UTC" in env_str
     assert "/healthz" in " ".join(svc["healthcheck"]["test"])
+
+
+def test_dockerfile_has_oci_labels():
+    df = (_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    for key in (
+        "org.opencontainers.image.title",
+        "org.opencontainers.image.description",
+        "org.opencontainers.image.url",
+        "org.opencontainers.image.source",
+        "org.opencontainers.image.documentation",
+        "org.opencontainers.image.vendor",
+        "org.opencontainers.image.licenses",
+    ):
+        assert f"{key}=" in df, f"Missing OCI label in Dockerfile: {key}"
+
+
+def test_publish_workflow_oci_labels_and_uid_smoke_test():
+    wf = yaml.safe_load((_ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8"))
+    steps = wf["jobs"]["publish"]["steps"]
+
+    push_step = next(s for s in steps if s.get("name") == "Build and push (amd64 + arm64)")
+    labels = push_step["with"]["labels"]
+    for key in (
+        "org.opencontainers.image.version",
+        "org.opencontainers.image.revision",
+        "org.opencontainers.image.created",
+    ):
+        assert f"{key}=" in labels, f"Missing dynamic OCI label in publish workflow: {key}"
+
+    smoke_step = next(s for s in steps if "arbitrary UID" in s.get("name", ""))
+    run_script = smoke_step["run"]
+    assert "99:100" in run_script
+    assert "568:568" in run_script
+    assert "/healthz" in run_script
+    assert "threatfeedme.db" in run_script
+
+
+def test_app_store_icon_png_valid_and_synced():
+    import struct
+
+    asset_icon = _ROOT / "assets" / "icon-512.png"
+    docs_icon = _ROOT / "docs" / "assets" / "icon-512.png"
+    assert asset_icon.is_file(), "assets/icon-512.png missing"
+    assert docs_icon.is_file(), "docs/assets/icon-512.png missing"
+
+    data = asset_icon.read_bytes()
+    assert data == docs_icon.read_bytes(), "assets/icon-512.png and docs/assets/icon-512.png differ"
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "Not a valid PNG signature"
+    width, height = struct.unpack(">II", data[16:24])
+    assert (width, height) == (512, 512), f"Expected 512x512, got {width}x{height}"
+    color_type = data[25]
+    assert color_type == 6, f"Expected RGBA (color type 6), got {color_type}"
