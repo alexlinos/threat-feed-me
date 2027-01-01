@@ -1,10 +1,12 @@
 # Threat Feed Me!
 
-**The open-source MineMeld replacement.** A self-hosted threat-intelligence
-aggregator that pulls 22 free, keyless public feeds, removes duplicates and
-overlapping copies, and serves firewall EDLs / block lists as plain URLs. One
-container, ~1 GB RAM (fits a Synology NAS, Raspberry Pi, or small VM), no
-accounts or API keys needed to start.
+**Block at the edge. Feed your SIEM.** An on-prem threat-intelligence
+aggregator for enterprise firewalls and SIEMs. Start with **22 free, keyless
+feeds** (Spamhaus DROP, DShield/SANS, Emerging Threats, AbuseIPDB, OpenPhish,
+ThreatFox and more), or bring API keys and TAXII 2.1 collections from your
+preferred threat-intel platforms (OpenCTI, MISP, ISACs, OTX, URLhaus, HoneyDB)
+to ingest, dedupe, and score together. One container, under 1 GB RAM, no
+accounts needed to start.
 
 ![The block lists view](https://raw.githubusercontent.com/alexlinos/threat-feed-me/main/docs/assets/screens/lists.png)
 

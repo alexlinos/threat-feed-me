@@ -4,15 +4,18 @@
 
 # Threat Feed Me!
 
-**The open-source MineMeld replacement.** An on-prem threat-intelligence
-aggregator that pulls 22 free, keyless feeds and removes the duplicates, like
-MineMeld did, then goes a step further: it notices when feeds are just
-republishing each other, so copies don't add up to fake agreement and your
-strictest list stays small and trustworthy. It serves the result the way your
-security stack consumes it: block-list URLs for firewalls and DNS filters,
-TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog),
-and direct publishing to CrowdSec bouncers (plus branch UniFi gateways). One
-container, no accounts, no API keys. Feed it threats. It's always hungry.
+**Block at the edge. Feed your SIEM.** An on-prem threat-intelligence
+aggregator built for enterprise firewalls and SIEMs. Start out of the box with
+**22 free, keyless feeds** (Spamhaus DROP, DShield/SANS, Emerging Threats,
+AbuseIPDB, Blocklist.de, CINS Army, ThreatFox, OpenPhish, HaGeZi, CyberHost
+and more), or **bring API keys and TAXII 2.1 collections** for your preferred
+threat-intel platforms (OpenCTI, MISP, ISACs, AlienVault OTX, abuse.ch
+URLhaus, HoneyDB, or custom URLs) to ingest, deduplicate, and score them
+together. Republishing feeds are discounted so copies never inflate
+confidence, safety rails protect your network and shared CDNs, and outputs
+serve firewall EDLs, DNS block lists, Quick Block, TAXII 2.1, live JSON lookup
+enrichment for Graylog and SIEMs, and CrowdSec bouncers. One container, under
+1 GB RAM, no accounts required. Feed it threats. It's always hungry.
 
 - **Real agreement, not just a pile of feeds.** Public feeds copy each other,
   so "five feeds list this IP" can mean one source republished five times.

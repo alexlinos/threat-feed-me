@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Threat Feed Me! The open-source MineMeld replacement</title>
-<meta name="description" content="The open-source MineMeld replacement: an on-prem threat-intel aggregator that turns 22 free, keyless feeds into block lists for enterprise firewalls and DNS filters, ranked by how many unrelated feeds agree, with TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog), and direct CrowdSec publishing. One Docker container, no API keys.">
+<title>Threat Feed Me! Block at the edge. Feed your SIEM.</title>
+<meta name="description" content="On-prem threat-intelligence aggregator for enterprise firewalls and SIEMs. Start with 22 free, keyless feeds (Spamhaus DROP, DShield/SANS, Emerging Threats, AbuseIPDB, OpenPhish, ThreatFox and more), or bring API keys and TAXII 2.1 feeds from OpenCTI, MISP, ISACs, OTX, URLhaus and HoneyDB to ingest, dedupe and score together.">
 <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg">
 
 <!-- Open Graph / social -->
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://threatfeedme.app/">
-<meta property="og:title" content="Threat Feed Me! The open-source MineMeld replacement">
-<meta property="og:description" content="22 free, keyless threat feeds turned into block lists ranked by how many unrelated feeds agree for enterprise firewalls and DNS filters, TAXII 2.1 and JSON lookup enrichment for SIEMs, and direct CrowdSec publishing. One container, on-prem, no API keys.">
+<meta property="og:title" content="Threat Feed Me! Block at the edge. Feed your SIEM.">
+<meta property="og:description" content="On-prem threat-intel aggregator: 22 free keyless feeds plus BYO API keys and TAXII 2.1 from OpenCTI, MISP, OTX, URLhaus and HoneyDB, delivering firewall EDLs, Quick Block, and SIEM JSON enrichment.">
 <meta property="og:url" content="https://threatfeedme.app/">
 <meta property="og:image" content="https://threatfeedme.app/assets/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Threat Feed Me! The open-source MineMeld replacement">
-<meta name="twitter:description" content="Block lists ranked by how many unrelated feeds agree for enterprise firewalls and DNS filters, TAXII 2.1 and JSON lookup enrichment for SIEMs (Sentinel, Splunk, Graylog), and CrowdSec publishing. On-prem, one container, no API keys.">
+<meta name="twitter:title" content="Threat Feed Me! Block at the edge. Feed your SIEM.">
+<meta name="twitter:description" content="22 free keyless feeds plus BYO API keys and TAXII 2.1 (OpenCTI, MISP, OTX, URLhaus, HoneyDB), delivering firewall EDLs, Quick Block, TAXII 2.1, and Graylog/SIEM JSON enrichment.">
 <meta name="twitter:image" content="https://threatfeedme.app/assets/social-preview.png">
 
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "Open-source, on-prem threat-intelligence aggregator: free threat feeds, deduplicated and ranked by how many unrelated feeds agree, as firewall block lists (EDLs), TAXII 2.1 in and out, JSON lookup enrichment for SIEMs, and direct CrowdSec publishing."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Threat Feed Me", "applicationCategory": "SecurityApplication", "operatingSystem": "Linux (Docker), amd64 and arm64", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "url": "https://threatfeedme.app/", "codeRepository": "https://github.com/alexlinos/threat-feed-me", "description": "On-prem threat-intelligence aggregator for enterprise firewalls and SIEMs: 22 free keyless feeds plus BYO API keys and TAXII 2.1 feeds (OpenCTI, MISP, ISACs, OTX, URLhaus, HoneyDB), deduplicated and overlap-discounted into firewall EDLs, Quick Block, TAXII 2.1, Graylog JSON lookups, and CrowdSec publishing."}</script>
 <style>
   :root{
     --bg:#0e131a; --panel:#141b24; --panel-2:#10161e; --raised:#17202b;
@@ -189,12 +189,14 @@
     <div class="hero">
       <div>
         <a class="kicker" href="#delivery">Fixed-threshold consensus · Quick Block · Feed governance reports →</a>
-        <h1>The open-source MineMeld replacement<span class="bang">.</span></h1>
-        <p class="lede">Threat Feed Me pulls <b>22 free, keyless threat feeds</b> and removes the duplicates,
-          like MineMeld did. Then it goes a step further: it notices when feeds are just <b>republishing each
-          other</b>, so copies don't add up to fake agreement and your strictest list stays small and
-          trustworthy. The result goes out as <b>block-list URLs</b> for firewalls and DNS filters,
-          <b>TAXII 2.1</b> and live JSON lookups for SIEMs, and straight to <b>CrowdSec</b> bouncers.</p>
+        <h1>Block at the edge.<br>Feed your SIEM<span class="bang">.</span></h1>
+        <p class="lede">An on-prem threat-intelligence aggregator built for enterprise firewalls and SIEMs.
+          Start with <b>22 free, keyless feeds</b> (Spamhaus DROP, DShield/SANS, Emerging Threats, AbuseIPDB,
+          OpenPhish, ThreatFox and more), or <b>bring API keys and TAXII 2.1 feeds</b> from your preferred
+          threat-intel platforms (OpenCTI, MISP, ISACs, OTX, URLhaus, HoneyDB) to ingest, dedupe, discount
+          republishers, and score them together. Serve firewall-shaped <b>EDLs and DNS lists</b>,
+          <b>Quick Block</b>, <b>TAXII 2.1</b>, live <b>JSON lookups for Graylog</b>, and <b>CrowdSec</b> bans
+          from one container.</p>
         <div class="cta-row">
           <a class="btn primary" href="#deploy">Deploy in one command</a>
           <a class="btn ghost" href="#walkthrough">See the dashboard</a>
