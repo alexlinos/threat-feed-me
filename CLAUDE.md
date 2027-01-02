@@ -80,7 +80,9 @@ verified. OWASP Top 10 is the outline, ASVS is the checklist.
   feed-derived values. No `innerHTML` with feed data.
 - **Secrets never round-trip to the browser** and never land in logs, test
   fixtures or commits.
-- **Run Grype on the image before tagging.** A new finding is fixed or
+- **The publish workflow runs Grype** before anything is pushed, and stops on a
+  fixable Critical or High in a Python app dependency. Base-image findings only
+  show in the run summary, so read it. A new finding is fixed or
   documented as won't-fix in `SECURITY.md` in the same release.
 - **A change to what the app stores or sends updates `PRIVACY.md` in the same
   commit.**
@@ -1434,7 +1436,27 @@ read-through changed. What to keep in mind:
 - Health's "content unchanged" date only goes back to when the column was
   added. For the real age of a list, read the source's Last-Modified.
 
-## Scoring redesign (branch `scoring-redesign`, not merged, for 2.9)
+## v2.9.0 (2027-01-01): fixed scoring lines, Quick Block
+
+Merged from `scoring-redesign` and released; the two sections below are its
+design record. After the release, and not obvious from the code:
+
+- The 2.9.0 image was published twice: from the tag, then by a manual run of
+  the workflow from `main` the same day, to add the ghcr.io mirror. App code is
+  identical, but the image's revision is not the tagged commit. A manual run
+  overwrites the version tag AND `latest` with whatever is on `main`, so don't
+  use one once app code has moved on; bump the version instead.
+- The image labels and the check that it starts as Unraid's 99:100 and
+  TrueNAS's 568:568 were added after that publish. They first take effect, and
+  the check first runs, on the next one.
+- The README and site lead with "Block at the edge. Feed your SIEM.";
+  this replaces the MineMeld headline from 2.5. The MineMeld page stays.
+- The Unraid template (`deploy/unraid/`) leaves out the feed API keys on
+  purpose: Unraid passes blank variables as empty strings, which would hide
+  keys saved from the dashboard.
+- Quick Block's push has no recorded test on a real UniFi gateway or CrowdSec.
+
+## Scoring redesign (shipped in 2.9.0)
 
 Fixed vote thresholds instead of k-means breaks, declared republishers,
 weights and false-positive penalties in the vote, and votes that one more
@@ -1457,7 +1479,7 @@ listing can never lower. Measured on a default roster (2026-12-28):
   source is switched off are dropped.
 - Third install (28 feeds, 2026-12-28): a 3-point overlap drift flips 25 IPs
   at 1.33 and 833 at 2.1. High 17,421 to about 19,240 and Medium 64,520 to
-  about 52,607, before range matches: the release notes must say so.
+  about 52,607, before range matches.
 - **Never order the vote count by weight.** Tried and reverted: a 5% penalty on
   AbuseIPDB put it last, it stopped discounting the others, and votes rose on
   28,037 entries (735 up a tier). Largest feed first, always.
@@ -1471,9 +1493,8 @@ listing can never lower. Measured on a default roster (2026-12-28):
   the only way into a tier (trusted curators, `authoritative_ip_feeds`), so
   never show a bare threshold. On 629k entries the first breakdown after a
   rescore took 3 s (overlap plus netblocks, then cached), the next 30 ms.
-- Open: release notes for the tier changes above, then merge for 2.9.
 
-### Quick Block (branch `claude/lockdown-c90fd9`, for 2.9)
+### Quick Block (shipped in 2.9.0)
 
 - One button that forces pasted IPs onto all three IP lists. The maintainer
   cut a larger design down to this; keep it small.
@@ -1483,6 +1504,8 @@ listing can never lower. Measured on a default roster (2026-12-28):
   reads served rows gets them for free; anything that counts or scores the
   feeds must pass `quick=False` or use the `_iter_feed_*` originals.
 - They sort first, so an entry cap or `?limit=N` never drops them.
+- The default expiry is 24 hours. Pasting an address again extends it and never
+  shortens it.
 - Safety runs at output too (`quick_block_rows`, then `row_included`): a
   never-block or whitelist entry added later takes an entry off, and Manage
   shows it as held back.
@@ -1512,7 +1535,7 @@ listing can never lower. Measured on a default roster (2026-12-28):
   2026-12-28), not against one live install: the IP half was nearly left out
   because OTX covered it there, and OTX ships off.
 - **Three scoring fixes that keep the moving tier lines** (the full redesign
-  is on `scoring-redesign`, for 2.9):
+  shipped in 2.9.0):
   - Switched-off feeds are out of the overlap, out of the roster fingerprint
     (switching one is a roster change, so the lines are redrawn) and out of
     the served lists: `row_included` drops an entry when only switched-off

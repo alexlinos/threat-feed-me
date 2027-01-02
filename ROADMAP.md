@@ -60,7 +60,7 @@ already decided, so whoever builds it starts from them.
 
 ## 2.9.0
 
-**Ready for 2.9.0:**
+**Shipped in 2.9.0:**
 
 - **Fixed-threshold confidence scoring & monotonic voting.** Fixed independent
   vote thresholds (`1.33` Medium, `2.1` IP High, `1.85` domain High), so adding
