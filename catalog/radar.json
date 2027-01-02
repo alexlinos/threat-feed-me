@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "generated_at": "2027-01-01T15:05:10Z",
+ "generated_at": "2027-01-02T13:51:47Z",
  "cloud": {
   "summary": {
    "vendors_count": 17,
@@ -8,10 +8,11 @@
    "total_prefixes": 135357,
    "total_v4": 98094,
    "total_v6": 37263,
+   "total_v4_ips": 254136497,
    "total_urls": 398,
    "changed_today": 1,
    "alerts_today": 0,
-   "last_fetched_at": "2027-01-01 15:04 UTC",
+   "last_fetched_at": "2027-01-02 13:51 UTC",
    "ownership_guard_prefixes": 878,
    "ownership_guard_vendors": 6
   },
@@ -27,6 +28,7 @@
     "prefixes_total": 100978,
     "v4_count": 73400,
     "v6_count": 27578,
+    "v4_ips_total": 66066816,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -55,6 +57,11 @@
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-27",
@@ -74,7 +81,14 @@
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-26",
@@ -94,7 +108,14 @@
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-25",
@@ -114,7 +135,14 @@
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-24",
@@ -134,7 +162,14 @@
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-23",
@@ -154,7 +189,14 @@
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
        "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 275017,
@@ -164,26 +206,26 @@
      0,
      0,
      0,
+     15817,
+     15817,
+     15817,
+     15817,
+     15817,
+     15817,
+     15817,
+     13633,
+     13633,
+     13633,
+     13633,
+     13633,
+     13633,
+     13750,
+     13750,
+     13750,
+     13750,
+     13750,
+     13750,
      0,
-     15817,
-     15817,
-     15817,
-     15817,
-     15817,
-     15817,
-     15817,
-     13633,
-     13633,
-     13633,
-     13633,
-     13633,
-     13633,
-     13750,
-     13750,
-     13750,
-     13750,
-     13750,
-     13750,
      0,
      0,
      0,
@@ -202,6 +244,7 @@
     "prefixes_total": 18039,
     "v4_count": 10915,
     "v6_count": 7124,
+    "v4_ips_total": 102005249,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -223,6 +266,11 @@
      "v4|eu-west-1|AMAZON|69.107.13.232/29"
     ],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-31",
@@ -235,7 +283,14 @@
        "v4|eu-west-1|AMAZON|69.107.13.224/29",
        "v4|eu-west-1|AMAZON|69.107.13.232/29"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-30",
@@ -252,7 +307,14 @@
       "removed_sample": [
        "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
        "v4|ap-southeast-3|EC2|1.178.86.0/24"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-29",
@@ -266,7 +328,14 @@
        "v4|eu-central-1|EC2|16.214.60.0/22",
        "v4|eu-south-2|AMAZON|16.214.64.0/22"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-27",
@@ -277,7 +346,14 @@
        "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
        "v4|ap-southeast-3|EC2|1.178.86.0/24"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-26",
@@ -288,12 +364,18 @@
       "removed_sample": [
        "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
        "v4|ap-southeast-3|EC2|1.178.86.0/24"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
-    "total_30d_churn": 250,
+    "total_30d_churn": 244,
     "daily_deltas": [
-     6,
      24,
      20,
      0,
@@ -322,6 +404,7 @@
      12,
      30,
      4,
+     0,
      0
     ]
    },
@@ -336,6 +419,7 @@
     "prefixes_total": 7674,
     "v4_count": 5979,
     "v6_count": 1695,
+    "v4_ips_total": 29184325,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -364,6 +448,11 @@
      "meta|actions|130.107.32.0/19",
      "meta|actions|130.107.4.0/23"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-27",
@@ -383,7 +472,14 @@
        "meta|actions|130.107.16.0/20",
        "meta|actions|130.107.32.0/19",
        "meta|actions|130.107.4.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-26",
@@ -403,7 +499,14 @@
        "meta|actions|130.107.16.0/20",
        "meta|actions|130.107.32.0/19",
        "meta|actions|130.107.4.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-25",
@@ -423,7 +526,14 @@
        "meta|actions|130.107.16.0/20",
        "meta|actions|130.107.32.0/19",
        "meta|actions|130.107.4.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-24",
@@ -443,7 +553,14 @@
        "meta|actions|130.107.16.0/20",
        "meta|actions|130.107.32.0/19",
        "meta|actions|130.107.4.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-23",
@@ -463,12 +580,18 @@
        "meta|actions|130.107.16.0/20",
        "meta|actions|130.107.32.0/19",
        "meta|actions|130.107.4.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 21704,
     "daily_deltas": [
-     0,
      0,
      0,
      0,
@@ -497,6 +620,7 @@
      0,
      0,
      0,
+     0,
      0
     ]
    },
@@ -511,47 +635,80 @@
     "prefixes_total": 3220,
     "v4_count": 3220,
     "v6_count": 0,
+    "v4_ips_total": 2777,
     "url_count": 0,
-    "added": 125,
-    "removed": 139,
-    "pct_change": 8.16,
+    "added": 38,
+    "removed": 38,
+    "pct_change": 2.36,
     "min_v4_prefix": 26,
     "min_v6_prefix": null,
-    "fetched_at": "2027-01-01T15:04:58Z",
+    "fetched_at": "2027-01-02T13:51:31Z",
     "docs": "https://help.okta.com/en-us/content/topics/security/ip-address-allow-listing.htm",
     "added_sample": [
-     "okta|apac|core|13.55.202.47/32",
-     "okta|apac|core|15.134.20.130/32",
-     "okta|apac|core|15.135.11.143/32",
-     "okta|apac|core|35.75.41.93/32",
-     "okta|apac|core|52.194.92.24/32"
+     "okta|apac|core|13.236.143.106/32",
+     "okta|apac|core|13.238.247.170/32",
+     "okta|apac|core|16.76.176.188/32",
+     "okta|apac|core|3.106.83.218/32",
+     "okta|apac|core|3.24.143.72/32"
     ],
     "removed_sample": [
-     "okta|apac|core|13.197.39.84/32",
-     "okta|apac|core|13.230.0.198/32",
-     "okta|apac|core|13.55.98.116/32",
-     "okta|apac|core|18.182.226.126/32",
-     "okta|apac|core|3.105.67.169/32"
+     "okta|apac|core|13.193.98.253/32",
+     "okta|apac|core|13.210.155.253/32",
+     "okta|apac|core|18.180.126.250/32",
+     "okta|apac|core|3.105.163.131/32",
+     "okta|apac|core|3.107.118.245/32"
     ],
-    "last_change_date": "2027-01-01",
-    "last_change_added": 125,
-    "last_change_removed": 139,
-    "last_change_pct": 8.16,
+    "last_change_date": "2027-01-02",
+    "last_change_added": 38,
+    "last_change_removed": 38,
+    "last_change_pct": 2.36,
     "last_change_added_sample": [
-     "okta|apac|core|13.55.202.47/32",
-     "okta|apac|core|15.134.20.130/32",
-     "okta|apac|core|15.135.11.143/32",
-     "okta|apac|core|35.75.41.93/32",
-     "okta|apac|core|52.194.92.24/32"
+     "okta|apac|core|13.236.143.106/32",
+     "okta|apac|core|13.238.247.170/32",
+     "okta|apac|core|16.76.176.188/32",
+     "okta|apac|core|3.106.83.218/32",
+     "okta|apac|core|3.24.143.72/32"
     ],
     "last_change_removed_sample": [
-     "okta|apac|core|13.197.39.84/32",
-     "okta|apac|core|13.230.0.198/32",
-     "okta|apac|core|13.55.98.116/32",
-     "okta|apac|core|18.182.226.126/32",
-     "okta|apac|core|3.105.67.169/32"
+     "okta|apac|core|13.193.98.253/32",
+     "okta|apac|core|13.210.155.253/32",
+     "okta|apac|core|18.180.126.250/32",
+     "okta|apac|core|3.105.163.131/32",
+     "okta|apac|core|3.107.118.245/32"
     ],
+    "last_change_v4_ips_added": 22,
+    "last_change_v4_ips_removed": 22,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
+     {
+      "date": "2027-01-02",
+      "added": 38,
+      "removed": 38,
+      "pct_change": 2.36,
+      "added_sample": [
+       "okta|apac|core|13.236.143.106/32",
+       "okta|apac|core|13.238.247.170/32",
+       "okta|apac|core|16.76.176.188/32",
+       "okta|apac|core|3.106.83.218/32",
+       "okta|apac|core|3.24.143.72/32"
+      ],
+      "removed_sample": [
+       "okta|apac|core|13.193.98.253/32",
+       "okta|apac|core|13.210.155.253/32",
+       "okta|apac|core|18.180.126.250/32",
+       "okta|apac|core|3.105.163.131/32",
+       "okta|apac|core|3.107.118.245/32"
+      ],
+      "v4_ips_added": 22,
+      "v4_ips_removed": 22,
+      "v4_ip_pct_change": 1.58,
+      "v6_space_pct_change": 0.0,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
+     },
      {
       "date": "2027-01-01",
       "added": 125,
@@ -570,7 +727,14 @@
        "okta|apac|core|13.55.98.116/32",
        "okta|apac|core|18.182.226.126/32",
        "okta|apac|core|3.105.67.169/32"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-31",
@@ -590,7 +754,14 @@
        "okta|apac|pam|18.182.125.8/32",
        "okta|apac|pam|56.10.187.42/32",
        "okta|apac|workflows|3.115.25.17/32"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-30",
@@ -610,7 +781,14 @@
        "okta|apac|core|13.197.122.150/32",
        "okta|apac|core|13.210.93.213/32",
        "okta|apac|core|13.238.64.197/32"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-29",
@@ -630,32 +808,18 @@
        "okta|apac|core|3.114.93.102/32",
        "okta|apac|core|54.153.227.18/32",
        "okta|apac|core|54.238.57.95/32"
-      ]
-     },
-     {
-      "date": "2026-12-28",
-      "added": 64,
-      "removed": 64,
-      "pct_change": 3.96,
-      "added_sample": [
-       "okta|apac|core|13.192.75.79/32",
-       "okta|apac|core|13.237.39.162/32",
-       "okta|apac|core|16.179.63.151/32",
-       "okta|apac|core|35.73.238.166/32",
-       "okta|apac|core|35.79.150.215/32"
       ],
-      "removed_sample": [
-       "okta|apac|core|13.114.234.227/32",
-       "okta|apac|core|15.168.23.198/32",
-       "okta|apac|core|3.106.6.94/32",
-       "okta|apac|core|52.192.172.70/32",
-       "okta|apac|core|52.194.174.118/32"
-      ]
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
-    "total_30d_churn": 7768,
+    "total_30d_churn": 7340,
     "daily_deltas": [
-     504,
      634,
      870,
      28,
@@ -684,7 +848,8 @@
      198,
      242,
      242,
-     264
+     264,
+     76
     ]
    },
    {
@@ -698,6 +863,7 @@
     "prefixes_total": 1253,
     "v4_count": 1253,
     "v6_count": 0,
+    "v4_ips_total": 4914634,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -722,6 +888,11 @@
     "last_change_removed_sample": [
      "oci|eu-amsterdam-1|OCI|140.204.84.0/23"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-24",
@@ -737,12 +908,18 @@
       ],
       "removed_sample": [
        "oci|eu-amsterdam-1|OCI|140.204.84.0/23"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 66,
     "daily_deltas": [
-     0,
      0,
      0,
      0,
@@ -771,6 +948,7 @@
      0,
      0,
      0,
+     0,
      0
     ]
    },
@@ -785,6 +963,7 @@
     "prefixes_total": 1246,
     "v4_count": 1097,
     "v6_count": 149,
+    "v4_ips_total": 3161856,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -803,6 +982,11 @@
      "do|NL|168.144.200.0/22"
     ],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-11",
@@ -812,7 +996,14 @@
       "added_sample": [
        "do|NL|168.144.200.0/22"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 1,
@@ -825,8 +1016,8 @@
      0,
      0,
      0,
-     0,
      1,
+     0,
      0,
      0,
      0,
@@ -860,6 +1051,7 @@
     "prefixes_total": 1169,
     "v4_count": 1074,
     "v6_count": 95,
+    "v4_ips_total": 19415680,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -882,6 +1074,11 @@
      "v4|us-east4|Google Cloud|34.183.175.0/24"
     ],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-08",
@@ -895,7 +1092,14 @@
        "v4|me-central2|Google Cloud|34.184.176.0/24",
        "v4|us-east4|Google Cloud|34.183.175.0/24"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 10,
@@ -905,8 +1109,8 @@
      0,
      0,
      0,
-     0,
      10,
+     0,
      0,
      0,
      0,
@@ -943,6 +1147,7 @@
     "prefixes_total": 983,
     "v4_count": 512,
     "v6_count": 471,
+    "v4_ips_total": 77629,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -965,6 +1170,11 @@
      "atlassian|email|egress|24.110.111.214/32"
     ],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-31",
@@ -978,7 +1188,14 @@
        "atlassian|email|egress|24.110.111.212/31",
        "atlassian|email|egress|24.110.111.214/32"
       ],
-      "removed_sample": []
+      "removed_sample": [],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 5,
@@ -1010,8 +1227,8 @@
      0,
      0,
      0,
-     0,
      5,
+     0,
      0
     ]
    },
@@ -1026,6 +1243,7 @@
     "prefixes_total": 177,
     "v4_count": 177,
     "v6_count": 0,
+    "v4_ips_total": 177,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -1042,6 +1260,11 @@
     "last_change_pct": 0.0,
     "last_change_added_sample": [],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [],
     "total_30d_churn": 0,
     "daily_deltas": [
@@ -1088,6 +1311,7 @@
     "prefixes_total": 148,
     "v4_count": 132,
     "v6_count": 16,
+    "v4_ips_total": 24235776,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -1104,6 +1328,11 @@
     "last_change_pct": 0.0,
     "last_change_added_sample": [],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [],
     "total_30d_churn": 0,
     "daily_deltas": [
@@ -1150,6 +1379,7 @@
     "prefixes_total": 136,
     "v4_count": 136,
     "v6_count": 0,
+    "v4_ips_total": 539412,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -1166,6 +1396,11 @@
     "last_change_pct": 0.0,
     "last_change_added_sample": [],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [],
     "total_30d_churn": 0,
     "daily_deltas": [
@@ -1212,6 +1447,7 @@
     "prefixes_total": 121,
     "v4_count": 45,
     "v6_count": 76,
+    "v4_ips_total": 2510861,
     "url_count": 182,
     "added": 0,
     "removed": 0,
@@ -1240,6 +1476,11 @@
      "ip|Skype|Allow|2603:1057::/48",
      "ip|Skype|Allow|2603:1063::/38"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-21",
@@ -1259,7 +1500,14 @@
        "ip|Skype|Allow|2603:1047::/48",
        "ip|Skype|Allow|2603:1057::/48",
        "ip|Skype|Allow|2603:1063::/38"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-20",
@@ -1279,7 +1527,14 @@
        "ip|Skype|Allow|2603:1047::/48",
        "ip|Skype|Allow|2603:1057::/48",
        "ip|Skype|Allow|2603:1063::/38"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-19",
@@ -1299,7 +1554,14 @@
        "ip|Skype|Allow|2603:1047::/48",
        "ip|Skype|Allow|2603:1057::/48",
        "ip|Skype|Allow|2603:1063::/38"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-18",
@@ -1319,7 +1581,14 @@
        "ip|Skype|Allow|2603:1047::/48",
        "ip|Skype|Allow|2603:1057::/48",
        "ip|Skype|Allow|2603:1063::/38"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 176,
@@ -1338,11 +1607,11 @@
      0,
      0,
      0,
+     44,
+     44,
+     44,
+     44,
      0,
-     44,
-     44,
-     44,
-     44,
      0,
      0,
      0,
@@ -1367,6 +1636,7 @@
     "prefixes_total": 86,
     "v4_count": 66,
     "v6_count": 20,
+    "v4_ips_total": 21424,
     "url_count": 49,
     "added": 0,
     "removed": 0,
@@ -1395,6 +1665,11 @@
      "ip|Skype|Allow|42.159.162.32/27",
      "ip|Skype|Allow|42.159.162.64/27"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-21",
@@ -1414,7 +1689,14 @@
        "ip|Skype|Allow|40.72.124.128/28",
        "ip|Skype|Allow|42.159.162.32/27",
        "ip|Skype|Allow|42.159.162.64/27"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-20",
@@ -1434,7 +1716,14 @@
        "ip|Skype|Allow|40.72.124.128/28",
        "ip|Skype|Allow|42.159.162.32/27",
        "ip|Skype|Allow|42.159.162.64/27"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-19",
@@ -1454,7 +1743,14 @@
        "ip|Skype|Allow|40.72.124.128/28",
        "ip|Skype|Allow|42.159.162.32/27",
        "ip|Skype|Allow|42.159.162.64/27"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-18",
@@ -1474,7 +1770,14 @@
        "ip|Skype|Allow|40.72.124.128/28",
        "ip|Skype|Allow|42.159.162.32/27",
        "ip|Skype|Allow|42.159.162.64/27"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 152,
@@ -1493,11 +1796,11 @@
      0,
      0,
      0,
+     38,
+     38,
+     38,
+     38,
      0,
-     38,
-     38,
-     38,
-     38,
      0,
      0,
      0,
@@ -1522,6 +1825,7 @@
     "prefixes_total": 43,
     "v4_count": 27,
     "v6_count": 16,
+    "v4_ips_total": 63620,
     "url_count": 84,
     "added": 0,
     "removed": 0,
@@ -1550,6 +1854,11 @@
      "ip|Skype|Allow|52.127.88.0/21",
      "ip|Skype|Allow|57.16.0.0/17"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-21",
@@ -1569,7 +1878,14 @@
        "ip|Skype|Allow|2001:489a:2240::/44",
        "ip|Skype|Allow|52.127.88.0/21",
        "ip|Skype|Allow|57.16.0.0/17"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-20",
@@ -1589,7 +1905,14 @@
        "ip|Skype|Allow|2001:489a:2240::/44",
        "ip|Skype|Allow|52.127.88.0/21",
        "ip|Skype|Allow|57.16.0.0/17"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-19",
@@ -1609,7 +1932,14 @@
        "ip|Skype|Allow|2001:489a:2240::/44",
        "ip|Skype|Allow|52.127.88.0/21",
        "ip|Skype|Allow|57.16.0.0/17"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-18",
@@ -1629,7 +1959,14 @@
        "ip|Skype|Allow|2001:489a:2240::/44",
        "ip|Skype|Allow|52.127.88.0/21",
        "ip|Skype|Allow|57.16.0.0/17"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 112,
@@ -1648,11 +1985,11 @@
      0,
      0,
      0,
+     28,
+     28,
+     28,
+     28,
      0,
-     28,
-     28,
-     28,
-     28,
      0,
      0,
      0,
@@ -1677,6 +2014,7 @@
     "prefixes_total": 38,
     "v4_count": 25,
     "v6_count": 13,
+    "v4_ips_total": 58245,
     "url_count": 83,
     "added": 0,
     "removed": 0,
@@ -1705,6 +2043,11 @@
      "ip|Skype|Optimize|2001:489a:2250::/44",
      "ip|Skype|Optimize|52.127.64.0/21"
     ],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [
      {
       "date": "2026-12-21",
@@ -1724,7 +2067,14 @@
        "ip|Skype|Optimize|195.134.240.0/22",
        "ip|Skype|Optimize|2001:489a:2250::/44",
        "ip|Skype|Optimize|52.127.64.0/21"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-20",
@@ -1744,7 +2094,14 @@
        "ip|Skype|Optimize|195.134.240.0/22",
        "ip|Skype|Optimize|2001:489a:2250::/44",
        "ip|Skype|Optimize|52.127.64.0/21"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-19",
@@ -1764,7 +2121,14 @@
        "ip|Skype|Optimize|195.134.240.0/22",
        "ip|Skype|Optimize|2001:489a:2250::/44",
        "ip|Skype|Optimize|52.127.64.0/21"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      },
      {
       "date": "2026-12-18",
@@ -1784,7 +2148,14 @@
        "ip|Skype|Optimize|195.134.240.0/22",
        "ip|Skype|Optimize|2001:489a:2250::/44",
        "ip|Skype|Optimize|52.127.64.0/21"
-      ]
+      ],
+      "v4_ips_added": null,
+      "v4_ips_removed": null,
+      "v4_ip_pct_change": null,
+      "v6_space_pct_change": null,
+      "reaggregation_only": false,
+      "widened_count": 0,
+      "widened_sample": []
      }
     ],
     "total_30d_churn": 80,
@@ -1803,11 +2174,11 @@
      0,
      0,
      0,
+     20,
+     20,
+     20,
+     20,
      0,
-     20,
-     20,
-     20,
-     20,
      0,
      0,
      0,
@@ -1832,6 +2203,7 @@
     "prefixes_total": 24,
     "v4_count": 21,
     "v6_count": 3,
+    "v4_ips_total": 353280,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -1848,6 +2220,11 @@
     "last_change_pct": 0.0,
     "last_change_added_sample": [],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [],
     "total_30d_churn": 0,
     "daily_deltas": [
@@ -1894,6 +2271,7 @@
     "prefixes_total": 22,
     "v4_count": 15,
     "v6_count": 7,
+    "v4_ips_total": 1524736,
     "url_count": 0,
     "added": 0,
     "removed": 0,
@@ -1910,6 +2288,11 @@
     "last_change_pct": 0.0,
     "last_change_added_sample": [],
     "last_change_removed_sample": [],
+    "last_change_v4_ips_added": null,
+    "last_change_v4_ips_removed": null,
+    "last_change_reaggregation_only": false,
+    "last_change_widened_count": 0,
+    "last_change_widened_sample": [],
     "recent_changes": [],
     "total_30d_churn": 0,
     "daily_deltas": [
@@ -1948,7 +2331,6 @@
   ],
   "history": {
    "dates": [
-    "2026-12-02",
     "2026-12-03",
     "2026-12-04",
     "2026-12-05",
@@ -1977,10 +2359,10 @@
     "2026-12-29",
     "2026-12-30",
     "2026-12-31",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
    ],
    "total_added": [
-    264,
     342,
     461,
     14,
@@ -2009,10 +2391,10 @@
     108,
     158,
     126,
-    125
+    125,
+    38
    ],
    "total_removed": [
-    246,
     316,
     429,
     14,
@@ -2041,25 +2423,74 @@
     102,
     114,
     125,
-    139
+    139,
+    38
+   ],
+   "total_v4_ips_added": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    22
+   ],
+   "total_v4_ips_removed": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    22
    ],
    "top_movers": [
-    [
-     {
-      "vendor": "Okta",
-      "source": "okta_ips",
-      "added": 258,
-      "removed": 246,
-      "churn": 504
-     },
-     {
-      "vendor": "AWS",
-      "source": "aws_ip_ranges",
-      "added": 6,
-      "removed": 0,
-      "churn": 6
-     }
-    ],
     [
      {
       "vendor": "Okta",
@@ -2635,10 +3066,49 @@
       "removed": 139,
       "churn": 264
      }
+    ],
+    [
+     {
+      "vendor": "Okta",
+      "source": "okta_ips",
+      "added": 38,
+      "removed": 38,
+      "churn": 76
+     }
     ]
    ]
   },
   "recent_events": [
+   {
+    "date": "2027-01-02",
+    "vendor": "Okta",
+    "source": "okta_ips",
+    "added": 38,
+    "removed": 38,
+    "pct_change": 2.36,
+    "status": "ok",
+    "added_sample": [
+     "okta|apac|core|13.236.143.106/32",
+     "okta|apac|core|13.238.247.170/32",
+     "okta|apac|core|16.76.176.188/32",
+     "okta|apac|core|3.106.83.218/32",
+     "okta|apac|core|3.24.143.72/32"
+    ],
+    "removed_sample": [
+     "okta|apac|core|13.193.98.253/32",
+     "okta|apac|core|13.210.155.253/32",
+     "okta|apac|core|18.180.126.250/32",
+     "okta|apac|core|3.105.163.131/32",
+     "okta|apac|core|3.107.118.245/32"
+    ],
+    "v4_ips_added": 22,
+    "v4_ips_removed": 22,
+    "v4_ip_pct_change": 1.58,
+    "v6_space_pct_change": 0.0,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
+   },
    {
     "date": "2027-01-01",
     "vendor": "Okta",
@@ -2660,7 +3130,14 @@
      "okta|apac|core|13.55.98.116/32",
      "okta|apac|core|18.182.226.126/32",
      "okta|apac|core|3.105.67.169/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-31",
@@ -2683,7 +3160,14 @@
      "okta|apac|pam|18.182.125.8/32",
      "okta|apac|pam|56.10.187.42/32",
      "okta|apac|workflows|3.115.25.17/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-31",
@@ -2700,7 +3184,14 @@
      "atlassian|email|egress|24.110.111.212/31",
      "atlassian|email|egress|24.110.111.214/32"
     ],
-    "removed_sample": []
+    "removed_sample": [],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-31",
@@ -2716,7 +3207,14 @@
      "v4|eu-west-1|AMAZON|69.107.13.224/29",
      "v4|eu-west-1|AMAZON|69.107.13.232/29"
     ],
-    "removed_sample": []
+    "removed_sample": [],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-30",
@@ -2739,7 +3237,14 @@
      "okta|apac|core|13.197.122.150/32",
      "okta|apac|core|13.210.93.213/32",
      "okta|apac|core|13.238.64.197/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-30",
@@ -2759,7 +3264,14 @@
     "removed_sample": [
      "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
      "v4|ap-southeast-3|EC2|1.178.86.0/24"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-29",
@@ -2782,7 +3294,14 @@
      "okta|apac|core|3.114.93.102/32",
      "okta|apac|core|54.153.227.18/32",
      "okta|apac|core|54.238.57.95/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-29",
@@ -2799,7 +3318,14 @@
      "v4|eu-central-1|EC2|16.214.60.0/22",
      "v4|eu-south-2|AMAZON|16.214.64.0/22"
     ],
-    "removed_sample": []
+    "removed_sample": [],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-28",
@@ -2822,7 +3348,14 @@
      "okta|apac|core|3.106.6.94/32",
      "okta|apac|core|52.192.172.70/32",
      "okta|apac|core|52.194.174.118/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-27",
@@ -2845,7 +3378,14 @@
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-27",
@@ -2868,7 +3408,14 @@
      "meta|actions|130.107.16.0/20",
      "meta|actions|130.107.32.0/19",
      "meta|actions|130.107.4.0/23"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-27",
@@ -2891,7 +3438,14 @@
      "okta|apac|core|13.236.176.238/32",
      "okta|apac|core|15.134.244.116/32",
      "okta|apac|core|15.168.200.181/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-27",
@@ -2905,7 +3459,14 @@
      "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
      "v4|ap-southeast-3|EC2|1.178.86.0/24"
     ],
-    "removed_sample": []
+    "removed_sample": [],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-26",
@@ -2928,7 +3489,14 @@
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-26",
@@ -2951,7 +3519,14 @@
      "meta|actions|130.107.16.0/20",
      "meta|actions|130.107.32.0/19",
      "meta|actions|130.107.4.0/23"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-26",
@@ -2974,7 +3549,14 @@
      "okta|apac|pam|13.239.217.189/32",
      "okta|apac|pam|18.143.8.75/32",
      "okta|apac|workflows|13.238.238.44/32"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-26",
@@ -2988,7 +3570,14 @@
     "removed_sample": [
      "v4|ap-southeast-3|AMAZON|1.178.86.0/24",
      "v4|ap-southeast-3|EC2|1.178.86.0/24"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-25",
@@ -3011,7 +3600,14 @@
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:10::/60",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:2000::/51",
      "cidr|AzureCloud.australiacentral2|australiacentral2|2603:1010:404:200::/55"
-    ]
+    ],
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    },
    {
     "date": "2026-12-25",
@@ -3034,30 +3630,14 @@
      "meta|actions|130.107.16.0/20",
      "meta|actions|130.107.32.0/19",
      "meta|actions|130.107.4.0/23"
-    ]
-   },
-   {
-    "date": "2026-12-25",
-    "vendor": "Okta",
-    "source": "okta_ips",
-    "added": 126,
-    "removed": 128,
-    "pct_change": 7.87,
-    "status": "ok",
-    "added_sample": [
-     "okta|apac|core|13.196.54.157/32",
-     "okta|apac|core|13.238.104.76/32",
-     "okta|apac|core|57.181.177.204/32",
-     "okta|apac|workflows|13.196.54.157/32",
-     "okta|apac|workflows|13.238.104.76/32"
     ],
-    "removed_sample": [
-     "okta|apac|core|13.159.232.227/32",
-     "okta|apac|core|13.193.106.250/32",
-     "okta|apac|core|52.62.57.67/32",
-     "okta|apac|workflows|13.159.232.227/32",
-     "okta|apac|workflows|13.193.106.250/32"
-    ]
+    "v4_ips_added": null,
+    "v4_ips_removed": null,
+    "v4_ip_pct_change": null,
+    "v6_space_pct_change": null,
+    "reaggregation_only": false,
+    "widened_count": 0,
+    "widened_sample": []
    }
   ],
   "ownership_guard": {
@@ -3075,13 +3655,13 @@
  },
  "feeds": {
   "summary": {
-   "probed_count": 34,
-   "ok_count": 34,
+   "probed_count": 33,
+   "ok_count": 33,
    "error_count": 0,
-   "total_ip_entries": 301108,
-   "unique_ip_entries": 219067,
-   "total_domain_entries": 1098560,
-   "unique_domain_entries": 855330
+   "total_ip_entries": 297572,
+   "unique_ip_entries": 214833,
+   "total_domain_entries": 1097091,
+   "unique_domain_entries": 854744
   },
   "items": [
    {
@@ -3092,38 +3672,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 145029,
-    "fetch_ms": 3010,
-    "last_modified": "Fri, 01 Jan 2027 14:03:28 GMT",
-    "freshness_hours": 1.0,
+    "count": 144622,
+    "fetch_ms": 2831,
+    "last_modified": "Sat, 02 Jan 2027 11:00:29 GMT",
+    "freshness_hours": 2.9,
     "publisher": "Phishing Army",
     "license": "CC BY-NC 4.0",
     "source_type": "community_aggregator",
-    "content_hash": "62273515dcbef59e",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://phishing.army/",
+    "summary": "Extended phishing domain blocklist aggregated from PhishTank, OpenPhish, and CERTs.",
+    "content_hash": "65c279981fd61217",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 4669,
+    "unique_count": 4699,
     "unique_pct": 3.2,
     "shared_pct": 96.8,
     "top_overlaps": [
      {
       "feed": "cert_pl",
-      "shared": 128652,
-      "pct_of_self": 88.7
+      "shared": 128456,
+      "pct_of_self": 88.8
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 54672,
-      "pct_of_self": 37.7
+      "shared": 54229,
+      "pct_of_self": 37.5
      },
      {
       "feed": "phishtank_online_valid",
-      "shared": 11373,
-      "pct_of_self": 7.8
+      "shared": 11192,
+      "pct_of_self": 7.7
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "hagezi_threat_intel",
@@ -3133,38 +3717,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 131232,
-    "fetch_ms": 1615,
+    "count": 129748,
+    "fetch_ms": 1333,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "HaGeZi DNS Blocklists",
     "license": "GPL-3.0",
     "source_type": "community_aggregator",
-    "content_hash": "6e6689e00b61804c",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://github.com/hagezi/dns-blocklists",
+    "summary": "Threat Intelligence Feeds (TIF mini) domain blocklist covering malware, phishing, and C2.",
+    "content_hash": "8e565957bffdbaa4",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 62253,
-    "unique_pct": 47.4,
-    "shared_pct": 52.6,
+    "unique_count": 61196,
+    "unique_pct": 47.2,
+    "shared_pct": 52.8,
     "top_overlaps": [
      {
       "feed": "phishing_army",
-      "shared": 54672,
-      "pct_of_self": 41.7
+      "shared": 54229,
+      "pct_of_self": 41.8
      },
      {
       "feed": "cert_pl",
-      "shared": 52832,
-      "pct_of_self": 40.3
+      "shared": 52386,
+      "pct_of_self": 40.4
      },
      {
       "feed": "hagezi_fake",
-      "shared": 9643,
-      "pct_of_self": 7.3
+      "shared": 9657,
+      "pct_of_self": 7.4
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "cyberhost",
@@ -3174,38 +3762,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 110552,
-    "fetch_ms": 1628,
-    "last_modified": "Fri, 01 Jan 2027 14:54:35 GMT",
-    "freshness_hours": 0.2,
+    "count": 111351,
+    "fetch_ms": 2526,
+    "last_modified": "Sat, 02 Jan 2027 13:48:59 GMT",
+    "freshness_hours": 0.0,
     "publisher": "CyberHost.uk",
     "license": "CC BY-SA 4.0",
     "source_type": "community_aggregator",
-    "content_hash": "393ff8da08f83983",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://cyberhost.uk/malware-blocklist",
+    "summary": "Malware and phishing domain blocklist maintained by CyberHost.uk.",
+    "content_hash": "a6e41873253157ff",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 76594,
-    "unique_pct": 69.3,
-    "shared_pct": 30.7,
+    "unique_count": 77346,
+    "unique_pct": 69.5,
+    "shared_pct": 30.5,
     "top_overlaps": [
      {
       "feed": "threatview_domains",
-      "shared": 31808,
-      "pct_of_self": 28.8
+      "shared": 31829,
+      "pct_of_self": 28.6
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 2665,
+      "shared": 2674,
       "pct_of_self": 2.4
      },
      {
       "feed": "phishing_army",
-      "shared": 690,
+      "shared": 686,
       "pct_of_self": 0.6
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "phishunt",
@@ -3215,38 +3807,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 739,
-    "fetch_ms": 443,
-    "last_modified": "Fri, 01 Jan 2027 14:56:02 GMT",
-    "freshness_hours": 0.1,
+    "count": 725,
+    "fetch_ms": 325,
+    "last_modified": "Sat, 02 Jan 2027 13:51:36 GMT",
+    "freshness_hours": 0.0,
     "publisher": "Phishunt.io",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "09f1bf77bd4af6c9",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://phishunt.io/",
+    "summary": "Live phishing URLs converted to domain indicators from Phishunt.",
+    "content_hash": "f6cc230de6660661",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 14,
-    "unique_pct": 1.9,
-    "shared_pct": 98.1,
+    "unique_count": 11,
+    "unique_pct": 1.5,
+    "shared_pct": 98.5,
     "top_overlaps": [
      {
       "feed": "phishing_army",
-      "shared": 717,
-      "pct_of_self": 97.0
-     },
-     {
-      "feed": "phishtank_online_valid",
-      "shared": 57,
-      "pct_of_self": 7.7
+      "shared": 699,
+      "pct_of_self": 96.4
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 56,
-      "pct_of_self": 7.6
+      "shared": 57,
+      "pct_of_self": 7.9
+     },
+     {
+      "feed": "phishtank_online_valid",
+      "shared": 51,
+      "pct_of_self": 7.0
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "openphish_community",
@@ -3256,38 +3852,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 227,
-    "fetch_ms": 521,
+    "count": 184,
+    "fetch_ms": 858,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "OpenPhish",
     "license": "Free / Community",
     "source_type": "vendor_telemetry",
-    "content_hash": "7b746e88146db52c",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://openphish.com/",
+    "summary": "Live phishing URLs extracted into domain indicators from the OpenPhish community feed.",
+    "content_hash": "3daf44d189a97396",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 5,
-    "unique_pct": 2.2,
-    "shared_pct": 97.8,
+    "unique_count": 54,
+    "unique_pct": 29.3,
+    "shared_pct": 70.7,
     "top_overlaps": [
      {
       "feed": "phishing_army",
-      "shared": 221,
-      "pct_of_self": 97.4
+      "shared": 115,
+      "pct_of_self": 62.5
      },
      {
       "feed": "phishunt",
-      "shared": 22,
-      "pct_of_self": 9.7
+      "shared": 20,
+      "pct_of_self": 10.9
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 11,
-      "pct_of_self": 4.8
+      "shared": 12,
+      "pct_of_self": 6.5
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "drb_ra_c2",
@@ -3297,38 +3897,37 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 14,
-    "fetch_ms": 208,
+    "count": 18,
+    "fetch_ms": 171,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "drb-ra C2IntelFeeds",
     "license": "CC BY-NC-SA 4.0",
     "source_type": "researcher_iocs",
-    "content_hash": "d38f745de61f8c0c",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://github.com/drb-ra/C2IntelFeeds",
+    "summary": "30-day Cobalt Strike and command-and-control domains filtered for fronted CDNs.",
+    "content_hash": "4dbc68c8865dcd95",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 8,
-    "unique_pct": 57.1,
-    "shared_pct": 42.9,
+    "unique_count": 1,
+    "unique_pct": 5.6,
+    "shared_pct": 94.4,
     "top_overlaps": [
      {
       "feed": "cyberhost",
-      "shared": 4,
-      "pct_of_self": 28.6
+      "shared": 10,
+      "pct_of_self": 55.6
      },
      {
       "feed": "threatview_domains",
-      "shared": 3,
-      "pct_of_self": 21.4
-     },
-     {
-      "feed": "hagezi_threat_intel",
-      "shared": 1,
-      "pct_of_self": 7.1
+      "shared": 7,
+      "pct_of_self": 38.9
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "threatview_domains",
@@ -3338,38 +3937,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 557945,
-    "fetch_ms": 7662,
-    "last_modified": "Fri, 01 Jan 2027 03:00:53 GMT",
-    "freshness_hours": 12.1,
+    "count": 557984,
+    "fetch_ms": 8741,
+    "last_modified": "Sat, 02 Jan 2027 03:01:08 GMT",
+    "freshness_hours": 10.8,
     "publisher": "ThreatView.io",
     "license": "Public / Free",
     "source_type": "community_aggregator",
-    "content_hash": "1e31f5aa453c049f",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://threatview.io/",
+    "summary": "Large high-confidence malicious domain feed aggregated by ThreatView.io.",
+    "content_hash": "842d8ef23aa7a8a8",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 523403,
+    "unique_count": 523435,
     "unique_pct": 93.8,
     "shared_pct": 6.2,
     "top_overlaps": [
      {
       "feed": "cyberhost",
-      "shared": 31808,
+      "shared": 31829,
       "pct_of_self": 5.7
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 3175,
+      "shared": 3159,
       "pct_of_self": 0.6
      },
      {
       "feed": "phishing_army",
-      "shared": 473,
+      "shared": 468,
       "pct_of_self": 0.1
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "cert_pl",
@@ -3379,38 +3982,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 128895,
-    "fetch_ms": 3854,
-    "last_modified": "Fri, 01 Jan 2027 15:00:07 GMT",
-    "freshness_hours": 0.1,
+    "count": 128691,
+    "fetch_ms": 4249,
+    "last_modified": "Sat, 02 Jan 2027 13:50:07 GMT",
+    "freshness_hours": 0.0,
     "publisher": "CERT Polska (NASK)",
     "license": "Public / Free",
     "source_type": "national_cert",
-    "content_hash": "8cbb35d51806480d",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://cert.pl/en/warning-list/",
+    "summary": "National CSIRT warning list of verified phishing and malicious domains targeting users.",
+    "content_hash": "4965d271ffb92f76",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 82,
+    "unique_count": 74,
     "unique_pct": 0.1,
     "shared_pct": 99.9,
     "top_overlaps": [
      {
       "feed": "phishing_army",
-      "shared": 128652,
+      "shared": 128456,
       "pct_of_self": 99.8
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 52832,
-      "pct_of_self": 41.0
+      "shared": 52386,
+      "pct_of_self": 40.7
      },
      {
       "feed": "phishtank_online_valid",
-      "shared": 667,
+      "shared": 638,
       "pct_of_self": 0.5
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "phishtank_online_valid",
@@ -3420,38 +4027,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 13548,
-    "fetch_ms": 1063,
-    "last_modified": "Fri, 01 Jan 2027 14:21:38 GMT",
-    "freshness_hours": 0.7,
+    "count": 13371,
+    "fetch_ms": 2830,
+    "last_modified": "Sat, 02 Jan 2027 13:21:48 GMT",
+    "freshness_hours": 0.5,
     "publisher": "PhishTank (Cisco Talos)",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "0a4f26423789cd14",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://phishtank.org/",
+    "summary": "Community-verified active phishing URLs converted to domain indicators.",
+    "content_hash": "65131f12c6ac19c1",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 1973,
-    "unique_pct": 14.6,
-    "shared_pct": 85.4,
+    "unique_count": 1972,
+    "unique_pct": 14.7,
+    "shared_pct": 85.3,
     "top_overlaps": [
      {
       "feed": "phishing_army",
-      "shared": 11373,
-      "pct_of_self": 83.9
+      "shared": 11192,
+      "pct_of_self": 83.7
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 2102,
-      "pct_of_self": 15.5
+      "shared": 2083,
+      "pct_of_self": 15.6
      },
      {
       "feed": "cert_pl",
-      "shared": 667,
-      "pct_of_self": 4.9
+      "shared": 638,
+      "pct_of_self": 4.8
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "hagezi_fake",
@@ -3461,15 +4072,17 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 9677,
-    "fetch_ms": 303,
+    "count": 9691,
+    "fetch_ms": 387,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "HaGeZi DNS Blocklists",
     "license": "GPL-3.0",
     "source_type": "community_aggregator",
-    "content_hash": "211a9a5ff0850e49",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://github.com/hagezi/dns-blocklists",
+    "summary": "Opt-in HaGeZi Fake domains list targeting scam, counterfeit, and deceptive storefronts.",
+    "content_hash": "5cd70c67fed35744",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
     "unique_count": 34,
     "unique_pct": 0.4,
@@ -3477,22 +4090,24 @@
     "top_overlaps": [
      {
       "feed": "hagezi_threat_intel",
-      "shared": 9643,
+      "shared": 9657,
       "pct_of_self": 99.6
      },
      {
       "feed": "phishing_army",
-      "shared": 17,
+      "shared": 16,
       "pct_of_self": 0.2
      },
      {
       "feed": "cert_pl",
-      "shared": 16,
+      "shared": 15,
       "pct_of_self": 0.2
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "threatcluster_domains",
@@ -3502,38 +4117,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 702,
-    "fetch_ms": 700,
+    "count": 706,
+    "fetch_ms": 463,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "ThreatCluster",
     "license": "Free / Terms",
     "source_type": "curated_intel",
-    "content_hash": "40b78da4cccb8d15",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://threatcluster.io/iocs",
+    "summary": "High-confidence malicious domains from the last 30 days, many of them fake download sites for developer tools.",
+    "content_hash": "d62c398817efa268",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 384,
-    "unique_pct": 54.7,
-    "shared_pct": 45.3,
+    "unique_count": 380,
+    "unique_pct": 53.8,
+    "shared_pct": 46.2,
     "top_overlaps": [
      {
       "feed": "threatview_domains",
-      "shared": 276,
-      "pct_of_self": 39.3
+      "shared": 277,
+      "pct_of_self": 39.2
      },
      {
       "feed": "cyberhost",
-      "shared": 63,
-      "pct_of_self": 9.0
+      "shared": 74,
+      "pct_of_self": 10.5
      },
      {
       "feed": "hagezi_threat_intel",
-      "shared": 32,
-      "pct_of_self": 4.6
+      "shared": 31,
+      "pct_of_self": 4.4
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "abuseipdb_s100_3d",
@@ -3543,38 +4162,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 108160,
-    "fetch_ms": 1585,
+    "count": 107764,
+    "fetch_ms": 2641,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "AbuseIPDB (borestad mirror)",
     "license": "Free / With Permission",
     "source_type": "community_sensor",
-    "content_hash": "02b75209ff7f690a",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://www.abuseipdb.com/",
+    "summary": "Top 100%-confidence AbuseIPDB IPs over a 3-day window (keyless community mirror).",
+    "content_hash": "777d3103a4ed36e4",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 68014,
-    "unique_pct": 62.9,
-    "shared_pct": 37.1,
+    "unique_count": 67869,
+    "unique_pct": 63.0,
+    "shared_pct": 37.0,
     "top_overlaps": [
      {
-      "feed": "blocklist_de",
-      "shared": 11276,
-      "pct_of_self": 10.4
+      "feed": "netapi_nightwatch",
+      "shared": 11824,
+      "pct_of_self": 11.0
      },
      {
-      "feed": "netapi_nightwatch",
-      "shared": 11173,
-      "pct_of_self": 10.3
+      "feed": "blocklist_de",
+      "shared": 11017,
+      "pct_of_self": 10.2
      },
      {
       "feed": "cins_army",
-      "shared": 9812,
-      "pct_of_self": 9.1
+      "shared": 10321,
+      "pct_of_self": 9.6
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "threatfox_mirror",
@@ -3584,40 +4207,46 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 51293,
-    "fetch_ms": 764,
+    "count": 51535,
+    "fetch_ms": 731,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "abuse.ch ThreatFox (Mirror)",
     "license": "CC0 1.0",
     "source_type": "community_sensor",
-    "content_hash": "9322108bd2590322",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://threatfox.abuse.ch/",
+    "summary": "Keyless mirror of abuse.ch ThreatFox botnet and malware C2 IP indicators.",
+    "content_hash": "c1a0bf18e531db4d",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 50339,
-    "unique_pct": 98.1,
-    "shared_pct": 1.9,
+    "unique_count": 50607,
+    "unique_pct": 98.2,
+    "shared_pct": 1.8,
     "top_overlaps": [
      {
       "feed": "tweetfeed_ips",
-      "shared": 438,
+      "shared": 442,
       "pct_of_self": 0.9
      },
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 363,
+      "shared": 339,
       "pct_of_self": 0.7
      },
      {
       "feed": "trapline_ioc",
-      "shared": 135,
+      "shared": 132,
       "pct_of_self": 0.3
      }
     ],
     "friendly_fire_count": 1,
+    "friendly_fire_pct": 0.0,
     "friendly_fire_vendors": [
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "google_frontends": 1
+    }
    },
    {
     "name": "blocklist_de",
@@ -3627,41 +4256,48 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 24358,
-    "fetch_ms": 161,
-    "last_modified": "Fri, 01 Jan 2027 14:54:02 GMT",
-    "freshness_hours": 0.2,
+    "count": 23809,
+    "fetch_ms": 306,
+    "last_modified": "Sat, 02 Jan 2027 13:36:02 GMT",
+    "freshness_hours": 0.3,
     "publisher": "Blocklist.de",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "e7e049a31bab4fee",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://www.blocklist.de/en/index.html",
+    "summary": "Real-time SSH, FTP, mail, and web attack IPs reported by fail2ban sensors.",
+    "content_hash": "c4f6c052a6a63f22",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 10679,
-    "unique_pct": 43.8,
-    "shared_pct": 56.2,
+    "unique_count": 10355,
+    "unique_pct": 43.5,
+    "shared_pct": 56.5,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 11276,
+      "shared": 11017,
       "pct_of_self": 46.3
      },
      {
       "feed": "threatview_ip_high",
-      "shared": 5275,
-      "pct_of_self": 21.7
+      "shared": 5745,
+      "pct_of_self": 24.1
      },
      {
       "feed": "netapi_nightwatch",
-      "shared": 4597,
-      "pct_of_self": 18.9
+      "shared": 5055,
+      "pct_of_self": 21.2
      }
     ],
-    "friendly_fire_count": 5,
+    "friendly_fire_count": 7,
+    "friendly_fire_pct": 0.03,
     "friendly_fire_vendors": [
      "cloudflare",
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "cloudflare": 6,
+     "google_frontends": 1
+    }
    },
    {
     "name": "netapi_nightwatch",
@@ -3671,40 +4307,46 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 22587,
-    "fetch_ms": 1139,
-    "last_modified": "Fri, 01 Jan 2027 14:30:41 GMT",
-    "freshness_hours": 0.6,
+    "count": 22074,
+    "fetch_ms": 1513,
+    "last_modified": "Sat, 02 Jan 2027 13:30:41 GMT",
+    "freshness_hours": 0.4,
     "publisher": "NetAPI Nightwatch",
     "license": "CC BY 4.0",
     "source_type": "first_party_honeypot",
-    "content_hash": "272ebc22d8d889a1",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://netapi.com/compromised-ips/",
+    "summary": "First-party honeypot network tracking attacking IPs over a rolling 48-hour window.",
+    "content_hash": "6c711ef71a0d91b5",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 9721,
-    "unique_pct": 43.0,
-    "shared_pct": 57.0,
+    "unique_count": 8652,
+    "unique_pct": 39.2,
+    "shared_pct": 60.8,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 11173,
-      "pct_of_self": 49.5
-     },
-     {
-      "feed": "blocklist_de",
-      "shared": 4597,
-      "pct_of_self": 20.4
+      "shared": 11824,
+      "pct_of_self": 53.6
      },
      {
       "feed": "dataplane_sshpwauth",
-      "shared": 4463,
-      "pct_of_self": 19.8
+      "shared": 5083,
+      "pct_of_self": 23.0
+     },
+     {
+      "feed": "blocklist_de",
+      "shared": 5055,
+      "pct_of_self": 22.9
      }
     ],
     "friendly_fire_count": 1,
+    "friendly_fire_pct": 0.0,
     "friendly_fire_vendors": [
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "google_frontends": 1
+    }
    },
    {
     "name": "dataplane_sshpwauth",
@@ -3714,38 +4356,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 20138,
-    "fetch_ms": 1037,
-    "last_modified": "Fri, 01 Jan 2027 15:00:20 GMT",
-    "freshness_hours": 0.1,
+    "count": 19877,
+    "fetch_ms": 1768,
+    "last_modified": "Sat, 02 Jan 2027 13:00:20 GMT",
+    "freshness_hours": 0.9,
     "publisher": "DataPlane.org",
     "license": "Free / Non-Commercial",
     "source_type": "community_sensor",
-    "content_hash": "904877c8117aa1dc",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://dataplane.org/",
+    "summary": "SSH password-authentication brute-force source IPs from DataPlane telemetry.",
+    "content_hash": "2f5089ce3dece950",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 10740,
-    "unique_pct": 53.3,
-    "shared_pct": 46.7,
+    "unique_count": 10701,
+    "unique_pct": 53.8,
+    "shared_pct": 46.2,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 7865,
-      "pct_of_self": 39.1
+      "shared": 7704,
+      "pct_of_self": 38.8
      },
      {
       "feed": "netapi_nightwatch",
-      "shared": 4463,
-      "pct_of_self": 22.2
+      "shared": 5083,
+      "pct_of_self": 25.6
      },
      {
       "feed": "blocklist_de",
-      "shared": 4289,
-      "pct_of_self": 21.3
+      "shared": 4483,
+      "pct_of_self": 22.6
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "cins_army",
@@ -3756,37 +4402,41 @@
     "status": "ok",
     "error": null,
     "count": 15000,
-    "fetch_ms": 396,
-    "last_modified": "Fri, 01 Jan 2027 15:04:01 GMT",
-    "freshness_hours": 0.0,
+    "fetch_ms": 505,
+    "last_modified": "Sat, 02 Jan 2027 13:04:01 GMT",
+    "freshness_hours": 0.8,
     "publisher": "CINS Score (Sentinel IPS)",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "e93665234493f6cc",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://cinsscore.com/",
+    "summary": "Actively attacking IPs with poor reputation scores from the CINS sensor network.",
+    "content_hash": "ba2ef899c961f8de",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 3659,
-    "unique_pct": 24.4,
-    "shared_pct": 75.6,
+    "unique_count": 3319,
+    "unique_pct": 22.1,
+    "shared_pct": 77.9,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 9812,
-      "pct_of_self": 65.4
+      "shared": 10321,
+      "pct_of_self": 68.8
      },
      {
       "feed": "threatview_ip_high",
-      "shared": 4150,
-      "pct_of_self": 27.7
+      "shared": 3993,
+      "pct_of_self": 26.6
      },
      {
       "feed": "turris_greylist",
-      "shared": 1003,
-      "pct_of_self": 6.7
+      "shared": 1045,
+      "pct_of_self": 7.0
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "turris_greylist",
@@ -3796,40 +4446,48 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 9554,
-    "fetch_ms": 1243,
-    "last_modified": "Thu, 31 Dec 2026 23:07:02 GMT",
-    "freshness_hours": 16.0,
+    "count": 9995,
+    "fetch_ms": 1374,
+    "last_modified": "Fri, 01 Jan 2027 23:07:02 GMT",
+    "freshness_hours": 14.7,
     "publisher": "CZ.NIC Turris Sentinel",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "0b2ee42ee04a5588",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://view.sentinel.turris.cz/",
+    "summary": "Attacker IPs observed by the Turris Sentinel distributed router honeypot network.",
+    "content_hash": "f10a1884a67908c0",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 1450,
-    "unique_pct": 15.2,
-    "shared_pct": 84.8,
+    "unique_count": 1500,
+    "unique_pct": 15.0,
+    "shared_pct": 85.0,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 7834,
-      "pct_of_self": 82.0
+      "shared": 8186,
+      "pct_of_self": 81.9
      },
      {
       "feed": "blocklist_de",
-      "shared": 2171,
-      "pct_of_self": 22.7
+      "shared": 2357,
+      "pct_of_self": 23.6
      },
      {
       "feed": "netapi_nightwatch",
-      "shared": 1119,
-      "pct_of_self": 11.7
+      "shared": 1540,
+      "pct_of_self": 15.4
      }
     ],
-    "friendly_fire_count": 157,
+    "friendly_fire_count": 225,
+    "friendly_fire_pct": 2.25,
     "friendly_fire_vendors": [
-     "cloudflare"
-    ]
+     "cloudflare",
+     "google_frontends"
+    ],
+    "friendly_fire_vendor_counts": {
+     "cloudflare": 223,
+     "google_frontends": 2
+    }
    },
    {
     "name": "emerging_threats_compromised",
@@ -3840,37 +4498,41 @@
     "status": "ok",
     "error": null,
     "count": 1972,
-    "fetch_ms": 181,
+    "fetch_ms": 436,
     "last_modified": "Thu, 31 Dec 2026 20:16:59 GMT",
-    "freshness_hours": 18.8,
+    "freshness_hours": 41.6,
     "publisher": "Proofpoint Emerging Threats",
     "license": "Public / Free",
     "source_type": "vendor_telemetry",
+    "homepage": "https://rules.emergingthreats.net/",
+    "summary": "Known compromised host IPs tracked by Proofpoint Emerging Threats.",
     "content_hash": "19222e5bf1bd095f",
     "last_content_change_date": "2027-01-01",
-    "unchanged_days": 0,
-    "unique_count": 16,
-    "unique_pct": 0.8,
-    "shared_pct": 99.2,
+    "unchanged_days": 1,
+    "unique_count": 19,
+    "unique_pct": 1.0,
+    "shared_pct": 99.0,
     "top_overlaps": [
      {
       "feed": "bruteforceblocker",
-      "shared": 1914,
-      "pct_of_self": 97.1
+      "shared": 1900,
+      "pct_of_self": 96.3
      },
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 1691,
-      "pct_of_self": 85.8
+      "shared": 1544,
+      "pct_of_self": 78.3
      },
      {
       "feed": "dataplane_sshpwauth",
-      "shared": 1118,
-      "pct_of_self": 56.7
+      "shared": 1087,
+      "pct_of_self": 55.1
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "greensnow",
@@ -3880,38 +4542,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 1970,
-    "fetch_ms": 1465,
-    "last_modified": "Fri, 01 Jan 2027 15:05:02 GMT",
+    "count": 1960,
+    "fetch_ms": 963,
+    "last_modified": "Sat, 02 Jan 2027 13:51:38 GMT",
     "freshness_hours": 0.0,
     "publisher": "GreenSnow",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "0cfb7c6ff3a68b31",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://greensnow.co/",
+    "summary": "Automated scan, SSH, mail, and web attack IPs collected from GreenSnow sensors.",
+    "content_hash": "ce39c4dad697e758",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 729,
-    "unique_pct": 37.0,
-    "shared_pct": 63.0,
+    "unique_count": 704,
+    "unique_pct": 35.9,
+    "shared_pct": 64.1,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 1177,
-      "pct_of_self": 59.7
+      "shared": 1195,
+      "pct_of_self": 61.0
      },
      {
       "feed": "blocklist_de",
-      "shared": 536,
-      "pct_of_self": 27.2
+      "shared": 630,
+      "pct_of_self": 32.1
      },
      {
-      "feed": "turris_greylist",
-      "shared": 362,
-      "pct_of_self": 18.4
+      "feed": "netapi_nightwatch",
+      "shared": 424,
+      "pct_of_self": 21.6
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "bruteforceblocker",
@@ -3921,15 +4587,17 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 1943,
-    "fetch_ms": 1080,
-    "last_modified": "Fri, 01 Jan 2027 15:00:04 GMT",
-    "freshness_hours": 0.1,
+    "count": 1944,
+    "fetch_ms": 1470,
+    "last_modified": "Sat, 02 Jan 2027 13:49:39 GMT",
+    "freshness_hours": 0.0,
     "publisher": "DangerRulez BruteForceBlocker",
     "license": "Public / Free",
     "source_type": "community_sensor",
-    "content_hash": "6023945ca2496d2b",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://danger.rulez.sk/index.php/bruteforceblocker/",
+    "summary": "SSH brute-force attacking IPs reported by participating BSD/Linux servers.",
+    "content_hash": "36efb9fc5bc0678f",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
     "unique_count": 1,
     "unique_pct": 0.1,
@@ -3937,22 +4605,24 @@
     "top_overlaps": [
      {
       "feed": "emerging_threats_compromised",
-      "shared": 1914,
-      "pct_of_self": 98.5
+      "shared": 1900,
+      "pct_of_self": 97.7
      },
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 1678,
-      "pct_of_self": 86.4
+      "shared": 1537,
+      "pct_of_self": 79.1
      },
      {
       "feed": "dataplane_sshpwauth",
-      "shared": 1127,
-      "pct_of_self": 58.0
+      "shared": 1108,
+      "pct_of_self": 57.0
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "emerging_threats_block",
@@ -3963,18 +4633,20 @@
     "status": "ok",
     "error": null,
     "count": 1782,
-    "fetch_ms": 207,
+    "fetch_ms": 363,
     "last_modified": "Thu, 31 Dec 2026 05:30:01 GMT",
-    "freshness_hours": 33.6,
+    "freshness_hours": 56.4,
     "publisher": "Proofpoint Emerging Threats",
     "license": "Public / Free",
     "source_type": "community_aggregator",
+    "homepage": "https://rules.emergingthreats.net/",
+    "summary": "Curated firewall blocklist combining Spamhaus, DShield, and Emerging Threats rules.",
     "content_hash": "4b6ad9d7b7eec5c1",
     "last_content_change_date": "2027-01-01",
-    "unchanged_days": 0,
-    "unique_count": 14,
-    "unique_pct": 0.8,
-    "shared_pct": 99.2,
+    "unchanged_days": 1,
+    "unique_count": 12,
+    "unique_pct": 0.7,
+    "shared_pct": 99.3,
     "top_overlaps": [
      {
       "feed": "spamhaus_drop",
@@ -3983,12 +4655,14 @@
      },
      {
       "feed": "dshield_block",
-      "shared": 10,
+      "shared": 11,
       "pct_of_self": 0.6
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "spamhaus_drop",
@@ -3999,15 +4673,17 @@
     "status": "ok",
     "error": null,
     "count": 1761,
-    "fetch_ms": 279,
+    "fetch_ms": 437,
     "last_modified": "Sun, 27 Dec 2026 13:18:09 GMT",
-    "freshness_hours": 121.8,
+    "freshness_hours": 144.6,
     "publisher": "The Spamhaus Project",
     "license": "Public / Free",
     "source_type": "curated_netblocks",
+    "homepage": "https://www.spamhaus.org/blocklists/do-not-route-or-peer/",
+    "summary": "Don't Route Or Peer (DROP) hijacked and cybercrime-controlled IPv4 netblocks.",
     "content_hash": "f1d2d1bf99a35c85",
     "last_content_change_date": "2026-12-28",
-    "unchanged_days": 4,
+    "unchanged_days": 5,
     "unique_count": 0,
     "unique_pct": 0.0,
     "shared_pct": 100.0,
@@ -4019,12 +4695,14 @@
      },
      {
       "feed": "dshield_block",
-      "shared": 3,
-      "pct_of_self": 0.2
+      "shared": 2,
+      "pct_of_self": 0.1
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "tweetfeed_ips",
@@ -4034,38 +4712,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 1148,
-    "fetch_ms": 364,
-    "last_modified": "Fri, 01 Jan 2027 14:39:00 GMT",
-    "freshness_hours": 0.4,
+    "count": 1125,
+    "fetch_ms": 673,
+    "last_modified": "Sat, 02 Jan 2027 13:51:40 GMT",
+    "freshness_hours": 0.0,
     "publisher": "TweetFeed",
     "license": "CC0 1.0",
     "source_type": "researcher_iocs",
-    "content_hash": "178e76fb129331cf",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://tweetfeed.live/malicious-ips/",
+    "summary": "30-day rolling feed of researcher-curated malware and C2 IPs shared on X.",
+    "content_hash": "d61edee9edd69107",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
     "unique_count": 632,
-    "unique_pct": 55.1,
-    "shared_pct": 44.9,
+    "unique_pct": 56.2,
+    "shared_pct": 43.8,
     "top_overlaps": [
      {
       "feed": "threatfox_mirror",
-      "shared": 438,
-      "pct_of_self": 38.2
-     },
-     {
-      "feed": "threatview_ip_high",
-      "shared": 57,
-      "pct_of_self": 5.0
+      "shared": 442,
+      "pct_of_self": 39.3
      },
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 38,
-      "pct_of_self": 3.3
+      "shared": 36,
+      "pct_of_self": 3.2
+     },
+     {
+      "feed": "threatcluster_ips",
+      "shared": 25,
+      "pct_of_self": 2.2
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "bsdly_traplist",
@@ -4075,38 +4757,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 975,
-    "fetch_ms": 622,
-    "last_modified": "Fri, 01 Jan 2027 14:23:16 GMT",
-    "freshness_hours": 0.7,
+    "count": 582,
+    "fetch_ms": 757,
+    "last_modified": "Sat, 02 Jan 2027 13:22:23 GMT",
+    "freshness_hours": 0.5,
     "publisher": "BSDly (Peter N. M. Hansteen)",
     "license": "Public / Free",
     "source_type": "first_party_honeypot",
-    "content_hash": "b42084439cd7affb",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://www.bsdly.net/~peter/bsdly.net.traplist",
+    "summary": "First-party spamd traplist of mail/SSH bruteforce and spam-sending IPs.",
+    "content_hash": "2e4a4faf30182bb9",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 955,
-    "unique_pct": 97.9,
-    "shared_pct": 2.1,
+    "unique_count": 566,
+    "unique_pct": 97.3,
+    "shared_pct": 2.7,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 19,
-      "pct_of_self": 1.9
+      "shared": 15,
+      "pct_of_self": 2.6
      },
      {
       "feed": "turris_greylist",
-      "shared": 6,
-      "pct_of_self": 0.6
+      "shared": 5,
+      "pct_of_self": 0.9
      },
      {
       "feed": "blocklist_de",
-      "shared": 4,
-      "pct_of_self": 0.4
+      "shared": 3,
+      "pct_of_self": 0.5
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "binarydefense",
@@ -4116,38 +4802,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 828,
-    "fetch_ms": 250,
-    "last_modified": "Thu, 31 Dec 2026 23:58:50 GMT",
-    "freshness_hours": 15.1,
+    "count": 382,
+    "fetch_ms": 306,
+    "last_modified": "Fri, 01 Jan 2027 23:59:17 GMT",
+    "freshness_hours": 13.9,
     "publisher": "Binary Defense",
     "license": "Public / Free",
     "source_type": "vendor_telemetry",
-    "content_hash": "230bfa03ed3b3928",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://www.binarydefense.com/",
+    "summary": "Artillery honeypot and threat intelligence banlist maintained by Binary Defense.",
+    "content_hash": "ae1aa69d09005fef",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 187,
-    "unique_pct": 22.6,
-    "shared_pct": 77.4,
+    "unique_count": 118,
+    "unique_pct": 30.9,
+    "shared_pct": 69.1,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 538,
-      "pct_of_self": 65.0
+      "shared": 186,
+      "pct_of_self": 48.7
      },
      {
       "feed": "cins_army",
-      "shared": 208,
-      "pct_of_self": 25.1
+      "shared": 114,
+      "pct_of_self": 29.8
      },
      {
       "feed": "turris_greylist",
-      "shared": 183,
-      "pct_of_self": 22.1
+      "shared": 50,
+      "pct_of_self": 13.1
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "dshield_block",
@@ -4158,32 +4848,36 @@
     "status": "ok",
     "error": null,
     "count": 20,
-    "fetch_ms": 220,
-    "last_modified": "Fri, 01 Jan 2027 14:59:50 GMT",
-    "freshness_hours": 0.1,
+    "fetch_ms": 339,
+    "last_modified": "Sat, 02 Jan 2027 13:14:53 GMT",
+    "freshness_hours": 0.6,
     "publisher": "SANS Internet Storm Center",
     "license": "Public / Free",
     "source_type": "curated_netblocks",
-    "content_hash": "0ce503d184cf4657",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://isc.sans.edu/block.txt",
+    "summary": "Top attacking /24 IPv4 netblocks observed across SANS DShield global firewall sensors.",
+    "content_hash": "3d813c752ccc1eaa",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 10,
-    "unique_pct": 50.0,
-    "shared_pct": 50.0,
+    "unique_count": 9,
+    "unique_pct": 45.0,
+    "shared_pct": 55.0,
     "top_overlaps": [
      {
       "feed": "emerging_threats_block",
-      "shared": 10,
-      "pct_of_self": 50.0
+      "shared": 11,
+      "pct_of_self": 55.0
      },
      {
       "feed": "spamhaus_drop",
-      "shared": 3,
-      "pct_of_self": 15.0
+      "shared": 2,
+      "pct_of_self": 10.0
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "threatview_ip_high",
@@ -4193,41 +4887,48 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 15605,
-    "fetch_ms": 1206,
-    "last_modified": "Fri, 01 Jan 2027 03:00:53 GMT",
-    "freshness_hours": 12.1,
+    "count": 15403,
+    "fetch_ms": 883,
+    "last_modified": "Sat, 02 Jan 2027 03:01:08 GMT",
+    "freshness_hours": 10.8,
     "publisher": "ThreatView.io",
     "license": "Public / Free",
     "source_type": "community_aggregator",
-    "content_hash": "a1e08556bd56c693",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://threatview.io/",
+    "summary": "High-confidence malicious IPv4 feed aggregated daily by ThreatView.io.",
+    "content_hash": "34ef807af532ea88",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 3400,
-    "unique_pct": 21.8,
-    "shared_pct": 78.2,
+    "unique_count": 2990,
+    "unique_pct": 19.4,
+    "shared_pct": 80.6,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 8650,
-      "pct_of_self": 55.4
+      "shared": 9118,
+      "pct_of_self": 59.2
      },
      {
       "feed": "blocklist_de",
-      "shared": 5275,
-      "pct_of_self": 33.8
+      "shared": 5745,
+      "pct_of_self": 37.3
      },
      {
       "feed": "cins_army",
-      "shared": 4150,
-      "pct_of_self": 26.6
+      "shared": 3993,
+      "pct_of_self": 25.9
      }
     ],
-    "friendly_fire_count": 15,
+    "friendly_fire_count": 2,
+    "friendly_fire_pct": 0.01,
     "friendly_fire_vendors": [
      "aws_cloudfront",
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "aws_cloudfront": 1,
+     "google_frontends": 1
+    }
    },
    {
     "name": "vetter",
@@ -4237,40 +4938,46 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 9861,
-    "fetch_ms": 945,
-    "last_modified": "Fri, 01 Jan 2027 14:11:48 GMT",
-    "freshness_hours": 0.9,
+    "count": 9849,
+    "fetch_ms": 596,
+    "last_modified": "Sat, 02 Jan 2027 13:09:31 GMT",
+    "freshness_hours": 0.7,
     "publisher": "Vetter (StackLinux)",
     "license": "Free / Terms",
     "source_type": "first_party_honeypot",
-    "content_hash": "50bc0eac783938e9",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://vetter.sh/",
+    "summary": "IPs caught attacking the publisher's own servers, sites and decoys in the last 7 days.",
+    "content_hash": "e861127abac688f7",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 2756,
-    "unique_pct": 27.9,
-    "shared_pct": 72.1,
+    "unique_count": 2638,
+    "unique_pct": 26.8,
+    "shared_pct": 73.2,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 6876,
-      "pct_of_self": 69.7
+      "shared": 6892,
+      "pct_of_self": 70.0
      },
      {
       "feed": "netapi_nightwatch",
-      "shared": 2917,
-      "pct_of_self": 29.6
+      "shared": 3314,
+      "pct_of_self": 33.6
      },
      {
       "feed": "blocklist_de",
-      "shared": 2587,
-      "pct_of_self": 26.2
+      "shared": 2625,
+      "pct_of_self": 26.7
      }
     ],
-    "friendly_fire_count": 8,
+    "friendly_fire_count": 4,
+    "friendly_fire_pct": 0.04,
     "friendly_fire_vendors": [
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "google_frontends": 4
+    }
    },
    {
     "name": "trapline_ioc",
@@ -4280,79 +4987,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 9203,
-    "fetch_ms": 110,
+    "count": 9312,
+    "fetch_ms": 378,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "Trapline IOC feed",
     "license": "CC BY 4.0",
     "source_type": "first_party_honeypot",
-    "content_hash": "49ea6c9649ea13c0",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://github.com/Zikmadol/trapline-ioc",
+    "summary": "First-party AI-infra, SSH/Redis/Docker, and canary-credential honeypot IPs (90-day window).",
+    "content_hash": "0cf5738c477cc5cd",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 5163,
-    "unique_pct": 56.1,
-    "shared_pct": 43.9,
+    "unique_count": 5244,
+    "unique_pct": 56.3,
+    "shared_pct": 43.7,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 3665,
-      "pct_of_self": 39.8
+      "shared": 3611,
+      "pct_of_self": 38.8
      },
      {
       "feed": "dataplane_sshpwauth",
-      "shared": 1855,
+      "shared": 1883,
       "pct_of_self": 20.2
      },
      {
       "feed": "netapi_nightwatch",
-      "shared": 1594,
-      "pct_of_self": 17.3
+      "shared": 1795,
+      "pct_of_self": 19.3
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
-   },
-   {
-    "name": "talos_snort",
-    "kind": "ip",
-    "feed_type": "threat_intel",
-    "default_enabled": false,
-    "include_ipv6": false,
-    "status": "ok",
-    "error": null,
-    "count": 1528,
-    "fetch_ms": 574,
-    "last_modified": null,
-    "freshness_hours": null,
-    "publisher": "Cisco Talos",
-    "license": "Free / Terms",
-    "source_type": "vendor_telemetry",
-    "content_hash": "019a8413dc8bd1fe",
-    "last_content_change_date": "2026-12-12",
-    "unchanged_days": 20,
-    "unique_count": 1354,
-    "unique_pct": 88.6,
-    "shared_pct": 11.4,
-    "top_overlaps": [
-     {
-      "feed": "abuseipdb_s100_3d",
-      "shared": 173,
-      "pct_of_self": 11.3
-     },
-     {
-      "feed": "netapi_nightwatch",
-      "shared": 50,
-      "pct_of_self": 3.3
-     },
-     {
-      "feed": "trapline_ioc",
-      "shared": 25,
-      "pct_of_self": 1.6
-     }
-    ],
-    "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "carpathian_ti",
@@ -4362,41 +5032,48 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 1178,
-    "fetch_ms": 669,
-    "last_modified": "Fri, 01 Jan 2027 14:06:00 GMT",
-    "freshness_hours": 1.0,
+    "count": 1186,
+    "fetch_ms": 461,
+    "last_modified": "Sat, 02 Jan 2027 13:06:00 GMT",
+    "freshness_hours": 0.8,
     "publisher": "Carpathian, LLC",
     "license": "CC BY 4.0",
     "source_type": "first_party_honeypot",
-    "content_hash": "78587874c9a73cdd",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://carpathian.ai/threat-intelligence",
+    "summary": "Hourly first-party blocklist of attacking IPs observed on Carpathian infrastructure.",
+    "content_hash": "e6174e94a0dd3950",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 686,
-    "unique_pct": 58.2,
-    "shared_pct": 41.8,
+    "unique_count": 693,
+    "unique_pct": 58.4,
+    "shared_pct": 41.6,
     "top_overlaps": [
      {
       "feed": "abuseipdb_s100_3d",
-      "shared": 466,
+      "shared": 470,
       "pct_of_self": 39.6
      },
      {
       "feed": "blocklist_de",
-      "shared": 129,
-      "pct_of_self": 11.0
+      "shared": 107,
+      "pct_of_self": 9.0
      },
      {
       "feed": "vetter",
-      "shared": 97,
-      "pct_of_self": 8.2
+      "shared": 89,
+      "pct_of_self": 7.5
      }
     ],
-    "friendly_fire_count": 52,
+    "friendly_fire_count": 51,
+    "friendly_fire_pct": 4.3,
     "friendly_fire_vendors": [
      "cloudflare",
      "google_frontends"
-    ]
+    ],
+    "friendly_fire_vendor_counts": {
+     "cloudflare": 9,
+     "google_frontends": 42
+    }
    },
    {
     "name": "threatcluster_ips",
@@ -4406,38 +5083,42 @@
     "include_ipv6": false,
     "status": "ok",
     "error": null,
-    "count": 153,
-    "fetch_ms": 236,
+    "count": 149,
+    "fetch_ms": 421,
     "last_modified": null,
     "freshness_hours": null,
     "publisher": "ThreatCluster",
     "license": "Free / Terms",
     "source_type": "curated_intel",
-    "content_hash": "d358d4f1d03045cf",
-    "last_content_change_date": "2027-01-01",
+    "homepage": "https://threatcluster.io/iocs",
+    "summary": "High-confidence malicious IPs from the last 30 days, a short list of about 100.",
+    "content_hash": "5926bccaf1ea6a3b",
+    "last_content_change_date": "2027-01-02",
     "unchanged_days": 0,
-    "unique_count": 101,
-    "unique_pct": 66.0,
-    "shared_pct": 34.0,
+    "unique_count": 96,
+    "unique_pct": 64.4,
+    "shared_pct": 35.6,
     "top_overlaps": [
      {
       "feed": "threatfox_mirror",
       "shared": 34,
-      "pct_of_self": 22.2
+      "pct_of_self": 22.8
      },
      {
       "feed": "tweetfeed_ips",
-      "shared": 23,
-      "pct_of_self": 15.0
+      "shared": 25,
+      "pct_of_self": 16.8
      },
      {
-      "feed": "threatview_ip_high",
-      "shared": 5,
-      "pct_of_self": 3.3
+      "feed": "abuseipdb_s100_3d",
+      "shared": 3,
+      "pct_of_self": 2.0
      }
     ],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    },
    {
     "name": "spamhaus_drop_v6",
@@ -4448,21 +5129,25 @@
     "status": "ok",
     "error": null,
     "count": 91,
-    "fetch_ms": 130,
+    "fetch_ms": 450,
     "last_modified": "Tue, 22 Dec 2026 12:52:00 GMT",
-    "freshness_hours": 242.2,
+    "freshness_hours": 264.9,
     "publisher": "The Spamhaus Project",
     "license": "Public / Free",
     "source_type": "curated_netblocks",
+    "homepage": "https://www.spamhaus.org/blocklists/do-not-route-or-peer/",
+    "summary": "Don't Route Or Peer (DROPv6) hijacked and cybercrime-controlled IPv6 netblocks.",
     "content_hash": "9cffb9f1388b1546",
     "last_content_change_date": "2026-12-17",
-    "unchanged_days": 15,
+    "unchanged_days": 16,
     "unique_count": 91,
     "unique_pct": 100.0,
     "shared_pct": 0.0,
     "top_overlaps": [],
     "friendly_fire_count": 0,
-    "friendly_fire_vendors": []
+    "friendly_fire_pct": 0.0,
+    "friendly_fire_vendors": [],
+    "friendly_fire_vendor_counts": {}
    }
   ],
   "overlap_matrix": {
@@ -4489,26 +5174,26 @@
      [
       100.0,
       0.3,
-      10.4,
-      10.3,
-      7.3,
-      9.1,
-      7.2,
-      1.6,
+      10.2,
+      11.0,
+      7.1,
+      9.6,
+      7.6,
+      1.4,
       1.1,
-      1.6,
+      1.4,
       0.0,
       0.0,
       0.0,
       0.0,
-      0.5,
+      0.2,
       0.0
      ],
      [
       0.7,
       100.0,
       0.1,
-      0.2,
+      0.1,
       0.1,
       0.0,
       0.0,
@@ -4524,146 +5209,146 @@
      ],
      [
       46.3,
-      0.2,
+      0.1,
       100.0,
-      18.9,
-      17.6,
+      21.2,
+      18.8,
       1.1,
+      9.9,
+      3.6,
+      2.6,
+      3.7,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      0.0
+     ],
+     [
+      53.6,
+      0.3,
+      22.9,
+      100.0,
+      23.0,
+      4.4,
+      7.0,
+      4.3,
+      1.9,
+      4.3,
+      0.0,
+      0.0,
+      0.1,
+      0.0,
+      0.2,
+      0.0
+     ],
+     [
+      38.8,
+      0.2,
+      22.6,
+      25.6,
+      100.0,
+      0.7,
+      4.5,
+      5.5,
+      2.1,
+      5.6,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.1,
+      0.0
+     ],
+     [
+      68.8,
+      0.1,
+      1.7,
+      6.5,
+      1.0,
+      100.0,
+      7.0,
+      0.5,
+      0.2,
+      0.5,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.8,
+      0.0
+     ],
+     [
+      81.9,
+      0.2,
+      23.6,
+      15.4,
       8.9,
-      3.9,
-      2.2,
-      3.9,
+      10.5,
+      100.0,
+      0.5,
+      2.5,
+      0.5,
       0.0,
       0.0,
-      0.0,
-      0.0,
+      0.1,
+      0.1,
       0.5,
       0.0
      ],
      [
-      49.5,
-      0.3,
-      20.4,
-      100.0,
-      19.8,
-      4.3,
-      5.0,
-      4.5,
-      1.3,
-      4.5,
-      0.0,
-      0.0,
-      0.1,
-      0.0,
-      0.6,
-      0.0
-     ],
-     [
-      39.1,
-      0.2,
-      21.3,
-      22.2,
-      100.0,
-      0.7,
-      4.4,
-      5.6,
-      1.5,
-      5.6,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      0.3,
-      0.0
-     ],
-     [
-      65.4,
-      0.1,
-      1.8,
-      6.4,
-      1.0,
-      100.0,
-      6.7,
-      0.4,
-      0.3,
-      0.4,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.4,
-      0.0
-     ],
-     [
-      82.0,
-      0.2,
-      22.7,
-      11.7,
-      9.2,
-      10.5,
-      100.0,
-      0.4,
-      3.8,
-      0.4,
-      0.0,
-      0.0,
-      0.1,
-      0.1,
-      1.9,
-      0.0
-     ],
-     [
-      85.8,
+      78.3,
       0.8,
-      47.8,
-      51.5,
-      56.7,
-      3.4,
-      2.0,
+      43.8,
+      47.6,
+      55.1,
+      4.1,
+      2.4,
       100.0,
-      4.3,
-      97.1,
+      6.8,
+      96.3,
       0.0,
       0.0,
       0.1,
       0.0,
-      0.6,
+      0.2,
       0.0
      ],
      [
-      59.7,
+      61.0,
       0.2,
-      27.2,
-      15.3,
-      14.9,
-      2.3,
-      18.4,
-      4.3,
+      32.1,
+      21.6,
+      21.6,
+      1.6,
+      12.8,
+      6.8,
       100.0,
-      4.4,
+      7.1,
       0.0,
       0.0,
       0.2,
-      0.1,
-      0.8,
+      0.0,
+      0.2,
       0.0
      ],
      [
-      86.4,
+      79.1,
       0.8,
-      49.4,
-      52.4,
-      58.0,
-      3.2,
-      2.0,
-      98.5,
-      4.4,
+      45.9,
+      48.9,
+      57.0,
+      3.5,
+      2.6,
+      97.7,
+      7.2,
       100.0,
       0.0,
       0.0,
       0.1,
       0.0,
-      0.7,
+      0.2,
       0.0
      ],
      [
@@ -4700,59 +5385,59 @@
       0.0,
       0.0,
       0.0,
-      0.2
+      0.1
      ],
      [
-      3.3,
-      38.2,
-      0.5,
-      1.1,
-      0.3,
-      0.2,
-      0.8,
-      0.1,
-      0.3,
-      0.1,
-      0.0,
-      0.0,
-      100.0,
-      0.0,
-      0.3,
-      0.0
-     ],
-     [
-      1.9,
-      0.0,
+      3.2,
+      39.3,
       0.4,
-      0.1,
-      0.1,
-      0.0,
-      0.6,
-      0.0,
-      0.1,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      100.0,
-      0.1,
-      0.0
-     ],
-     [
-      65.0,
-      0.6,
-      15.8,
-      17.1,
-      6.4,
-      25.1,
-      22.1,
       1.4,
-      1.9,
-      1.7,
+      0.4,
       0.0,
-      0.0,
+      0.6,
+      0.1,
       0.4,
       0.1,
+      0.0,
+      0.0,
+      100.0,
+      0.0,
+      0.3,
+      0.0
+     ],
+     [
+      2.6,
+      0.0,
+      0.5,
+      0.2,
+      0.0,
+      0.0,
+      0.9,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      100.0,
+      0.0,
+      0.0
+     ],
+     [
+      48.7,
+      0.8,
+      7.6,
+      11.0,
+      4.7,
+      29.8,
+      13.1,
+      1.0,
+      0.8,
+      1.0,
+      0.0,
+      0.0,
+      0.8,
+      0.0,
       100.0,
       0.0
      ],
@@ -4767,8 +5452,8 @@
       0.0,
       0.0,
       0.0,
-      50.0,
-      15.0,
+      55.0,
+      10.0,
       0.0,
       0.0,
       0.0,
@@ -4793,28 +5478,28 @@
     "rows": [
      [
       100.0,
-      37.7,
+      37.5,
       0.5,
       0.5,
-      0.2,
+      0.1,
       0.0,
       0.3,
-      88.7,
-      7.8,
+      88.8,
+      7.7,
       0.0,
       0.0
      ],
      [
-      41.7,
+      41.8,
       100.0,
-      2.0,
+      2.1,
       0.0,
       0.0,
       0.0,
       2.4,
-      40.3,
+      40.4,
       1.6,
-      7.3,
+      7.4,
       0.0
      ],
      [
@@ -4824,46 +5509,46 @@
       0.0,
       0.0,
       0.0,
-      28.8,
+      28.6,
       0.5,
       0.1,
       0.0,
       0.1
      ],
      [
-      97.0,
-      7.6,
+      96.4,
+      7.9,
+      2.9,
+      100.0,
       2.8,
-      100.0,
-      3.0,
       0.0,
-      1.6,
-      0.8,
-      7.7,
+      1.7,
+      0.4,
+      7.0,
       0.0,
       0.0
      ],
      [
-      97.4,
-      4.8,
-      3.1,
-      9.7,
+      62.5,
+      6.5,
+      3.8,
+      10.9,
       100.0,
       0.0,
       0.0,
-      1.3,
-      4.0,
+      1.1,
+      6.5,
       0.0,
       0.0
      ],
      [
       0.0,
-      7.1,
-      28.6,
+      0.0,
+      55.6,
       0.0,
       0.0,
       100.0,
-      21.4,
+      38.9,
       0.0,
       0.0,
       0.0,
@@ -4884,7 +5569,7 @@
      ],
      [
       99.8,
-      41.0,
+      40.7,
       0.4,
       0.0,
       0.0,
@@ -4896,14 +5581,14 @@
       0.0
      ],
      [
-      83.9,
-      15.5,
-      1.1,
+      83.7,
+      15.6,
+      1.2,
       0.4,
       0.1,
       0.0,
       0.2,
-      4.9,
+      4.8,
       100.0,
       0.0,
       0.0
@@ -4923,12 +5608,12 @@
      ],
      [
       1.3,
-      4.6,
-      9.0,
+      4.4,
+      10.5,
       0.0,
       0.0,
       0.0,
-      39.3,
+      39.2,
       0.4,
       0.0,
       0.0,
@@ -4938,46 +5623,6 @@
    }
   },
   "history": [
-   {
-    "date": "2026-12-02",
-    "ok_count": 29,
-    "error_count": 2,
-    "total_ip_entries": 221876,
-    "total_domain_entries": 1122037,
-    "per_feed_ok": {
-     "hagezi_threat_intel": true,
-     "phishing_army": true,
-     "cyberhost": true,
-     "phishunt": true,
-     "openphish_community": true,
-     "drb_ra_c2": true,
-     "threatview_domains": true,
-     "cert_pl": true,
-     "phishtank_online_valid": true,
-     "hagezi_fake": true,
-     "joewein_dom_bl": true,
-     "urlhaus_hostfile": false,
-     "abuseipdb_s100_3d": true,
-     "threatfox_mirror": true,
-     "blocklist_de": true,
-     "cins_army": true,
-     "dataplane_sshpwauth": true,
-     "turris_greylist": true,
-     "bbcan177": true,
-     "greensnow": true,
-     "spamhaus_drop": true,
-     "emerging_threats_block": true,
-     "talos_snort": true,
-     "binarydefense": true,
-     "bruteforceblocker": true,
-     "bsdly_traplist": true,
-     "emerging_threats_compromised": true,
-     "dshield_block": true,
-     "threatview_ip_high": true,
-     "spamhaus_drop_v6": true,
-     "abuse_ch_threatfox": false
-    }
-   },
    {
     "date": "2026-12-03",
     "ok_count": 29,
@@ -6142,6 +6787,48 @@
      "threatcluster_ips": true,
      "spamhaus_drop_v6": true
     }
+   },
+   {
+    "date": "2027-01-02",
+    "ok_count": 33,
+    "error_count": 0,
+    "total_ip_entries": 297572,
+    "total_domain_entries": 1097091,
+    "per_feed_ok": {
+     "phishing_army": true,
+     "hagezi_threat_intel": true,
+     "cyberhost": true,
+     "phishunt": true,
+     "openphish_community": true,
+     "drb_ra_c2": true,
+     "threatview_domains": true,
+     "cert_pl": true,
+     "phishtank_online_valid": true,
+     "hagezi_fake": true,
+     "threatcluster_domains": true,
+     "abuseipdb_s100_3d": true,
+     "threatfox_mirror": true,
+     "blocklist_de": true,
+     "netapi_nightwatch": true,
+     "dataplane_sshpwauth": true,
+     "cins_army": true,
+     "turris_greylist": true,
+     "emerging_threats_compromised": true,
+     "greensnow": true,
+     "bruteforceblocker": true,
+     "emerging_threats_block": true,
+     "spamhaus_drop": true,
+     "tweetfeed_ips": true,
+     "bsdly_traplist": true,
+     "binarydefense": true,
+     "dshield_block": true,
+     "threatview_ip_high": true,
+     "vetter": true,
+     "trapline_ioc": true,
+     "carpathian_ti": true,
+     "threatcluster_ips": true,
+     "spamhaus_drop_v6": true
+    }
    }
   ],
   "graveyard": [
@@ -6198,18 +6885,24 @@
     "kind": "ip",
     "status": "stale",
     "note": "GitHub gist frozen upstream since December 2021; retired from default roster."
+   },
+   {
+    "name": "Cisco Talos / Snort IP Block List",
+    "kind": "ip",
+    "status": "stale",
+    "note": "Sample Snort.org IP block list frozen upstream since May 2026; retired from active roster."
    }
   ]
  },
  "friendly_fire": {
   "summary": {
-   "total_unique_ips": 238,
-   "multi_feed_ips": 1,
-   "guard_protected_ips": 238,
+   "total_unique_ips": 291,
+   "multi_feed_ips": 0,
+   "guard_protected_ips": 291,
    "saas_ips": 0,
    "vendors_hit_count": 3,
    "feeds_with_collisions": 7,
-   "total_ip_feeds": 23
+   "total_ip_feeds": 22
   },
   "services": [
    {
@@ -6218,21 +6911,21 @@
     "category": "guard",
     "protected_by_default": true,
     "prefixes_tracked": 22,
-    "unique_ips_listed": 171,
+    "unique_ips_listed": 238,
     "multi_feed_ips": 0,
     "feeds_colliding": 3,
     "top_offending_feeds": [
      {
       "feed": "turris_greylist",
-      "count": 157
+      "count": 223
      },
      {
       "feed": "carpathian_ti",
-      "count": 10
+      "count": 9
      },
      {
       "feed": "blocklist_de",
-      "count": 4
+      "count": 6
      }
     ]
    },
@@ -6242,21 +6935,21 @@
     "category": "guard",
     "protected_by_default": true,
     "prefixes_tracked": 397,
-    "unique_ips_listed": 66,
-    "multi_feed_ips": 1,
-    "feeds_colliding": 6,
+    "unique_ips_listed": 52,
+    "multi_feed_ips": 0,
+    "feeds_colliding": 7,
     "top_offending_feeds": [
      {
       "feed": "carpathian_ti",
       "count": 42
      },
      {
-      "feed": "threatview_ip_high",
-      "count": 14
+      "feed": "vetter",
+      "count": 4
      },
      {
-      "feed": "vetter",
-      "count": 8
+      "feed": "turris_greylist",
+      "count": 2
      },
      {
       "feed": "blocklist_de",
@@ -6377,60 +7070,61 @@
    {
     "feed": "turris_greylist",
     "default_enabled": true,
-    "total_entries": 9554,
-    "friendly_fire_count": 157,
-    "friendly_fire_pct": 1.64,
+    "total_entries": 9995,
+    "friendly_fire_count": 225,
+    "friendly_fire_pct": 2.25,
     "vendors_hit": {
-     "cloudflare": 157
+     "cloudflare": 223,
+     "google_frontends": 2
     }
    },
    {
     "feed": "carpathian_ti",
     "default_enabled": false,
-    "total_entries": 1178,
-    "friendly_fire_count": 52,
-    "friendly_fire_pct": 4.41,
+    "total_entries": 1186,
+    "friendly_fire_count": 51,
+    "friendly_fire_pct": 4.3,
     "vendors_hit": {
-     "cloudflare": 10,
+     "cloudflare": 9,
      "google_frontends": 42
-    }
-   },
-   {
-    "feed": "threatview_ip_high",
-    "default_enabled": false,
-    "total_entries": 15605,
-    "friendly_fire_count": 15,
-    "friendly_fire_pct": 0.1,
-    "vendors_hit": {
-     "aws_cloudfront": 1,
-     "google_frontends": 14
-    }
-   },
-   {
-    "feed": "vetter",
-    "default_enabled": false,
-    "total_entries": 9861,
-    "friendly_fire_count": 8,
-    "friendly_fire_pct": 0.08,
-    "vendors_hit": {
-     "google_frontends": 8
     }
    },
    {
     "feed": "blocklist_de",
     "default_enabled": true,
-    "total_entries": 24358,
-    "friendly_fire_count": 5,
-    "friendly_fire_pct": 0.02,
+    "total_entries": 23809,
+    "friendly_fire_count": 7,
+    "friendly_fire_pct": 0.03,
     "vendors_hit": {
-     "cloudflare": 4,
+     "cloudflare": 6,
+     "google_frontends": 1
+    }
+   },
+   {
+    "feed": "vetter",
+    "default_enabled": false,
+    "total_entries": 9849,
+    "friendly_fire_count": 4,
+    "friendly_fire_pct": 0.04,
+    "vendors_hit": {
+     "google_frontends": 4
+    }
+   },
+   {
+    "feed": "threatview_ip_high",
+    "default_enabled": false,
+    "total_entries": 15403,
+    "friendly_fire_count": 2,
+    "friendly_fire_pct": 0.01,
+    "vendors_hit": {
+     "aws_cloudfront": 1,
      "google_frontends": 1
     }
    },
    {
     "feed": "netapi_nightwatch",
     "default_enabled": true,
-    "total_entries": 22587,
+    "total_entries": 22074,
     "friendly_fire_count": 1,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {
@@ -6440,7 +7134,7 @@
    {
     "feed": "threatfox_mirror",
     "default_enabled": true,
-    "total_entries": 51293,
+    "total_entries": 51535,
     "friendly_fire_count": 1,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {
@@ -6450,7 +7144,7 @@
    {
     "feed": "abuseipdb_s100_3d",
     "default_enabled": true,
-    "total_entries": 108160,
+    "total_entries": 107764,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6458,7 +7152,7 @@
    {
     "feed": "binarydefense",
     "default_enabled": true,
-    "total_entries": 828,
+    "total_entries": 382,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6466,7 +7160,7 @@
    {
     "feed": "bruteforceblocker",
     "default_enabled": true,
-    "total_entries": 1943,
+    "total_entries": 1944,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6474,7 +7168,7 @@
    {
     "feed": "bsdly_traplist",
     "default_enabled": true,
-    "total_entries": 975,
+    "total_entries": 582,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6490,7 +7184,7 @@
    {
     "feed": "dataplane_sshpwauth",
     "default_enabled": true,
-    "total_entries": 20138,
+    "total_entries": 19877,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6522,7 +7216,7 @@
    {
     "feed": "greensnow",
     "default_enabled": true,
-    "total_entries": 1970,
+    "total_entries": 1960,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6544,17 +7238,9 @@
     "vendors_hit": {}
    },
    {
-    "feed": "talos_snort",
-    "default_enabled": false,
-    "total_entries": 1528,
-    "friendly_fire_count": 0,
-    "friendly_fire_pct": 0.0,
-    "vendors_hit": {}
-   },
-   {
     "feed": "threatcluster_ips",
     "default_enabled": false,
-    "total_entries": 153,
+    "total_entries": 149,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6562,7 +7248,7 @@
    {
     "feed": "trapline_ioc",
     "default_enabled": false,
-    "total_entries": 9203,
+    "total_entries": 9312,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
@@ -6570,26 +7256,13 @@
    {
     "feed": "tweetfeed_ips",
     "default_enabled": true,
-    "total_entries": 1148,
+    "total_entries": 1125,
     "friendly_fire_count": 0,
     "friendly_fire_pct": 0.0,
     "vendors_hit": {}
    }
   ],
   "history": [
-   {
-    "date": "2026-12-02",
-    "total_unique_ips": 183,
-    "multi_feed_ips": 1,
-    "by_vendor": {
-     "aws_cloudfront": 5,
-     "cloudflare": 138,
-     "fastly": 1,
-     "github": 1,
-     "google_frontends": 13,
-     "m365": 25
-    }
-   },
    {
     "date": "2026-12-03",
     "total_unique_ips": 173,
@@ -6913,6 +7586,16 @@
      "aws_cloudfront": 1,
      "cloudflare": 171,
      "google_frontends": 66
+    }
+   },
+   {
+    "date": "2027-01-02",
+    "total_unique_ips": 291,
+    "multi_feed_ips": 0,
+    "by_vendor": {
+     "aws_cloudfront": 1,
+     "cloudflare": 238,
+     "google_frontends": 52
     }
    }
   ]
